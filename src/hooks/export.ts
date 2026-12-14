@@ -8,6 +8,7 @@
 
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import {
   assetsIpc,
@@ -412,9 +413,8 @@ export function useExportController({
           description: `成片已保存至: ${res.outputPath} (文件大小: ${formatBytes(res.sizeBytes)})`,
         });
       } catch (e: unknown) {
-        const err = e as { message?: string };
-        toast.error("视频压制渲染失败", {
-          description: err?.message ?? "请检查 FFmpeg 与素材参数",
+        showActionableError("视频压制渲染失败", e, {
+          fallbackDescription: "请检查 FFmpeg 与素材参数",
         });
       } finally {
         setIsRendering(false);
@@ -474,9 +474,8 @@ export function useExportController({
         description: "各版本参数差异化适配，可直接分发各平台渠道",
       });
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("批量导出失败", {
-        description: err?.message ?? "请检查 FFmpeg 与素材参数",
+      showActionableError("批量导出失败", e, {
+        fallbackDescription: "请检查 FFmpeg 与素材参数",
       });
     } finally {
       setIsFissioning(false);

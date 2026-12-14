@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 import { projectIpc, scriptIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useAgentWorkflow } from "@hooks/agent";
@@ -350,9 +351,8 @@ export function useProductionSession() {
         `ScreenwriterAgent: AI 独白脚本生成完成（精准适配 ${videoDuration.toFixed(1)}s 画面，约 ${resp.wordCount} 字）！`,
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`剧本文案生成失败: ${msg}`, {
-        description: "请在设置中心检查大模型 API 密钥或网络连通性",
+      showActionableError("剧本文案生成失败", err, {
+        fallbackDescription: "请在设置中心检查大模型 API 密钥或网络连通性",
       });
     } finally {
       setIsGeneratingScript(false);

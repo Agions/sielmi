@@ -34,6 +34,7 @@ import {
 } from "@sielmi/ui";
 import { SielmiLogo } from "@components/common/logo";
 import { ProjectArchiveCard } from "@components/common/projcard";
+import { EngineReadinessBar } from "@components/common/ready";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -261,6 +262,9 @@ function HomePage() {
               </div>
             </div>
           </section>
+
+          {/* 1b. 引擎就绪度前置体检条（LLM / TTS / FFmpeg） */}
+          <EngineReadinessBar />
 
           {/* 2. Bento 双栏主工作区：左侧最近工程（8列） + 右侧 6-Agent 引擎矩阵（4列） */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

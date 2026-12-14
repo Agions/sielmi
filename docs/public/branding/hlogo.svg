@@ -11,10 +11,9 @@
     </linearGradient>
 
     <linearGradient id="hzTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="50%" stop-color="#FEF08A"/>
-      <stop offset="85%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#D97706"/>
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
     </linearGradient>
 
     <linearGradient id="hzAuroraLine" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -109,7 +108,7 @@
             font-size="11"
             font-weight="700"
             fill="#38BDF8"
-            text-anchor="middle">v1.2.0 AI</text>
+            text-anchor="middle">v1.3.0 AI</text>
     </g>
 
     <!-- 动态分割线 -->

@@ -36,7 +36,11 @@ import {
   IconSparkles,
   IconSplit,
 } from "@sielmi/ui";
-import { useWorkshopStore, type WorkshopTab } from "@sielmi/core";
+import {
+  useSettingsStore,
+  useWorkshopStore,
+  type WorkshopTab,
+} from "@sielmi/core";
 import type {
   AgentMessage,
   Blackboard,
@@ -72,6 +76,8 @@ export const ProductionInspector = memo(function ProductionInspector({
   onGenerateScript,
 }: ProductionInspectorProps) {
   const [isDualDock, setIsDualDock] = useState(false);
+  const locale = useSettingsStore((s) => s.locale);
+  const isEn = locale === "en-US";
 
   const activeTab = useWorkshopStore((s) => s.activeTab);
   const setActiveTab = useWorkshopStore((s) => s.setActiveTab);
@@ -136,7 +142,13 @@ export const ProductionInspector = memo(function ProductionInspector({
       {/* 顶部检视器模式与双联按钮 */}
       <div className="flex items-center justify-between pb-0.5">
         <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
-          {isDualDock ? "文音双联工坊" : "工坊检视器"}
+          {isDualDock
+            ? isEn
+              ? "Dual-Dock Studio"
+              : "文音双联工坊"
+            : isEn
+              ? "Workshop Inspector"
+              : "工坊检视器"}
         </span>
         <button
           type="button"
@@ -152,10 +164,22 @@ export const ProductionInspector = memo(function ProductionInspector({
               ? "bg-gold-muted border-gold/45 text-gold shadow-[var(--studio-inset-highlight)]"
               : "bg-surface-elevated border-border text-text-secondary hover:border-border-strong hover:text-text-primary"
           }`}
-          title="开启/关闭剧本与配音同屏双联调音台"
+          title={
+            isEn
+              ? "Toggle split script & voice desk"
+              : "开启/关闭剧本与配音同屏双联调音台"
+          }
         >
           <IconSplit size={12} />
-          <span>{isDualDock ? "退出双联" : "文音双联"}</span>
+          <span>
+            {isDualDock
+              ? isEn
+                ? "Exit Split"
+                : "退出双联"
+              : isEn
+                ? "Dual-Dock"
+                : "文音双联"}
+          </span>
         </button>
       </div>
 
@@ -163,9 +187,9 @@ export const ProductionInspector = memo(function ProductionInspector({
       <div className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg/90 p-1 shadow-[var(--studio-inset-highlight)]">
         {[
           { id: "agent" as const, label: "Agent", Icon: IconSparkles },
-          { id: "script" as const, label: "剧本", Icon: IconScript },
-          { id: "voice" as const, label: "克隆", Icon: IconMic },
-          { id: "export" as const, label: "交付", Icon: IconExport },
+          { id: "script" as const, label: isEn ? "Script" : "剧本", Icon: IconScript },
+          { id: "voice" as const, label: isEn ? "Voice" : "克隆", Icon: IconMic },
+          { id: "export" as const, label: isEn ? "Export" : "交付", Icon: IconExport },
         ].map((item) => {
           const IconComp = item.Icon;
           const active = !isDualDock && activeTab === item.id;

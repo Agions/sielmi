@@ -25,6 +25,7 @@ import { useProjectStore } from "@sielmi/core";
 import { formatTime, getErrorMessage } from "@sielmi/utils";
 import { useTauriEvent } from "./event";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 
 type AgentStreamEvent =
   | { type: "step_started"; data?: { step_idx?: number } }
@@ -217,7 +218,10 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
       }
     } else if (payload.type === "error") {
       setIsAgentRunning(false);
-      toast.error(`Agent 协同异常: ${payload.data?.message ?? "未知错误"}`);
+      showActionableError(
+        "Agent 协同异常",
+        payload.data?.message ?? "未知错误",
+      );
     }
   });
 
@@ -262,7 +266,7 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
       } catch (e: unknown) {
         if (isMountedRef.current) {
           setIsAgentRunning(false);
-          toast.error(`启动 Multi-Agent 异常: ${getErrorMessage(e)}`);
+          showActionableError("启动 Multi-Agent 异常", e);
         }
       }
     },
@@ -305,7 +309,7 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
       } catch (e: unknown) {
         if (isMountedRef.current) {
           setIsAgentRunning(false);
-          toast.error(`恢复执行异常: ${getErrorMessage(e)}`);
+          showActionableError("恢复执行异常", e);
         }
       }
     },

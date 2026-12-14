@@ -8,9 +8,10 @@
  */
 
 import { lazy, Suspense, useEffect } from "react";
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useNavigate } from "@tanstack/react-router";
 import { Sidebar } from "./side";
 import { TopBar } from "./top";
+import { NAVIGATE_EVENT } from "../../utils/toast";
 import {
   useThemeStore,
   useSettingsStore,
@@ -27,9 +28,22 @@ const FirstRunWizard = lazy(() =>
 );
 
 export function AppShell() {
+  const navigate = useNavigate();
   const theme = useThemeStore((s) => s.theme);
   const commandPaletteOpen = useUiStore((s) => s.commandPaletteOpen);
   const firstRunWizardOpen = useUiStore((s) => s.firstRunWizardOpen);
+
+  // 监听全局可操作提示的路由跳转事件（如 Toast 中的「前往引擎设置」）
+  useEffect(() => {
+    const onNavigate = (e: Event) => {
+      const to = (e as CustomEvent<string>).detail;
+      if (typeof to === "string" && to.startsWith("/")) {
+        void navigate({ to });
+      }
+    };
+    window.addEventListener(NAVIGATE_EVENT, onNavigate);
+    return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate);
+  }, [navigate]);
 
   // 全局 ⌘K / Ctrl+K 快捷键监听，避免未打开前提前挂载 CommandPalette
   useEffect(() => {

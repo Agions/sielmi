@@ -20,6 +20,9 @@ import { ProductionHeader } from "@components/prod/header";
 import { ProductionLeftSidebar } from "@components/prod/side";
 import { ProductionWorkspace } from "@components/prod/work";
 import { ProductionInspector } from "@components/prod/inspect";
+import { StudioFlowGuide } from "@components/prod/guide";
+import { EngineReadinessBar } from "@components/common/ready";
+import { useSettingsStore } from "@sielmi/core";
 import { useProductionSession } from "@hooks/session";
 
 type StudioFocusMode = "balanced" | "storyboard" | "inspector";
@@ -33,6 +36,8 @@ export const Route = createFileRoute("/prod")({
 });
 
 function ProductionCinemaStudio() {
+  const locale = useSettingsStore((s) => s.locale);
+  const isEn = locale === "en-US";
   const {
     currentProject,
     hasUploadedVideo,
@@ -177,14 +182,22 @@ function ProductionCinemaStudio() {
             />
             <span>
               {isAgentRunning
-                ? "6-Agent 流水线运行中"
+                ? isEn
+                  ? "6-Agent Running"
+                  : "6-Agent 流水线运行中"
                 : hasUploadedVideo
-                  ? "单视频 6-Agent 就绪"
-                  : "等待导入原片"}
+                  ? isEn
+                    ? "6-Agent Ready"
+                    : "单视频 6-Agent 就绪"
+                  : isEn
+                    ? "Waiting for Video"
+                    : "等待导入原片"}
             </span>
           </span>
           <span className="font-mono text-[10px] text-text-muted tabular-nums">
-            48kHz 声画磁吸 · 媒体 {currentProject?.project?.media_files?.length ?? 0} 项
+            {isEn
+              ? `48kHz A/V Sync · ${currentProject?.project?.media_files?.length ?? 0} Media`
+              : `48kHz 声画磁吸 · 媒体 ${currentProject?.project?.media_files?.length ?? 0} 项`}
           </span>
         </div>
 
@@ -192,13 +205,13 @@ function ProductionCinemaStudio() {
         <div
           className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border bg-bg p-0.5 lg:hidden"
           role="tablist"
-          aria-label="移动端工作区视图切换"
+          aria-label={isEn ? "Mobile workspace view" : "移动端工作区视图切换"}
         >
           {(
             [
-              ["workspace", "监看与分镜"],
-              ["pipeline", "Agent 队列"],
-              ["inspector", "工坊控制台"],
+              ["workspace", isEn ? "Monitor" : "监看与分镜"],
+              ["pipeline", isEn ? "Pipeline" : "Agent 队列"],
+              ["inspector", isEn ? "Inspector" : "工坊控制台"],
             ] as const
           ).map(([pane, label]) => (
             <button
@@ -220,14 +233,14 @@ function ProductionCinemaStudio() {
 
         <div className="ml-auto hidden lg:flex items-center gap-2.5">
           <span className="text-[10.5px] font-medium text-text-muted">
-            工作区视角
+            {isEn ? "Layout" : "工作区视角"}
           </span>
           <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 shadow-[var(--studio-inset-highlight)]">
             {(
               [
-                ["balanced", "三栏标准"],
-                ["storyboard", "分镜聚焦"],
-                ["inspector", "配音与导出"],
+                ["balanced", isEn ? "Balanced" : "三栏标准"],
+                ["storyboard", isEn ? "Storyboard" : "分镜聚焦"],
+                ["inspector", isEn ? "Voice & Export" : "配音与导出"],
               ] as const
             ).map(([mode, label]) => (
               <button
@@ -246,6 +259,19 @@ function ProductionCinemaStudio() {
           </div>
         </div>
       </div>
+
+      {/* ── 1c. 引擎前置就绪度紧凑提醒条（全部就绪时自动隐藏） ── */}
+      <EngineReadinessBar compact />
+
+      {/* ── 1d. 单主线 4 步进度与下一步唯一主动作引导条 ── */}
+      <StudioFlowGuide
+        hasUploadedVideo={hasUploadedVideo}
+        isAgentRunning={isAgentRunning}
+        hasBreakpoint={Boolean(breakpoint)}
+        onImportVideo={() => void handleDirectImportVideo()}
+        onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
+        onFocusInspector={() => setMobilePane("inspector")}
+      />
 
       {/* ── 2. 中间可拖拽三栏主体架构（< lg 自动切换单栏全宽视窗） ── */}
       <div className="flex flex-1 min-h-0 overflow-hidden bg-bg">

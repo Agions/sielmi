@@ -188,7 +188,7 @@ export const ProductionHeader = memo(function ProductionHeader({
             type="button"
             onClick={onUndo}
             className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-surface-elevated hover:text-gold transition-colors cursor-pointer"
-            title="撤销 (⌘Z)"
+            title={isEn ? "Undo (⌘Z)" : "撤销 (⌘Z)"}
           >
             <IconUndo size={13} />
           </button>
@@ -196,7 +196,7 @@ export const ProductionHeader = memo(function ProductionHeader({
             type="button"
             onClick={onRedo}
             className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-surface-elevated hover:text-gold transition-colors cursor-pointer"
-            title="重做 (⇧⌘Z)"
+            title={isEn ? "Redo (⇧⌘Z)" : "重做 (⇧⌘Z)"}
           >
             <IconRedo size={13} />
           </button>
