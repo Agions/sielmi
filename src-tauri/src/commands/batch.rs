@@ -1,4 +1,4 @@
-//! soli-lume src-tauri · 批量持久化任务队列与算力节点探测命令
+//! sielmi src-tauri · 批量持久化任务队列与算力节点探测命令
 //!
 //! 包含:
 //! - 批处理任务队列增删查与取消 (SQLite 原子性队列)
@@ -7,15 +7,15 @@
 use chrono::Utc;
 use uuid::Uuid;
 
-use soli_lume_core::compute::{
+use sielmi_core::compute::{
     ComputeHealth, ComputeNodeConfig, ComputeProvider, HttpComputeProvider,
 };
-use soli_lume_core::domain::{BatchJob, BatchJobStatus, BatchJobType};
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_storage::db::{
+use sielmi_core::domain::{BatchJob, BatchJobStatus, BatchJobType};
+use sielmi_core::error::SielmiError;
+use sielmi_storage::db::{
     cancel_batch_job, fetch_next_pending_job, get_batch_job, list_batch_jobs, save_batch_job,
 };
-use soli_lume_storage::DbPool;
+use sielmi_storage::DbPool;
 use tauri::State;
 
 use crate::batch_worker::BatchWorkerState;
@@ -32,7 +32,7 @@ pub async fn batch_create_job(
     payload: String,
     priority: Option<i32>,
     bundle_path: Option<String>,
-) -> Result<BatchJob, SoliLumeError> {
+) -> Result<BatchJob, SielmiError> {
     let db_path = resolve_db_path(&app, bundle_path.as_deref())?;
     let job = BatchJob {
         id: Uuid::new_v4().to_string(),
@@ -67,7 +67,7 @@ pub async fn batch_list_jobs(
     project_id: Option<String>,
     limit: Option<usize>,
     bundle_path: Option<String>,
-) -> Result<Vec<BatchJob>, SoliLumeError> {
+) -> Result<Vec<BatchJob>, SielmiError> {
     let db_path = resolve_db_path(&app, bundle_path.as_deref())?;
     let status_str = status.map(|s| s.to_string());
     let limit_val = limit.unwrap_or(50);
@@ -84,7 +84,7 @@ pub async fn batch_get_job(
     app: tauri::AppHandle,
     id: String,
     bundle_path: Option<String>,
-) -> Result<Option<BatchJob>, SoliLumeError> {
+) -> Result<Option<BatchJob>, SielmiError> {
     let db_path = resolve_db_path(&app, bundle_path.as_deref())?;
     DbPool::global()
         .exec(db_path, move |conn| get_batch_job(conn, &id))
@@ -98,7 +98,7 @@ pub async fn batch_cancel_job(
     worker: State<'_, BatchWorkerState>,
     id: String,
     bundle_path: Option<String>,
-) -> Result<(), SoliLumeError> {
+) -> Result<(), SielmiError> {
     worker.cancel_active(&id).await;
     let db_path = resolve_db_path(&app, bundle_path.as_deref())?;
     DbPool::global()
@@ -112,7 +112,7 @@ pub async fn batch_process_next(
     app: tauri::AppHandle,
     worker: State<'_, BatchWorkerState>,
     bundle_path: Option<String>,
-) -> Result<Option<BatchJob>, SoliLumeError> {
+) -> Result<Option<BatchJob>, SielmiError> {
     let db_path = resolve_db_path(&app, bundle_path.as_deref())?;
     let Some(job) = DbPool::global()
         .exec(db_path.clone(), |conn| fetch_next_pending_job(conn))
@@ -132,9 +132,7 @@ pub async fn batch_process_next(
 
 /// 局域网/私有 GPU 外部算力节点健康检查
 #[tauri::command]
-pub async fn compute_check_health(
-    config: ComputeNodeConfig,
-) -> Result<ComputeHealth, SoliLumeError> {
+pub async fn compute_check_health(config: ComputeNodeConfig) -> Result<ComputeHealth, SielmiError> {
     let provider = HttpComputeProvider::new(config);
     provider.health_check().await
 }

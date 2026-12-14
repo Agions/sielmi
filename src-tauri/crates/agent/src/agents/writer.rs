@@ -4,9 +4,9 @@ use super::{resolve_agent_llm, Agent};
 use crate::context::AgentContext;
 use crate::types::AgentRole;
 use async_trait::async_trait;
-use soli_lume_core::error::{SoliLumeError, SoliLumeResult};
-use soli_lume_core::CancelToken;
-use soli_lume_script::LlmRequest;
+use sielmi_core::error::{SielmiError, SielmiResult};
+use sielmi_core::CancelToken;
+use sielmi_script::LlmRequest;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -26,7 +26,7 @@ struct ScreenwriterSnapshot {
 }
 
 struct LlmCallConfig {
-    kind: soli_lume_core::error::LlmProviderKind,
+    kind: sielmi_core::error::LlmProviderKind,
     api_key: String,
     model_override: Option<String>,
     base_url: Option<String>,
@@ -86,7 +86,7 @@ impl ScreenwriterAgent {
         snap: ScreenwriterSnapshot,
         llm: LlmCallConfig,
         cancel: &CancelToken,
-    ) -> SoliLumeResult<(String, String)> {
+    ) -> SielmiResult<(String, String)> {
         let LlmCallConfig {
             kind,
             api_key,
@@ -115,16 +115,16 @@ impl ScreenwriterAgent {
         );
 
         if cancel.is_cancelled() {
-            return Err(SoliLumeError::Pipeline("剧本生成已取消".into()));
+            return Err(SielmiError::Pipeline("剧本生成已取消".into()));
         }
         if api_key.trim().is_empty() {
-            return Err(SoliLumeError::Config(
+            return Err(SielmiError::Config(
                 "未配置大语言模型 API Key，请前往「设置」完善配置".into(),
             ));
         }
 
         let final_script = {
-            let provider = soli_lume_script::factory_custom(kind, api_key, base_url);
+            let provider = sielmi_script::factory_custom(kind, api_key, base_url);
             let target_word_count = ((snap.video_duration * 4.3).round() as usize).clamp(40, 1200);
 
             let shots_instruction = if !snap.shots.is_empty() {
@@ -206,7 +206,7 @@ impl ScreenwriterAgent {
             match provider.chat(&req).await {
                 Ok(resp) if !resp.content.trim().is_empty() => resp.content.trim().to_string(),
                 Ok(_) => {
-                    return Err(SoliLumeError::Llm {
+                    return Err(SielmiError::Llm {
                         provider: kind,
                         message: "大语言模型返回了空剧本内容".into(),
                     });
@@ -257,7 +257,7 @@ impl ScreenwriterAgent {
         context: &Arc<RwLock<AgentContext>>,
         deps: &crate::deps::AgentRuntimeDeps,
         cancel: &CancelToken,
-    ) -> SoliLumeResult<Option<String>> {
+    ) -> SielmiResult<Option<String>> {
         let (kind, api_key, model_override, base_url, temperature) =
             deps.resolve_agent_llm(self.role());
         let snap = {
@@ -286,7 +286,7 @@ impl ScreenwriterAgent {
         &self,
         ctx: &mut AgentContext,
         deps: &crate::deps::AgentRuntimeDeps,
-    ) -> SoliLumeResult<Option<String>> {
+    ) -> SielmiResult<Option<String>> {
         let (kind, api_key, model_override, base_url, temperature) =
             deps.resolve_agent_llm(self.role());
         let snap = Self::snapshot_from_ctx(ctx);
@@ -318,7 +318,7 @@ impl Agent for ScreenwriterAgent {
         "✍️ 金牌编剧 (Screenwriter)"
     }
 
-    async fn execute(&self, ctx: &mut AgentContext) -> SoliLumeResult<Option<String>> {
+    async fn execute(&self, ctx: &mut AgentContext) -> SielmiResult<Option<String>> {
         let (kind, api_key, model_override, base_url, temperature) =
             resolve_agent_llm(ctx, self.role());
         let snap = Self::snapshot_from_ctx(ctx);

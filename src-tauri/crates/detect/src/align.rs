@@ -7,7 +7,7 @@
 
 use crate::SceneVisualFeature;
 use serde::{Deserialize, Serialize};
-use soli_lume_core::domain::{ScriptSegment, SegmentKind};
+use sielmi_core::domain::{ScriptSegment, SegmentKind};
 
 /// 混排声画对齐块（支持解说旁白、原片原声金句与叙事停顿）
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

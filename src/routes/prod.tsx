@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 剧枢 — 4 大工坊分阶流转与响应式创作中心 (声明式总装路由)
+ * sielmi v1.3.0 · 剧枢 — 4 大工坊分阶流转与响应式创作中心 (声明式总装路由)
  *
  * 工业级影视智能体创作全流程体系:
  * - W1: 素材与对白摄取工坊 (Asset Hub: 视频摄取 / 场景拆条 / 格式探测)
@@ -9,7 +9,7 @@
  * - 纯声明式架构: 会话数据与快捷键下沉至 useProductionSession
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";

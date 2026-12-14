@@ -1,20 +1,20 @@
 /**
- * soli-lume v1.4.0 · 项目与资产管理中心 (Master-Detail 专业 DAM 资产工作台)
+ * sielmi v1.4.0 · 项目与资产管理中心 (Master-Detail 专业 DAM 资产工作台)
  *
  * - 桌面端采用左右分栏：左侧分组导航 + 实时资产概览卡，右侧吸顶命令栏 + 独立滚动内容区
  * - 四大专业视图：媒体素材库 (library) / 历史项目归档 (projects) / 批量排产队列 (batch) / 连载与工作室工具 (studio)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { projectIpc } from "@soli-lume/ipc";
+import { projectIpc } from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
 import { useAssetExplorer } from "@hooks/explore";
-import { useProjectStore, useSettingsStore, t } from "@soli-lume/core";
+import { useProjectStore, useSettingsStore, t } from "@sielmi/core";
 import {
   Button,
   EmptyState,
@@ -25,7 +25,7 @@ import {
   IconPlus,
   IconZap,
   Skeleton,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import { ProjectArchiveCard } from "@components/common/projcard";
 import { BatchImportDialog } from "@components/dialogs/import";
 import { AssetExplorerToolbar } from "@components/assets/tools";

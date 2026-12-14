@@ -1,15 +1,15 @@
 /**
- * soli-lume v1.3.0 · SceneCutsList · 镜头分镜与关键帧切片列表
+ * sielmi v1.3.0 · SceneCutsList · 镜头分镜与关键帧切片列表
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useState } from "react";
 import { toast } from "sonner";
-import { EmptyState, IconFilm } from "@soli-lume/ui";
-import { detectIpc, type SceneVisualFeature } from "@soli-lume/ipc";
-import { formatTime } from "@soli-lume/utils";
+import { EmptyState, IconFilm } from "@sielmi/ui";
+import { detectIpc, type SceneVisualFeature } from "@sielmi/ipc";
+import { formatTime } from "@sielmi/utils";
 
 export interface SceneCut {
   id: number;

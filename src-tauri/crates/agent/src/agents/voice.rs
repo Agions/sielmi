@@ -6,10 +6,10 @@ use crate::context::AgentContext;
 use crate::deps::AgentRuntimeDeps;
 use crate::types::AgentRole;
 use async_trait::async_trait;
-use soli_lume_core::error::{SoliLumeError, SoliLumeResult};
-use soli_lume_core::{CancelToken, MediaScheduler, ResourceSlot};
-use soli_lume_detect::Ffmpeg;
-use soli_lume_voice::TtsRequest;
+use sielmi_core::error::{SielmiError, SielmiResult};
+use sielmi_core::{CancelToken, MediaScheduler, ResourceSlot};
+use sielmi_detect::Ffmpeg;
+use sielmi_voice::TtsRequest;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -30,9 +30,9 @@ impl VoiceArtistAgent {
         script: String,
         deps: &AgentRuntimeDeps,
         cancel: &CancelToken,
-    ) -> SoliLumeResult<VoiceSynthesisOutput> {
+    ) -> SielmiResult<VoiceSynthesisOutput> {
         if script.trim().is_empty() {
-            return Err(SoliLumeError::Tts("脚本内容为空，无法执行语音合成".into()));
+            return Err(SielmiError::Tts("脚本内容为空，无法执行语音合成".into()));
         }
         let word_count = script.chars().count();
         let est_duration = (word_count as f64 / 4.5).max(15.0);
@@ -45,7 +45,7 @@ impl VoiceArtistAgent {
         };
 
         let cache_dir =
-            std::env::temp_dir().join(format!("soli_lume_voice_{}.{ext}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("sielmi_voice_{}.{ext}", uuid::Uuid::new_v4()));
         let req = TtsRequest {
             text: script,
             voice: Some(voice_id.clone()),
@@ -61,7 +61,7 @@ impl VoiceArtistAgent {
         {
             for attempt in 0..=1 {
                 if cancel.is_cancelled() {
-                    return Err(SoliLumeError::Pipeline("语音合成已取消".into()));
+                    return Err(SielmiError::Pipeline("语音合成已取消".into()));
                 }
                 match tts_engine.synthesize(&req).await {
                     Ok(_) => {
@@ -79,7 +79,7 @@ impl VoiceArtistAgent {
         }
 
         if !is_real_synthesized {
-            return Err(SoliLumeError::Tts(format!(
+            return Err(SielmiError::Tts(format!(
                 "语音合成失败（{}）：{}",
                 provider_id,
                 last_err.unwrap_or_else(|| "请检查 TTS 引擎配置与网络连接".into())
@@ -151,7 +151,7 @@ impl VoiceArtistAgent {
         context: &Arc<RwLock<AgentContext>>,
         deps: &AgentRuntimeDeps,
         cancel: &CancelToken,
-    ) -> SoliLumeResult<Option<String>> {
+    ) -> SielmiResult<Option<String>> {
         let script = {
             let ctx = context.read().await;
             ctx.memory.get("script_text").cloned().unwrap_or_default()
@@ -167,7 +167,7 @@ impl VoiceArtistAgent {
         ctx: &mut AgentContext,
         deps: &AgentRuntimeDeps,
         cancel: &CancelToken,
-    ) -> SoliLumeResult<Option<String>> {
+    ) -> SielmiResult<Option<String>> {
         let script = ctx.memory.get("script_text").cloned().unwrap_or_default();
         let out = Self::run_synthesis_io(script, deps, cancel).await?;
         Ok(self.commit_output(ctx, out))
@@ -184,7 +184,7 @@ impl Agent for VoiceArtistAgent {
         "🎙️ 声乐调音师 (VoiceArtist)"
     }
 
-    async fn execute(&self, ctx: &mut AgentContext) -> SoliLumeResult<Option<String>> {
+    async fn execute(&self, ctx: &mut AgentContext) -> SielmiResult<Option<String>> {
         self.execute_with_deps(ctx, &AgentRuntimeDeps::default(), &CancelToken::new())
             .await
     }

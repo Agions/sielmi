@@ -66,8 +66,8 @@ jobs:
         with:
           projectPath: .
           tagName: ${{ github.ref_name }}
-          releaseName: "soli-lume ${{ github.ref_name }}"
-          releaseBody: "soli-lume ${{ github.ref_name }} Official Release. See CHANGELOG.md for release notes."
+          releaseName: "sielmi ${{ github.ref_name }}"
+          releaseBody: "sielmi ${{ github.ref_name }} Official Release. See CHANGELOG.md for release notes."
           releaseDraft: false
           prerelease: false
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}

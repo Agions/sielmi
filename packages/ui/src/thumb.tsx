@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · 缩略图通用纯 UI 组件
+ * sielmi v1.1.0 · 缩略图通用纯 UI 组件
  *
  * 规范设计:
  * - 纯展示型组件，不依赖业务层 hooks
@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { basename, LRUCache } from "@soli-lume/utils";
+import { basename, LRUCache } from "@sielmi/utils";
 
 export const thumbnailCache = new LRUCache<string, string>(250);
 

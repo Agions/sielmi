@@ -1,17 +1,17 @@
 /**
- * soli-lume v1.4.0 · HelpPage · 电影调光室风格 帮助与交互式知识库中心
+ * sielmi v1.4.0 · HelpPage · 电影调光室风格 帮助与交互式知识库中心
  *
  * - 桌面端三段式知识库布局：左侧分类索引 | 中央搜索与文档卡片流 | 右侧全域快捷键速查面板
- * - 单一 DOM 响应式自适应（无重复节点），全量采用 @soli-lume/ui 矢量 SVG 图标
+ * - 单一 DOM 响应式自适应（无重复节点），全量采用 @sielmi/ui 矢量 SVG 图标
  * - 吸顶玻璃态搜索栏 + 精致文档阅读浮层（支持 Esc 快速关闭）
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import { useTauriQuery } from "@hooks/query";
-import type { HelpCategory, HelpTopic, SearchHit } from "@soli-lume/ipc";
+import type { HelpCategory, HelpTopic, SearchHit } from "@sielmi/ipc";
 import {
   IconArrowRight,
   IconHelp,
@@ -20,9 +20,9 @@ import {
   IconSearch,
   IconShield,
   IconSparkles,
-} from "@soli-lume/ui";
-import { useSettingsStore } from "@soli-lume/core";
-import { SoliLumeLogo } from "@components/common/logo";
+} from "@sielmi/ui";
+import { useSettingsStore } from "@sielmi/core";
+import { SielmiLogo } from "@components/common/logo";
 
 interface Shortcut {
   keys: string[];
@@ -149,7 +149,7 @@ export function HelpPage() {
         <div className="space-y-3 lg:space-y-5">
           <div className="hidden lg:flex items-center gap-2.5 px-1.5 pt-1">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/30 bg-surface-elevated shadow-[var(--studio-inset-highlight)]">
-              <SoliLumeLogo size={22} />
+              <SielmiLogo size={22} />
             </div>
             <div className="min-w-0">
               <div className="text-[9.5px] font-mono font-bold uppercase tracking-[0.16em] text-gold">
@@ -204,7 +204,7 @@ export function HelpPage() {
         {/* 左侧底部版本署名 */}
         <div className="hidden lg:block rounded-xl border border-border bg-surface-elevated/70 p-3 space-y-1 text-[11px] text-text-muted">
           <div className="font-semibold text-text-secondary">
-            soli-lume 影视智能体平台
+            sielmi 影视智能体平台
           </div>
           <div className="flex items-center justify-between font-mono text-[10px]">
             <span>v1.3.0</span>

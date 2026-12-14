@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · 当前项目生命周期 Hook
+ * sielmi v1.4.0 · 当前项目生命周期 Hook
  *
  * 后端命令:
  * - open(path)    → projectIpc.load(path)      → ProjectRecord + hydrateFromProject
@@ -10,8 +10,8 @@
 
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { agentIpc, projectIpc, type Project, type ProjectRecord } from "@soli-lume/ipc";
-import { useProjectStore, useWorkshopStore } from "@soli-lume/core";
+import { agentIpc, projectIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
+import { useProjectStore, useWorkshopStore } from "@sielmi/core";
 
 const QUERY_KEYS_CURRENT_PROJECT = [["current-project"]] as const;
 

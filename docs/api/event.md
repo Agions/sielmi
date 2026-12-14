@@ -1,6 +1,6 @@
 # 实时事件监听矩阵 (Event Matrix)
 
-在复杂长任务执行过程中（如音视频硬件压制、多智能体状态图推演、在线差分下载），soli-lume 的 Rust 后端通过 Tauri Event 通道向前端 Webview 广播低延迟、强类型的实时流式事件。
+在复杂长任务执行过程中（如音视频硬件压制、多智能体状态图推演、在线差分下载），sielmi 的 Rust 后端通过 Tauri Event 通道向前端 Webview 广播低延迟、强类型的实时流式事件。
 
 ---
 
@@ -53,7 +53,7 @@ pub enum AgentEventPayload {
 前端通过 `src/hooks/event.ts` 提供的通用 `useTauriEvent` Hook 进行安全监听，并在组件卸载时自动注销句柄，防止内存泄露：
 
 ```typescript
-import type { AgentEventPayload } from "@soli-lume/ipc";
+import type { AgentEventPayload } from "@sielmi/ipc";
 import { useTauriEvent } from "@hooks/event";
 
 export function useAgentEventListener(onEvent: (payload: AgentEventPayload) => void) {

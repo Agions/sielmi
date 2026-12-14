@@ -5,8 +5,8 @@ use crate::board::{ShotAnnotation, VisualBriefArtifact};
 use crate::context::AgentContext;
 use crate::types::AgentRole;
 use async_trait::async_trait;
-use soli_lume_core::error::{SoliLumeError, SoliLumeResult};
-use soli_lume_detect::Ffmpeg;
+use sielmi_core::error::{SielmiError, SielmiResult};
+use sielmi_detect::Ffmpeg;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -16,13 +16,13 @@ pub struct VisualCriticAgent;
 impl VisualCriticAgent {
     async fn run_visual_io(
         first_media: Option<std::path::PathBuf>,
-    ) -> SoliLumeResult<(Vec<f64>, f64, Vec<std::path::PathBuf>)> {
+    ) -> SielmiResult<(Vec<f64>, f64, Vec<std::path::PathBuf>)> {
         let media_path = first_media.filter(|p| p.exists()).ok_or_else(|| {
-            SoliLumeError::Project("未找到有效视频文件，无法执行视觉场景分析".into())
+            SielmiError::Project("未找到有效视频文件，无法执行视觉场景分析".into())
         })?;
 
         let ffmpeg = Ffmpeg::discover()
-            .map_err(|e| SoliLumeError::Ffmpeg(format!("未检测到可用 FFmpeg: {e}")))?;
+            .map_err(|e| SielmiError::Ffmpeg(format!("未检测到可用 FFmpeg: {e}")))?;
 
         let path_obj = media_path.as_path();
         let probe = ffmpeg.probe(path_obj).await?;
@@ -32,7 +32,7 @@ impl VisualCriticAgent {
             .unwrap_or_default();
 
         let temp_frames_dir =
-            std::env::temp_dir().join(format!("soli_lume_frames_{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("sielmi_frames_{}", uuid::Uuid::new_v4()));
         let sample_cuts: Vec<f64> = if cuts.is_empty() {
             vec![(probe.duration_seconds * 0.1).max(0.0)]
         } else {
@@ -175,7 +175,7 @@ impl VisualCriticAgent {
     pub async fn execute_lock_free(
         &self,
         context: &Arc<RwLock<AgentContext>>,
-    ) -> SoliLumeResult<Option<String>> {
+    ) -> SielmiResult<Option<String>> {
         let first_media = {
             let ctx = context.read().await;
             ctx.project.media_files.first().map(|m| m.path.clone())
@@ -196,7 +196,7 @@ impl Agent for VisualCriticAgent {
         "👁️ 画面视觉分析师 (VisualCritic)"
     }
 
-    async fn execute(&self, ctx: &mut AgentContext) -> SoliLumeResult<Option<String>> {
+    async fn execute(&self, ctx: &mut AgentContext) -> SielmiResult<Option<String>> {
         let first_media = ctx.project.media_files.first().map(|m| m.path.clone());
         let (cuts_vec, duration, keyframes_b64) = Self::run_visual_io(first_media).await?;
         Ok(self.commit_visual_output(ctx, cuts_vec, duration, keyframes_b64))

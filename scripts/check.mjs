@@ -3,7 +3,7 @@
  * @file check.mjs
  * @description 检查项目中所有文件与目录名是否严格受控在 8 个单词以内 (Word Count <= 8)
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { readdirSync } from 'node:fs';

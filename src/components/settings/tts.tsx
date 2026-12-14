@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.3.0 · 设置中心 · TTS 语音合成引擎配置区 (TtsVoicesSection)
+ * sielmi v1.3.0 · 设置中心 · TTS 语音合成引擎配置区 (TtsVoicesSection)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
-import type { ConfigSnapshot } from "@soli-lume/ipc";
+import type { ConfigSnapshot } from "@sielmi/ipc";
 import { TTS_OPTIONS, type TtsMeta } from "./tts/opt";
 import { useTtsPreviewTest } from "./tts/test";
 import { TtsProviderGrid } from "./tts/grid";

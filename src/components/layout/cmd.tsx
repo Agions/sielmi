@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · ⌘K 全局命令面板 (M4)
+ * sielmi v1.3.0 · ⌘K 全局命令面板 (M4)
  *
  * - 使用 cmdk 作为命令面板核心 (已在 deps)
  * - 4 个分类:
@@ -11,7 +11,7 @@
  * - 视觉:遮罩 + 居中 modal + 渐变描边 + 命令行风格光标
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -20,20 +20,20 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { useUiStore, useThemeStore } from "@soli-lume/core";
+import { useUiStore, useThemeStore } from "@sielmi/core";
 import {
   agentIpc,
   assetsIpc,
   updateIpc,
   projectIpc,
   type MediaFile,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 import {
   useProjectStore,
   useWorkshopStore,
   applyProbe,
   pathToMediaFileEmpty,
-} from "@soli-lume/core";
+} from "@sielmi/core";
 
 interface ActionItem {
   id: string;

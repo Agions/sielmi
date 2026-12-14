@@ -1,10 +1,10 @@
 /**
- * soli-lume v1.3.0 · AppShell
+ * sielmi v1.3.0 · AppShell
  * - TopBar + Sidebar + 内容区
  * - 主题初始化 (data-theme 同步到根节点)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { lazy, Suspense, useEffect } from "react";
@@ -16,8 +16,8 @@ import {
   useSettingsStore,
   useUiStore,
   useUpdateStore,
-} from "@soli-lume/core";
-import { settingsIpc, updateIpc } from "@soli-lume/ipc";
+} from "@sielmi/core";
+import { settingsIpc, updateIpc } from "@sielmi/ipc";
 
 const CommandPalette = lazy(() =>
   import("./cmd").then((m) => ({ default: m.CommandPalette })),

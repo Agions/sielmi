@@ -1,16 +1,16 @@
 /**
- * soli-lume v1.4.0 · 电影调光室左侧极简矢量导航轨
+ * sielmi v1.4.0 · 电影调光室左侧极简矢量导航轨
  * - 统一 74px 桌面端窄轨，单行文本不折行（whitespace-nowrap），所有导航项等高对齐
  * - 图标微容器 + 贴边 3px 发光金线指示器，兼容暗色 / 浅色双主题
  * - 采用 useNavigate 与 useRouterState 确保点击 100% 即时响应
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import type { ComponentType } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useSettingsStore, useUpdateStore, t } from "@soli-lume/core";
+import { useSettingsStore, useUpdateStore, t } from "@sielmi/core";
 import {
   IconClapper,
   IconFolder,
@@ -18,7 +18,7 @@ import {
   IconHome,
   IconSettings,
   type IconProps,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 
 interface NavItem {
   to: "/" | "/prod" | "/assets" | "/settings" | "/help";
@@ -138,7 +138,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   return (
     <aside
       className="flex w-full md:w-[74px] flex-row md:flex-col items-center justify-around md:justify-between border-t md:border-t-0 md:border-r border-border bg-surface/95 md:bg-surface/85 backdrop-blur-xl px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:px-0 md:py-3 flex-shrink-0 z-30 select-none"
-      aria-label="soli-lume 主导航"
+      aria-label="sielmi 主导航"
     >
       {/* 1. 主功能导航轨 */}
       <nav

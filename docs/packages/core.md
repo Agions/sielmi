@@ -1,6 +1,6 @@
-# @soli-lume/core · 全局响应式状态机与业务派生中枢
+# @sielmi/core · 全局响应式状态机与业务派生中枢
 
-`@soli-lume/core` 位于 `packages/core`，依托 Zustand 构建轻量、无样板代码的跨组件全局响应式状态切片体系，并集中承载非编时间轴的派生计算、多语言国际化标记与业务通用 Hooks。
+`@sielmi/core` 位于 `packages/core`，依托 Zustand 构建轻量、无样板代码的跨组件全局响应式状态切片体系，并集中承载非编时间轴的派生计算、多语言国际化标记与业务通用 Hooks。
 
 ---
 
@@ -33,7 +33,7 @@ graph TD
 ## 3. 消费与派生示例
 
 ```typescript
-import { useProjectStore } from "@soli-lume/core";
+import { useProjectStore } from "@sielmi/core";
 
 export function TimelineMonitor() {
   // 细粒度选择器订阅，杜绝多余重渲染

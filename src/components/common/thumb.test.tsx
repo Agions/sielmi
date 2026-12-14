@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · ThumbnailImage 组件单测
+ * sielmi v1.1.0 · ThumbnailImage 组件单测
  *
  * 状态机:
  * - 挂载 → "loading" (显示 "生成缩略图...")
@@ -10,12 +10,12 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
-import { thumbnailCache } from "@soli-lume/ui";
+import { thumbnailCache } from "@sielmi/ui";
 import { ThumbnailImage } from "./thumb";
 
 // ─── mocks ─────────────────────────────────────────────────────────
 const thumbnailMock = vi.fn();
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   assetsIpc: {
     thumbnail: (...args: unknown[]) => thumbnailMock(...args),
   },

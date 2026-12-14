@@ -1,7 +1,7 @@
 use crate::board::Blackboard;
 use crate::types::{AgentMessage, AgentRole, AgentStatus};
 use serde::{Deserialize, Serialize};
-use soli_lume_core::domain::Project;
+use sielmi_core::domain::Project;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

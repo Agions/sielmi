@@ -1,8 +1,8 @@
 /**
- * soli-lume v1.1.0 · 素材 probe 转换 (纯函数,可单测)
+ * sielmi v1.1.0 · 素材 probe 转换 (纯函数,可单测)
  */
 
-import type { FfmpegProbe, MediaFile } from "@soli-lume/ipc";
+import type { FfmpegProbe, MediaFile } from "@sielmi/ipc";
 
 /** 把 path 转成最小可用的 MediaFile (fallback,probe 失败时使用) */
 export function pathToMediaFileEmpty(path: string): MediaFile {

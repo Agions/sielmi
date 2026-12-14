@@ -1,6 +1,6 @@
 # 全栈架构拓扑与洋葱模型 (Architecture Overview)
 
-soli-lume 采用现代桌面工程的高内聚、低耦合架构设计，严格遵循 **Clean Architecture (洋葱架构)**、**单向依赖原则** 与 **StateGraph + Blackboard 读写分离状态管理**。
+sielmi 采用现代桌面工程的高内聚、低耦合架构设计，严格遵循 **Clean Architecture (洋葱架构)**、**单向依赖原则** 与 **StateGraph + Blackboard 读写分离状态管理**。
 
 ---
 
@@ -27,10 +27,10 @@ graph TD
     end
 
     subgraph Engine ["4. Rust 原生领域引擎 (src-tauri/crates/ - 11 Micro-Crates)"]
-        Agent["soli-lume-agent (StateGraph + 全节点 Checkpointer 7-Agent 协同中枢)"]
+        Agent["sielmi-agent (StateGraph + 全节点 Checkpointer 7-Agent 协同中枢)"]
         Pipeline["无状态领域算子层: intake + detect + script + voice + subtitle + compose(对齐/装配算子) + export"]
-        Core["soli-lume-core (统一领域实体 domain.rs 与 DI 容器)"]
-        Infra["基础设施层: soli-lume-storage (SQLite Checkpoints / Patch Log) + soli-lume-update"]
+        Core["sielmi-core (统一领域实体 domain.rs 与 DI 容器)"]
+        Infra["基础设施层: sielmi-storage (SQLite Checkpoints / Patch Log) + sielmi-update"]
     end
 
     Routes --> Contract

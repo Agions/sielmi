@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ProductionWorkspace } from "./work";
-import { usePlaybackStore, useWorkshopStore } from "@soli-lume/core";
+import { usePlaybackStore, useWorkshopStore } from "@sielmi/core";
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => `asset://localhost/${path}`,
 }));
 
-vi.mock("@soli-lume/ipc", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@soli-lume/ipc")>();
+vi.mock("@sielmi/ipc", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@sielmi/ipc")>();
   return {
     ...actual,
     assetsIpc: {

@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 生产工作台顶栏总控组件 (ProductionHeader)
+ * sielmi v1.3.0 · 生产工作台顶栏总控组件 (ProductionHeader)
  *
  * 核心功能:
  * - 工程标题展示与 SQLite 事务级撤销/重做 (Undo / Redo)
@@ -7,7 +7,7 @@
  * - 一键启动 6-Agent 智能体闭环流水线
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useEffect, useRef, useState, type ComponentType } from "react";
@@ -24,9 +24,9 @@ import {
   IconUndo,
   IconZap,
   type IconProps,
-} from "@soli-lume/ui";
-import { useSettingsStore, useWorkshopStore, type WorkshopKind } from "@soli-lume/core";
-import type { WorkflowProfile } from "@soli-lume/ipc";
+} from "@sielmi/ui";
+import { useSettingsStore, useWorkshopStore, type WorkshopKind } from "@sielmi/core";
+import type { WorkflowProfile } from "@sielmi/ipc";
 
 export const WORKFLOW_PROFILES: {
   id: WorkflowProfile;

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { RetentionArcCard } from "./arc";
-import { scriptIpc, type RetentionTensionArc } from "@soli-lume/ipc";
+import { scriptIpc, type RetentionTensionArc } from "@sielmi/ipc";
 import { toast } from "sonner";
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   scriptIpc: {
     calculateRetentionArc: vi.fn(),
   },

@@ -1,13 +1,13 @@
-//! soli-lume-storage v1.0.0  · 素材资产管理服务
+//! sielmi-storage v1.0.0  · 素材资产管理服务
 //!
 //! ## 责任范围
 //! - `assets_scan`        : 扫描目录,按 MIME 白名单返回可导入素材
 //! - `assets_metadata`    : ffprobe 抽 metadata (duration / resolution / codec / size)
-//! - `assets_thumbnail`   : ffmpeg 抽首帧 JPEG,落盘到 `~/.cache/soli-lume/thumb/`
+//! - `assets_thumbnail`   : ffmpeg 抽首帧 JPEG,落盘到 `~/.cache/sielmi/thumb/`
 //! - `assets_search`      : 在项目已有 media_files 中按 name/path substring 过滤
 //!
 //! ## 安全
-//! - 所有 IO 失败统一 `SoliLumeError::Io`
+//! - 所有 IO 失败统一 `SielmiError::Io`
 //! - 缩略图路径用 `<cache_dir>/thumb/<sha256(path)>.jpg` 防目录穿越
 //! - 扫描递归深度上限 8,文件大小上限 2 GB
 
@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use walkdir::WalkDir;
 
-use soli_lume_core::{CancelToken, MediaScheduler, ResourceSlot};
-use soli_lume_detect::{Ffmpeg, FfmpegProbe};
+use sielmi_core::{CancelToken, MediaScheduler, ResourceSlot};
+use sielmi_detect::{Ffmpeg, FfmpegProbe};
 
 pub mod bundle;
 pub mod db;
@@ -27,9 +27,7 @@ pub mod pool;
 pub mod remap;
 pub mod vault;
 
-pub use bundle::{
-    create_bundle, open_bundle, redo_bundle, save_bundle, undo_bundle, SoliLumeBundle,
-};
+pub use bundle::{create_bundle, open_bundle, redo_bundle, save_bundle, undo_bundle, SielmiBundle};
 pub use db::{
     cancel_batch_job, clear_agent_checkpoints, complete_batch_job, fail_batch_job,
     fetch_next_pending_job, fork_from_checkpoint, fork_from_checkpoint_at_path, get_batch_job,
@@ -66,8 +64,8 @@ pub enum AssetError {
     Io(#[from] std::io::Error),
     #[error("SQLite 错误: {0}")]
     Sqlite(#[from] rusqlite::Error),
-    #[error("soli-lume 错误: {0}")]
-    Core(#[from] soli_lume_core::error::SoliLumeError),
+    #[error("sielmi 错误: {0}")]
+    Core(#[from] sielmi_core::error::SielmiError),
 }
 
 pub type AssetResult<T> = Result<T, AssetError>;
@@ -188,7 +186,7 @@ fn thumb_cache_dir() -> AssetResult<PathBuf> {
     let base = dirs::cache_dir()
         .or_else(dirs::data_local_dir)
         .ok_or_else(|| AssetError::Io(std::io::Error::other("无法获取 cache dir")))?;
-    let dir = base.join("soli-lume").join("thumb");
+    let dir = base.join("sielmi").join("thumb");
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }

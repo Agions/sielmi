@@ -1,4 +1,4 @@
-//! soli-lume-storage::vault · 安全凭证隔离金库 (Secure Credential Vault)
+//! sielmi-storage::vault · 安全凭证隔离金库 (Secure Credential Vault)
 //!
 //! 专为存储 OpenAI, Claude, DeepSeek, TTS, ASR 等 API 密钥而设计。
 //! 机制：
@@ -16,11 +16,11 @@ use ring::aead::{LessSafeKey, Nonce, UnboundKey, AES_256_GCM, NONCE_LEN};
 use ring::rand::{SecureRandom, SystemRandom};
 use zeroize::Zeroizing;
 
-const VAULT_SALT: &[u8] = b"soli-lume-credential-vault-v1-secure-salt";
+const VAULT_SALT: &[u8] = b"sielmi-credential-vault-v1-secure-salt";
 const VAULT_MAGIC_V2: &[u8; 4] = b"DRA2";
 const VAULT_MAGIC_V3: &[u8; 4] = b"DRA3";
 
-const KEYCHAIN_SERVICE: &str = "com.soli-lume.desktop";
+const KEYCHAIN_SERVICE: &str = "com.sielmi.desktop";
 const KEYCHAIN_ACCOUNT: &str = "vault-master-key";
 
 /// 将敏感密钥脱敏为掩码字符串（如 `sk-****abcd`），绝不跨 IPC 返回明文
@@ -113,7 +113,7 @@ impl CredentialVault {
         if cfg!(test) {
             return false;
         }
-        std::env::var("SOLI_LUME_VAULT_NO_KEYCHAIN").as_deref() != Ok("1")
+        std::env::var("SIELMI_VAULT_NO_KEYCHAIN").as_deref() != Ok("1")
     }
 
     /// 从操作系统原生 Keychain / Credential Manager 读取 256 位主密钥
@@ -162,7 +162,7 @@ impl CredentialVault {
         #[cfg(target_os = "windows")]
         {
             if let Some(local_app) = dirs::data_local_dir() {
-                let dpapi_file = local_app.join("soli-lume").join("vault.key.dpapi");
+                let dpapi_file = local_app.join("sielmi").join("vault.key.dpapi");
                 if dpapi_file.exists() {
                     if let Ok(enc_b64) = std::fs::read_to_string(&dpapi_file) {
                         let script = "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());\
@@ -230,7 +230,7 @@ impl CredentialVault {
             if let Ok(mut child) = std::process::Command::new("secret-tool")
                 .args([
                     "store",
-                    "--label=soli-lume Vault Master Key",
+                    "--label=sielmi Vault Master Key",
                     "service",
                     KEYCHAIN_SERVICE,
                     "account",
@@ -254,7 +254,7 @@ impl CredentialVault {
         #[cfg(target_os = "windows")]
         {
             if let Some(local_app) = dirs::data_local_dir() {
-                let dir = local_app.join("soli-lume");
+                let dir = local_app.join("sielmi");
                 let _ = std::fs::create_dir_all(&dir);
                 let dpapi_file = dir.join("vault.key.dpapi");
                 let script = "$raw=[Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd().Trim());\

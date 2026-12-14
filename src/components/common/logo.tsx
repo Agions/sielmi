@@ -1,15 +1,15 @@
 /**
- * soli-lume (剧枢) · 统一品牌识别视觉组件
+ * sielmi (剧枢) · 统一品牌识别视觉组件
  * - 电影级琥珀黑金美学体系
  * - 结合戏剧透镜 (Drama Lens)、时间轴中枢 (Timeline Axis) 与高能 Play 核心棱镜
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import React from "react";
 
-export interface SoliLumeLogoProps {
+export interface SielmiLogoProps {
   /** 呈现形态：mark (纯徽标), horizontal (横向全称), icon (极简图标) */
   variant?: "mark" | "horizontal" | "icon";
   /** 尺寸大小 (像素宽度或高度比例) */
@@ -20,7 +20,7 @@ export interface SoliLumeLogoProps {
   showFlare?: boolean;
 }
 
-export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
+export const SielmiLogo: React.FC<SielmiLogoProps> = ({
   variant = "mark",
   size = 32,
   className = "",
@@ -35,7 +35,7 @@ export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={`select-none ${className}`}
-        aria-label="soli-lume 剧枢 Logo"
+        aria-label="sielmi 剧枢 Logo"
       >
         <defs>
           <linearGradient id="hzGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -67,7 +67,7 @@ export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
           </filter>
         </defs>
 
-        {/* 左侧徽标微缩 (soli-lume 光学光圈 + 聚光棱镜) */}
+        {/* 左侧徽标微缩 (sielmi 光学光圈 + 聚光棱镜) */}
         <g transform="translate(20, 20) scale(0.2734375)">
           <rect width="512" height="512" rx="116" ry="116" fill="#0E1018" />
           <rect
@@ -119,7 +119,7 @@ export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
             fill="url(#hzTextGrad)"
             filter="url(#hzSoftGlow)"
           >
-            soli-lume
+            sielmi
           </text>
           <g transform="translate(276, 14)">
             <rect
@@ -179,7 +179,7 @@ export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={`select-none ${className}`}
-      aria-label="soli-lume Emblem"
+      aria-label="sielmi Emblem"
     >
       <defs>
         <radialGradient
@@ -257,7 +257,7 @@ export const SoliLumeLogo: React.FC<SoliLumeLogoProps> = ({
         opacity="0.24"
       />
 
-      {/* soli-lume 图腾核心：光学光圈环 + 聚光棱镜 */}
+      {/* sielmi 图腾核心：光学光圈环 + 聚光棱镜 */}
       <g filter={`url(#cineGlow-${size})`}>
         <circle
           cx="256"

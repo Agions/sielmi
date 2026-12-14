@@ -1,5 +1,5 @@
 [package]
-name = "soli-lume-update"
+name = "sielmi-update"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,4 +22,4 @@ futures = { workspace = true }
 reqwest = { workspace = true }
 sha2 = "0.10"
 hex = "0.4"
-soli-lume-core = { path = "../core" }
+sielmi-core = { path = "../core" }

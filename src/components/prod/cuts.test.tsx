@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { SceneCutsList, type SceneCut } from "./cuts";
-import { detectIpc, type SceneVisualFeature } from "@soli-lume/ipc";
+import { detectIpc, type SceneVisualFeature } from "@sielmi/ipc";
 import { toast } from "sonner";
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   detectIpc: {
     analyzeScenesRag: vi.fn(),
     scenes: vi.fn(),

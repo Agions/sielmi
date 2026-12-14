@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · 素材 probe 转换 纯函数单测
+ * sielmi v1.1.0 · 素材 probe 转换 纯函数单测
  *
  * 覆盖:
  * - pathToMediaFileEmpty: path 保留 / 默认值正确 / ISO 时间戳
@@ -9,8 +9,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { applyProbe, pathToMediaFileEmpty } from "./probe";
-import { basename, formatBytes } from "@soli-lume/utils";
-import type { FfmpegProbe, MediaFile } from "@soli-lume/ipc";
+import { basename, formatBytes } from "@sielmi/utils";
+import type { FfmpegProbe, MediaFile } from "@sielmi/ipc";
 
 describe("pathToMediaFileEmpty", () => {
   it("保留 path,其他字段填默认值", () => {

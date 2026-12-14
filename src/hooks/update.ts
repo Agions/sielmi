@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · 应用更新器 hook (M4 完整实装)
+ * sielmi v1.1.0 · 应用更新器 hook (M4 完整实装)
  *
  * 数据源:
  * - `updateIpc.getState()` 短轮询 (downloading/checking 时 500ms,其他 60s)
@@ -19,8 +19,8 @@ import {
   updateIpc,
   type UpdateInstallResult,
   type UpdateState,
-} from "@soli-lume/ipc";
-import { useUpdateStore } from "@soli-lume/core";
+} from "@sielmi/ipc";
+import { useUpdateStore } from "@sielmi/core";
 import { useTauriEvent } from "./event";
 
 export interface UseUpdateReturn {

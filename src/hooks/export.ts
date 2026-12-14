@@ -1,9 +1,9 @@
 /**
- * soli-lume v1.4.0 · useExportController · 导出工坊状态与事件编排 Hook
+ * sielmi v1.4.0 · useExportController · 导出工坊状态与事件编排 Hook
  *
  * 从原 754 行单体 ExportStudioPanel 抽离而来：
  * - 将花字风格、BGM/环境音挂载与混音参数、8 维消重强度统一收口至 useWorkshopStore (SSOT)
- * - 负责剪映草稿 (.draft)、MP4 压制、批量母带变体、FCPXML 与 .soli-lume-pack 模板包 IPC 调度
+ * - 负责剪映草稿 (.draft)、MP4 压制、批量母带变体、FCPXML 与 .sielmi-pack 模板包 IPC 调度
  */
 
 import { useCallback, useState } from "react";
@@ -15,20 +15,20 @@ import {
   type CapcutDraftResult,
   type DedupIntensity,
   type DedupOptions,
-  type SoliLumePack,
+  type SielmiPack,
   type FcpxmlOptions,
   type FissionProgressPayload,
   type PreFlightDedupReport,
   type ProjectRecord,
   type RenderProgressPayload,
-} from "@soli-lume/ipc";
-import { useWorkshopStore, type SubtitleStyleKind } from "@soli-lume/core";
+} from "@sielmi/ipc";
+import { useWorkshopStore, type SubtitleStyleKind } from "@sielmi/core";
 import {
   basename,
   formatBytes,
   getErrorMessage,
   parseCutPoint,
-} from "@soli-lume/utils";
+} from "@sielmi/utils";
 
 export interface MasteringConfig {
   enableSpeed: boolean;
@@ -318,7 +318,7 @@ export function useExportController({
     try {
       const cutPoints = extractCutPoints(sceneCuts);
       const res = await exportIpc.capcutDraft({
-        projectName: currentProject.project.name || "soli-lume 电影工程",
+        projectName: currentProject.project.name || "sielmi 电影工程",
         videoPath: mediaFile,
         videoDurationSeconds: mediaDuration || 60,
         voicePath: voiceAudioPath ?? null,
@@ -502,14 +502,14 @@ export function useExportController({
     try {
       const target = await saveDialog({
         title: "导出 FCPXML 1.10 专业时间线",
-        defaultPath: `${currentProject.project.name || "soli-lume"}.fcpxml`,
+        defaultPath: `${currentProject.project.name || "sielmi"}.fcpxml`,
         filters: [{ name: "Final Cut Pro XML", extensions: ["fcpxml"] }],
       });
       if (!target) return;
 
       setIsExportingFcpxml(true);
       const options: FcpxmlOptions = {
-        projectName: currentProject.project.name || "soli-lume Project",
+        projectName: currentProject.project.name || "sielmi Project",
         fps: currentProject.project.settings?.fps ?? 30,
         width: 1080,
         height: 1920,
@@ -538,8 +538,8 @@ export function useExportController({
     try {
       const target = await saveDialog({
         title: "导出创作者资产模板包",
-        defaultPath: `${currentProject?.project.name || "studio-style"}.soli-lume-pack`,
-        filters: [{ name: "soli-lume Pack", extensions: ["soli-lume-pack", "json"] }],
+        defaultPath: `${currentProject?.project.name || "studio-style"}.sielmi-pack`,
+        filters: [{ name: "sielmi Pack", extensions: ["sielmi-pack", "json"] }],
       });
       if (!target) return;
 
@@ -548,12 +548,12 @@ export function useExportController({
         currentProject?.project.scripts
           ?.filter((s) => s.is_hook)
           .map((s) => s.text) ?? [];
-      const pack: SoliLumePack = {
+      const pack: SielmiPack = {
         schemaVersion: "1.0",
         name: currentProject?.project.name
           ? `${currentProject.project.name} 风格包`
           : "工作室短剧模板包",
-        author: "soli-lume Studio",
+        author: "sielmi Studio",
         version: "1.0.0",
         description: "包含当前工程的爆款 Hook 模版、花字样式与多维母带消重参数",
         tags: ["短剧", "解说", "模板包"],
@@ -579,9 +579,9 @@ export function useExportController({
   const handleImportPack = useCallback(async () => {
     try {
       const selected = await openDialog({
-        title: "选择创作者资产模板包 (.soli-lume-pack)",
+        title: "选择创作者资产模板包 (.sielmi-pack)",
         multiple: false,
-        filters: [{ name: "soli-lume Pack", extensions: ["soli-lume-pack", "json"] }],
+        filters: [{ name: "sielmi Pack", extensions: ["sielmi-pack", "json"] }],
       });
       if (!selected || typeof selected !== "string") return;
 

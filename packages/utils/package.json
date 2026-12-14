@@ -1,5 +1,5 @@
 {
-  "name": "@soli-lume/utils",
+  "name": "@sielmi/utils",
   "version": "1.3.0",
   "type": "module",
   "main": "./src/index.ts",

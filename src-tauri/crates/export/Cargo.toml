@@ -1,5 +1,5 @@
 [package]
-name = "soli-lume-export"
+name = "sielmi-export"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -21,6 +21,6 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 uuid = { workspace = true }
 tracing = { workspace = true }
-soli-lume-core = { path = "../core" }
-soli-lume-detect = { path = "../detect" }
-soli-lume-subtitle = { path = "../subtitle" }
+sielmi-core = { path = "../core" }
+sielmi-detect = { path = "../detect" }
+sielmi-subtitle = { path = "../subtitle" }

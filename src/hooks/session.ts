@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · useProductionSession
+ * sielmi v1.4.0 · useProductionSession
  *
  * 核心生产工作台会话领域 Hook:
  * - 工程生命周期自动管理 (最近打开工程 / 空白工程自初始化)
@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
-import { projectIpc, scriptIpc, type Project, type ProjectRecord } from "@soli-lume/ipc";
+import { projectIpc, scriptIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useAgentWorkflow } from "@hooks/agent";
 import { useProject } from "@hooks/project";
@@ -23,7 +23,7 @@ import {
   usePlaybackStore,
   deriveStandardTimeline,
   type WorkshopSceneCut,
-} from "@soli-lume/core";
+} from "@sielmi/core";
 
 const AUTO_SAVE_DEBOUNCE_MS = 800;
 
@@ -184,7 +184,7 @@ export function useProductionSession() {
     },
   });
 
-  // 工坊状态防抖 800ms 自动落盘至 .soli-lume/project.db（使用 store.subscribe 避免每次击键/拖动触发 /prod 整树重渲染）
+  // 工坊状态防抖 800ms 自动落盘至 .sielmi/project.db（使用 store.subscribe 避免每次击键/拖动触发 /prod 整树重渲染）
   const currentProjectRef = useRef(currentProject);
   currentProjectRef.current = currentProject;
 

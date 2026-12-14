@@ -1,13 +1,13 @@
 //! Final Cut Pro XML (FCPXML 1.10) 专业时间线导出器
 //!
 //! 深度兼容 Final Cut Pro, DaVinci Resolve, Adobe Premiere Pro (XML 导入):
-//! - 映射 soli-lume 5 轨时间线 (V1 画面、A1 旁白、A2 音效、A3 BGM、S1 轴幕)
+//! - 映射 sielmi 5 轨时间线 (V1 画面、A1 旁白、A2 音效、A3 BGM、S1 轴幕)
 //! - 自动生成 resources/format/asset 资产描述表
 //! - 规范化处理基于分数秒的 FCPXML 1.10 时间码 (e.g. 100/3000s)
 
 use crate::ExportError;
 use serde::{Deserialize, Serialize};
-use soli_lume_core::domain::{Clip, MediaFile, Timeline, TrackKind};
+use sielmi_core::domain::{Clip, MediaFile, Timeline, TrackKind};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,7 +38,7 @@ fn default_height() -> u32 {
 impl Default for FcpxmlOptions {
     fn default() -> Self {
         Self {
-            project_name: "soli-lume Project".to_string(),
+            project_name: "sielmi Project".to_string(),
             fps: 30,
             width: 1080,
             height: 1920,
@@ -255,7 +255,7 @@ pub fn export_fcpxml_string(
         <effect id="r_title" name="Basic Title" uid=".../Titles.localized/Bumper:Grommet.localized/Basic Title.localized/Basic Title.moti" />
 {}    </resources>
     <library>
-        <event name="soli-lume Studio Event">
+        <event name="sielmi Studio Event">
             <project name="{}">
                 <sequence format="r1" duration="{}" tcStart="0s" tcFormat="NDF">
                     <spine>
@@ -356,7 +356,7 @@ pub fn export_fcpxml_file(
 mod tests {
     use super::*;
     use chrono::Utc;
-    use soli_lume_core::domain::TrackKind;
+    use sielmi_core::domain::TrackKind;
 
     #[test]
     fn test_format_rational_time() {

@@ -1,16 +1,12 @@
 //! 场景检测、关键帧抽取与高潮切点分析 (Scene Cut & Keyframe Extraction)
 
 use crate::probe::SceneCut;
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::error::SielmiResult;
 use std::path::{Path, PathBuf};
 
 impl crate::ffmpeg::Ffmpeg {
     /// select+showinfo 场景检测。返回切点时间列表 (秒)。
-    pub async fn detect_scenes(
-        &self,
-        input: &Path,
-        threshold: f64,
-    ) -> SoliLumeResult<Vec<SceneCut>> {
+    pub async fn detect_scenes(&self, input: &Path, threshold: f64) -> SielmiResult<Vec<SceneCut>> {
         let filter = format!("select='gt(scene,{threshold})',showinfo");
         let stderr = self
             .run_stderr(
@@ -36,7 +32,7 @@ impl crate::ffmpeg::Ffmpeg {
         input: &Path,
         timestamp_seconds: f64,
         output: &Path,
-    ) -> SoliLumeResult<()> {
+    ) -> SielmiResult<()> {
         let ts = format!("{:.3}", timestamp_seconds);
         self.run_encode(
             &[
@@ -61,7 +57,7 @@ impl crate::ffmpeg::Ffmpeg {
         input: &Path,
         cuts: &[SceneCut],
         out_dir: &Path,
-    ) -> SoliLumeResult<Vec<PathBuf>> {
+    ) -> SielmiResult<Vec<PathBuf>> {
         let _ = tokio::fs::create_dir_all(out_dir).await;
         let mut paths = Vec::new();
         for (idx, cut) in cuts.iter().enumerate() {

@@ -1,10 +1,10 @@
 /**
- * soli-lume v1.4.0 · 应用顶栏 — Obsidian Darkroom 电影调光室
+ * sielmi v1.4.0 · 应用顶栏 — Obsidian Darkroom 电影调光室
  * - 极简 44px 玻璃态顶栏 + 居中 ⌘K 命令面板入口
  * - 一键暗/亮主题切换、中英文切换、后端心跳指示器
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useEffect, useState } from "react";
@@ -12,16 +12,16 @@ import { Link } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTauriQuery } from "@hooks/query";
-import { useUiStore, useSettingsStore, useThemeStore, t } from "@soli-lume/core";
-import { themeIpc } from "@soli-lume/ipc";
+import { useUiStore, useSettingsStore, useThemeStore, t } from "@sielmi/core";
+import { themeIpc } from "@sielmi/ipc";
 import {
   IconMoon,
   IconSearch,
   IconSettings,
   IconSun,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import { toast } from "sonner";
-import { SoliLumeLogo } from "@components/common/logo";
+import { SielmiLogo } from "@components/common/logo";
 
 export function TopBar() {
   const { data: version, isError } = useTauriQuery({
@@ -113,15 +113,15 @@ export function TopBar() {
         <Link
           to="/"
           className="group flex items-center gap-2 rounded-lg py-0.5 transition-opacity hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
-          title="soli-lume 剧枢"
+          title="sielmi 剧枢"
         >
-          <SoliLumeLogo
+          <SielmiLogo
             size={22}
             className="shrink-0 rounded-md shadow-[0_0_10px_-3px_var(--color-gold-glow)] transition-transform duration-150 group-hover:scale-105"
           />
           <div className="flex items-center gap-2">
             <span className="text-[13.5px] font-black tracking-tight leading-none text-text-primary">
-              soli-lume
+              sielmi
             </span>
             <span className="hidden xs:inline-flex items-center rounded-md border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tracking-wider text-text-muted tabular-nums sm:inline-flex">
               {locale === "en-US" ? "Studio" : "剧枢"} · v{version ?? "1.3.0"}

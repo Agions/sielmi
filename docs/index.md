@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: "soli-lume 文档中心"
+  name: "sielmi 文档中心"
   text: "电影级 Multi-Agent 短剧 AI 叙事与智能解说平台"
   tagline: 基于 Tauri 2.0 + Rust 原生微模块 (9 Crates) + React 19 / TypeScript 的原生桌面级多智能体短剧创作工作台
   image:
     src: /logo.svg
-    alt: soli-lume Logo
+    alt: sielmi Logo
   actions:
     - theme: brand
       text: 🚀 快速上手
@@ -50,6 +50,6 @@ features:
 | [**📖 指南与实战 (Guide)**](/guide/start)        | 从 0 到 1 导入素材、选择工作流模板、编排 6-Agent 与导出剪映草稿           | 创作者、内容策划、运营同学  |
 | [**🏛️ 架构设计 (Architecture)**](/arch/overview)   | 洋葱拓扑模型、StateGraph 状态图与版本化黑板中枢、Monorepo 隔离与安全设计  | 架构师、全栈开发者          |
 | [**🦀 Rust Crates 深度参考**](/crates/core)         | 9 个 Rust 独立领域的结构体建模、算法实现逻辑与核心 Trait 手册            | Rust 核心开发者、底层工程师 |
-| [**📦 前端 Packages 手册**](/packages/ipc)                 | `@soli-lume/ipc`、`@soli-lume/core`、`@soli-lume/ui`、`@soli-lume/utils` 指南 | 前端开发者、UI/UX 工程师    |
+| [**📦 前端 Packages 手册**](/packages/ipc)                 | `@sielmi/ipc`、`@sielmi/core`、`@sielmi/ui`、`@sielmi/utils` 指南 | 前端开发者、UI/UX 工程师    |
 | [**🔌 Tauri IPC 契约字典**](/api/cmd)      | 全量 Tauri Command 与 Event 字典，强类型参数与返回值标准                  | 全栈开发者、集成开发者      |
 | [**🛠️ DevOps 与交付 (DevOps)**](/devops/dev) | 本地调试、自动化代码生成 (`pnpm gen:ipc`)、多平台打包构建                 | 运维工程师、测试工程师      |

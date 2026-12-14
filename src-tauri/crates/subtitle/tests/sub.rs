@@ -1,6 +1,6 @@
-use soli_lume_subtitle::dynamic::{process_entries, to_karaoke_ass};
-use soli_lume_subtitle::formats::{serialize, to_ass, to_srt, to_vtt};
-use soli_lume_subtitle::{SubtitleEntry, SubtitleFormat, SubtitleTrack};
+use sielmi_subtitle::dynamic::{process_entries, to_karaoke_ass};
+use sielmi_subtitle::formats::{serialize, to_ass, to_srt, to_vtt};
+use sielmi_subtitle::{SubtitleEntry, SubtitleFormat, SubtitleTrack};
 
 fn sample_track(format: SubtitleFormat) -> SubtitleTrack {
     SubtitleTrack {

@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.4.0 · export/index.tsx · 剪映原生工程草稿与多平台交付工坊
+ * sielmi v1.4.0 · export/index.tsx · 剪映原生工程草稿与多平台交付工坊
  *
  * 状态与 IPC 编排已下沉至 `@hooks/export` (`useExportController`)，视图保持纯粹聚合。
  */
 
 import { memo } from "react";
-import type { ProjectRecord } from "@soli-lume/ipc";
+import type { ProjectRecord } from "@sielmi/ipc";
 import { useExportController } from "@hooks/export";
 import { CapcutDraftCard } from "./draft";
 import { DedupMatrixCard } from "./master";
@@ -95,7 +95,7 @@ export const ExportStudioPanel = memo(function ExportStudioPanel(
         onOpenVideoFolder={ctrl.handleOpenVideoFolder}
       />
 
-      {/* 专业 NLE 交接 (FCPXML 1.10) 与创作者资产模板包 (.soli-lume-pack) */}
+      {/* 专业 NLE 交接 (FCPXML 1.10) 与创作者资产模板包 (.sielmi-pack) */}
       <ProExportCard
         isExportingFcpxml={ctrl.isExportingFcpxml}
         exportedFcpxmlPath={ctrl.exportedFcpxmlPath}

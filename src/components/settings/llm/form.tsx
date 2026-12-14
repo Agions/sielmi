@@ -1,12 +1,12 @@
 /**
- * soli-lume v1.3.0 · LlmConfigForm
+ * sielmi v1.3.0 · LlmConfigForm
  *
  * 模型详细参数配置卡片 (API Key / Model / Base URL / 连通性测试)
  */
 
 import { memo, useState } from "react";
-import { Card } from "@soli-lume/ui";
-import type { ConfigSnapshot, LlmTestResult } from "@soli-lume/ipc";
+import { Card } from "@sielmi/ui";
+import type { ConfigSnapshot, LlmTestResult } from "@sielmi/ipc";
 import type { LlmMeta } from "./opt";
 
 const QUICK_MODELS = [

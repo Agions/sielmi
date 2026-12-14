@@ -1,14 +1,14 @@
 /**
- * soli-lume v1.3.0 · AgentStudioRack · 6-Agent 智能体机架与思考控制台
+ * sielmi v1.3.0 · AgentStudioRack · 6-Agent 智能体机架与思考控制台
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useState } from "react";
-import { Button, IconSparkles, IconZap, Input } from "@soli-lume/ui";
-import { useWorkshopStore } from "@soli-lume/core";
-import type { AgentMessage, BreakpointRequest, Blackboard } from "@soli-lume/ipc";
+import { Button, IconSparkles, IconZap, Input } from "@sielmi/ui";
+import { useWorkshopStore } from "@sielmi/core";
+import type { AgentMessage, BreakpointRequest, Blackboard } from "@sielmi/ipc";
 import { WORKFLOW_PROFILES } from "./header";
 import { ReflectionEvolutionCard } from "./script/evolve";
 

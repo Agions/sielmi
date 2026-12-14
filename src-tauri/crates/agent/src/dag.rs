@@ -1,4 +1,4 @@
-//! soli-lume-agent::dag · 基于声明式动态状态图 (StateGraph) 的 Multi-Agent 编排引擎
+//! sielmi-agent::dag · 基于声明式动态状态图 (StateGraph) 的 Multi-Agent 编排引擎
 //!
 //! ## 核心能力
 //! 1. **声明式状态图 (StateGraph)**：节点、依赖边、条件边与屏障统一图论建模
@@ -14,7 +14,7 @@ use crate::types::{
     AgentEventPayload, AgentRole, AgentStatus, BreakpointRequest, DagNodeInfo, DagNodeStatus,
     DagSnapshot, QualityReport, WorkflowProfile,
 };
-use soli_lume_core::{CancelToken, SoliLumeError, SoliLumeResult};
+use sielmi_core::{CancelToken, SielmiError, SielmiResult};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -572,7 +572,7 @@ impl DagOrchestrator {
     }
 
     /// 推进 StateGraph 调度执行，遇到断点返回 Some(BreakpointRequest)
-    pub async fn run_dag(&mut self) -> SoliLumeResult<Option<BreakpointRequest>> {
+    pub async fn run_dag(&mut self) -> SielmiResult<Option<BreakpointRequest>> {
         let total_timer = Instant::now();
 
         loop {
@@ -587,7 +587,7 @@ impl DagOrchestrator {
                         message: "工作流已被用户取消".into(),
                     });
                 }
-                return Err(SoliLumeError::Pipeline("工作流已被用户取消".into()));
+                return Err(SielmiError::Pipeline("工作流已被用户取消".into()));
             }
 
             // 1. 基于声明式 StateGraph 获取当前就绪节点 ID 列表
@@ -873,7 +873,7 @@ impl DagOrchestrator {
         &mut self,
         action: &str,
         feedback: Option<String>,
-    ) -> SoliLumeResult<Option<BreakpointRequest>> {
+    ) -> SielmiResult<Option<BreakpointRequest>> {
         if let Some(hitl_node) = self.graph.nodes.get_mut("hitl_approval") {
             hitl_node.status = DagNodeStatus::Completed;
             hitl_node.summary = Some(format!("用户已确认: {}", action));
@@ -945,7 +945,7 @@ impl DagOrchestrator {
         node_id: &str,
         deps: Arc<crate::deps::AgentRuntimeDeps>,
         cancel: CancelToken,
-    ) -> SoliLumeResult<String> {
+    ) -> SielmiResult<String> {
         crate::nodes::execute_node(context, node_id, deps, cancel).await
     }
 
@@ -954,7 +954,7 @@ impl DagOrchestrator {
         context: Arc<RwLock<AgentContext>>,
         node_id: &str,
         deps: Arc<crate::deps::AgentRuntimeDeps>,
-    ) -> SoliLumeResult<String> {
+    ) -> SielmiResult<String> {
         Self::execute_static_node_logic_with_cancel(context, node_id, deps, CancelToken::new())
             .await
     }
@@ -963,7 +963,7 @@ impl DagOrchestrator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soli_lume_core::domain::Project;
+    use sielmi_core::domain::Project;
 
     #[tokio::test]
     async fn test_dag_workflow_full_run() {
@@ -984,7 +984,7 @@ mod tests {
             .run_dag()
             .await
             .expect_err("missing media should fail without mock data");
-        assert!(matches!(err, SoliLumeError::Project(_)));
+        assert!(matches!(err, SielmiError::Project(_)));
     }
 
     #[tokio::test]
@@ -1010,7 +1010,7 @@ mod tests {
             .resume_breakpoint("批准定稿", None)
             .await
             .expect_err("missing script/TTS should fail without mock audio");
-        assert!(matches!(err, SoliLumeError::Tts(_)));
+        assert!(matches!(err, SielmiError::Tts(_)));
     }
 
     #[tokio::test]
@@ -1051,7 +1051,7 @@ mod tests {
             .run_dag()
             .await
             .expect_err("missing media should fail without mock data");
-        assert!(matches!(err, SoliLumeError::Project(_)));
+        assert!(matches!(err, SielmiError::Project(_)));
     }
 
     #[tokio::test]

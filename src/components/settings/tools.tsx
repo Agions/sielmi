@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · ToolchainManagerPanel · 托管工具链探测与一键下载面板
+ * sielmi v1.4.0 · ToolchainManagerPanel · 托管工具链探测与一键下载面板
  *
  * 在 `/settings` 环境页与 `FirstRunWizard` 首次启动向导之间复用同一套逻辑与状态：
  * - 实时探测 FFmpeg / FFprobe / Whisper-CLI / Whisper Base 离线模型就绪状态
@@ -7,9 +7,9 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@soli-lume/ui";
-import { formatBytes } from "@soli-lume/utils";
-import type { ToolEntryStatus, ToolchainComponent } from "@soli-lume/ipc";
+import { Badge, Button, Card } from "@sielmi/ui";
+import { formatBytes } from "@sielmi/utils";
+import type { ToolEntryStatus, ToolchainComponent } from "@sielmi/ipc";
 import { useToolchain } from "@hooks/toolchain";
 
 const HF_MIRROR_BASE_URL =

@@ -1,6 +1,6 @@
 # 本地开发与环境准备指南 (Local Development)
 
-本文档面向全栈与底层核心贡献者，介绍如何在本地工作站快速搭建 **soli-lume (剧枢)** 的完整开发与调试环境。
+本文档面向全栈与底层核心贡献者，介绍如何在本地工作站快速搭建 **sielmi (剧枢)** 的完整开发与调试环境。
 
 ---
 
@@ -25,8 +25,8 @@
 
 ```bash
 # 1. 克隆代码仓库
-git clone https://github.com/Agions/soli-lume.git
-cd soli-lume
+git clone https://github.com/Agions/sielmi.git
+cd sielmi
 
 # 2. 安装前端 Monorepo 全量依赖
 pnpm install
@@ -49,7 +49,7 @@ pnpm tauri dev
 项目根目录 `package.json` 内建了一套高效的工程化脚本命令：
 
 ```bash
-# 自动提取 Rust 结构体与 Commands 并重写前端 @soli-lume/ipc 类型
+# 自动提取 Rust 结构体与 Commands 并重写前端 @sielmi/ipc 类型
 pnpm gen:ipc
 
 # 执行全套文档死链与排版规范扫描

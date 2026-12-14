@@ -1,13 +1,13 @@
 /**
- * soli-lume v1.3.0 · useLlmConnectionTest
+ * sielmi v1.3.0 · useLlmConnectionTest
  *
  * LLM 连通性测试与延迟探测领域 Hook
  */
 
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { settingsIpc, type LlmTestResult } from "@soli-lume/ipc";
-import { summarizeErrorMessage } from "@soli-lume/utils";
+import { settingsIpc, type LlmTestResult } from "@sielmi/ipc";
+import { summarizeErrorMessage } from "@sielmi/utils";
 
 export function useLlmConnectionTest() {
   const [testing, setTesting] = useState(false);

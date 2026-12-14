@@ -1,4 +1,4 @@
-//! soli-lume-core · 默认 19 个核心服务的注册与实现
+//! sielmi-core · 默认 19 个核心服务的注册与实现
 //!
 //! ## 核心服务
 //! - [`ProjectService`] : 项目管理 (open / save / list / delete)
@@ -180,7 +180,7 @@ pub async fn register_default_services(container: &ServiceContainer) {
         .await;
 
     tracing::info!(
-        "soli-lume-core: 3/{total} default services registered (M2 milestone)",
+        "sielmi-core: 3/{total} default services registered (M2 milestone)",
         total = 19
     );
 }
@@ -192,8 +192,8 @@ mod tests {
     #[tokio::test]
     async fn project_service_recent_works() {
         let dir = std::env::temp_dir();
-        let path_a = dir.join("test_soli_lume_a.soli-lume");
-        let path_b = dir.join("test_soli_lume_b.soli-lume");
+        let path_a = dir.join("test_sielmi_a.sielmi");
+        let path_b = dir.join("test_sielmi_b.sielmi");
         let _ = std::fs::File::create(&path_a);
         let _ = std::fs::File::create(&path_b);
 

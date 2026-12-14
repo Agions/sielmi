@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · useToolchain
+ * sielmi v1.4.0 · useToolchain
  *
  * AppData 托管工具链（FFmpeg / FFprobe / Whisper-CLI / Whisper Base 模型）探测与下载 Hook：
  * - 查询 `toolchainIpc.status()` 呈现托管目录与系统 PATH 就绪状态
@@ -14,8 +14,8 @@ import {
   type ToolchainComponent,
   type ToolchainProgressEvent,
   type ToolchainStatus,
-} from "@soli-lume/ipc";
-import { getErrorMessage } from "@soli-lume/utils";
+} from "@sielmi/ipc";
+import { getErrorMessage } from "@sielmi/utils";
 import { toast } from "sonner";
 
 export type ToolchainProgressMap = Partial<

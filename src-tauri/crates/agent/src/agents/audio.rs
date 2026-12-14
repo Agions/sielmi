@@ -5,8 +5,8 @@ use crate::board::TimelineArtifact;
 use crate::context::AgentContext;
 use crate::types::AgentRole;
 use async_trait::async_trait;
-use soli_lume_core::domain::{Clip, ScriptSegment, Timeline};
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::domain::{Clip, ScriptSegment, Timeline};
+use sielmi_core::error::SielmiResult;
 use std::path::PathBuf;
 
 #[derive(Debug)]
@@ -22,7 +22,7 @@ impl Agent for SoundEngineerAgent {
         "🎛️ 混音剪辑师 (SoundEngineer)"
     }
 
-    async fn execute(&self, ctx: &mut AgentContext) -> SoliLumeResult<Option<String>> {
+    async fn execute(&self, ctx: &mut AgentContext) -> SielmiResult<Option<String>> {
         let voice_dur = ctx
             .memory
             .get("voice_duration")

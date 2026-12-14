@@ -5,11 +5,11 @@ import {
   exportIpc,
   type DedupOptions,
   type ProjectRecord,
-} from "@soli-lume/ipc";
-import { useWorkshopStore } from "@soli-lume/core";
+} from "@sielmi/ipc";
+import { useWorkshopStore } from "@sielmi/core";
 import { toast } from "sonner";
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   assetsIpc: {
     authorizePath: vi.fn().mockResolvedValue("/out/douyin.mp4"),
   },
@@ -38,7 +38,7 @@ vi.mock("sonner", () => ({
 
 describe("ExportStudioPanel", () => {
   const mockProject: ProjectRecord = {
-    path: "/projects/sample.soli-lume",
+    path: "/projects/sample.sielmi",
     project: {
       id: "proj_test_1",
       name: "千万短剧项目",
@@ -99,8 +99,8 @@ describe("ExportStudioPanel", () => {
   it("点击剪映导出按钮成功触发 exportIpc.capcutDraft 并传递真实多轨数据", async () => {
     vi.mocked(exportIpc.capcutDraft).mockResolvedValueOnce({
       draftFolder:
-        "/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/soli_lume_123",
-      draftId: "soli_lume_123",
+        "/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/sielmi_123",
+      draftId: "sielmi_123",
       createdAt: "2026-09-22T10:00:00Z",
       isJianyingInstalled: true,
       totalDurationSeconds: 45,
@@ -148,7 +148,7 @@ describe("ExportStudioPanel", () => {
 
   it("点击平台预设按钮成功触发 exportIpc.renderVideo 硬件加速压制", async () => {
     vi.mocked(exportIpc.renderVideo).mockResolvedValueOnce({
-      outputPath: "/downloads/soli_lume_douyin.mp4",
+      outputPath: "/downloads/sielmi_douyin.mp4",
       durationSeconds: 45,
       sizeBytes: 25 * 1024 * 1024,
     });

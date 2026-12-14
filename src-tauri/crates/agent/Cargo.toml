@@ -1,5 +1,5 @@
 [package]
-name = "soli-lume-agent"
+name = "sielmi-agent"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,11 +11,11 @@ description = "Rust Native Multi-Agent Autonomous Video Storytelling Engine"
 workspace = true
 
 [dependencies]
-soli-lume-core = { path = "../core" }
-soli-lume-detect = { path = "../detect" }
-soli-lume-script = { path = "../script" }
-soli-lume-voice = { path = "../voice" }
-soli-lume-subtitle = { path = "../subtitle" }
+sielmi-core = { path = "../core" }
+sielmi-detect = { path = "../detect" }
+sielmi-script = { path = "../script" }
+sielmi-voice = { path = "../voice" }
+sielmi-subtitle = { path = "../subtitle" }
 
 async-trait = { workspace = true }
 serde = { workspace = true }

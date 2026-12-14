@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ConfigSnapshot } from "@soli-lume/ipc";
-import { Card } from "@soli-lume/ui";
+import type { ConfigSnapshot } from "@sielmi/ipc";
+import { Card } from "@sielmi/ui";
 import { MOSSLAND_PRESET_VOICES, type TtsMeta } from "./opt";
 
 interface TtsEngineConfigCardProps {

@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · 零样本克隆参考音频卡片 (CloneReferenceCard)
+ * sielmi v1.1.0 · 零样本克隆参考音频卡片 (CloneReferenceCard)
  *
  * 核心功能:
  * - 5~10 秒干声参考音频选取与路径展示
@@ -8,8 +8,8 @@
 
 import { memo } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { IconWave } from "@soli-lume/ui";
-import { basename } from "@soli-lume/utils";
+import { IconWave } from "@sielmi/ui";
+import { basename } from "@sielmi/utils";
 import { toast } from "sonner";
 
 interface CloneReferenceCardProps {

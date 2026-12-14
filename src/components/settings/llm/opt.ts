@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 大语言模型厂商元数据定义 (SSOT)
+ * sielmi v1.3.0 · 大语言模型厂商元数据定义 (SSOT)
  */
 
 export interface LlmMeta {

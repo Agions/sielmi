@@ -4,9 +4,9 @@
 //! 严格只驻留在 Rust 进程内存中，绝不随 AgentContext 序列化至前端 IPC。
 
 use crate::types::AgentRole;
-use soli_lume_core::services::{AgentModelMatrix, ConfigSnapshot};
-use soli_lume_script::LlmProviderKind;
-use soli_lume_voice::{TtsEngine, TtsFactoryParams};
+use sielmi_core::services::{AgentModelMatrix, ConfigSnapshot};
+use sielmi_script::LlmProviderKind;
+use sielmi_voice::{TtsEngine, TtsFactoryParams};
 
 /// 智能体私有运行时依赖容器
 #[derive(Debug, Clone, Default)]
@@ -17,7 +17,7 @@ pub struct AgentRuntimeDeps {
     pub provider: Option<String>,
     pub matrix: Option<AgentModelMatrix>,
     /// 原片 ASR 语音转写配置（本地 whisper-cli / 局域网或云端 Whisper API）
-    pub asr_config: soli_lume_subtitle::AsrConfig,
+    pub asr_config: sielmi_subtitle::AsrConfig,
     /// 配音 TTS 引擎配置（支持 Edge / OpenAI / MiMo / Mossland / GPT-SoVITS）
     pub tts_provider: Option<String>,
     pub tts_api_key: Option<String>,
@@ -31,7 +31,7 @@ pub struct AgentRuntimeDeps {
 impl AgentRuntimeDeps {
     /// 从系统配置快照构造（完整注入 LLM / ASR / TTS 运行时参数）
     pub fn from_config(snap: &ConfigSnapshot) -> Self {
-        let asr_config = soli_lume_subtitle::AsrConfig::from_config(snap, None);
+        let asr_config = sielmi_subtitle::AsrConfig::from_config(snap, None);
 
         Self {
             api_key: snap.llm_api_key.clone(),
@@ -94,7 +94,7 @@ impl AgentRuntimeDeps {
 
     /// 根据注入的配音配置构建对应 TTS 引擎实例，返回 `(engine, voice_id, provider_id)`
     pub fn build_tts_engine(&self) -> (Box<dyn TtsEngine>, String, String) {
-        soli_lume_voice::from_params(TtsFactoryParams {
+        sielmi_voice::from_params(TtsFactoryParams {
             provider: self.tts_provider.clone(),
             api_key: self.tts_api_key.clone(),
             fallback_api_key: self.api_key.clone(),
@@ -137,15 +137,12 @@ mod tests {
         let (engine_inst, voice, provider) = deps.build_tts_engine();
         assert_eq!(provider, "openai");
         assert_eq!(voice, "nova");
-        assert_eq!(engine_inst.kind(), soli_lume_voice::TtsProviderKind::OpenAi);
+        assert_eq!(engine_inst.kind(), sielmi_voice::TtsProviderKind::OpenAi);
 
         let default_deps = AgentRuntimeDeps::default();
         let (default_engine, default_voice, default_provider) = default_deps.build_tts_engine();
         assert_eq!(default_provider, "edge");
         assert_eq!(default_voice, "zh-CN-YunxiNeural");
-        assert_eq!(
-            default_engine.kind(),
-            soli_lume_voice::TtsProviderKind::Edge
-        );
+        assert_eq!(default_engine.kind(), sielmi_voice::TtsProviderKind::Edge);
     }
 }

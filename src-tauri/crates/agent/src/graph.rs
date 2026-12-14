@@ -1,4 +1,4 @@
-//! soli-lume-agent::graph · 声明式动态状态图 (StateGraph) 编排引擎
+//! sielmi-agent::graph · 声明式动态状态图 (StateGraph) 编排引擎
 //!
 //! 借鉴 LangGraph / Pregel 计算图模型，提供：
 //! 1. **节点 (GraphNode)**：具备强类型状态访问、异步处理与优雅降级能力的执行单元
@@ -8,7 +8,7 @@
 //! 5. **子图局部拓扑失效 (invalidate_subgraph)**：反思回退时仅失效受影响下游，完好前置强缓存
 
 use crate::types::{AgentRole, DagNodeStatus};
-use soli_lume_core::{SoliLumeError, SoliLumeResult};
+use sielmi_core::{SielmiError, SielmiResult};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
@@ -19,7 +19,7 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// 节点异步处理函数类型
 pub type NodeHandler<S> =
-    Arc<dyn Fn(Arc<RwLock<S>>) -> BoxFuture<'static, SoliLumeResult<String>> + Send + Sync>;
+    Arc<dyn Fn(Arc<RwLock<S>>) -> BoxFuture<'static, SielmiResult<String>> + Send + Sync>;
 
 /// 状态归约回调函数类型 (Barrier Reducer)
 pub type StateReducer<S> = Arc<dyn Fn(&mut S) + Send + Sync>;
@@ -341,13 +341,9 @@ impl<S: Send + Sync + 'static> StateGraph<S> {
     }
 
     /// 执行节点（支持优雅降级 Fallback）
-    pub async fn execute_node(
-        &self,
-        node_id: &str,
-        state: Arc<RwLock<S>>,
-    ) -> SoliLumeResult<String> {
+    pub async fn execute_node(&self, node_id: &str, state: Arc<RwLock<S>>) -> SielmiResult<String> {
         let node = self.nodes.get(node_id).ok_or_else(|| {
-            SoliLumeError::Pipeline(format!("Node {} not found in StateGraph", node_id))
+            SielmiError::Pipeline(format!("Node {} not found in StateGraph", node_id))
         })?;
 
         let handler = match &node.handler {
@@ -373,7 +369,7 @@ impl<S: Send + Sync + 'static> StateGraph<S> {
                             Ok(format!("{fallback_res} [已触发策略级优雅降级]"))
                         }
                         Err(fallback_err) => {
-                            Err(SoliLumeError::Pipeline(format!(
+                            Err(SielmiError::Pipeline(format!(
                                 "Node {node_id} failed primary ({primary_err}) and fallback ({fallback_err})"
                             )))
                         }
@@ -592,7 +588,7 @@ mod tests {
             GraphNode::new("faulty_node", "故障节点", AgentRole::VoiceArtist)
                 .with_handler(Arc::new(|_| {
                     Box::pin(async move {
-                        Err(SoliLumeError::Pipeline("网络配音服务异常中断".into()))
+                        Err(SielmiError::Pipeline("网络配音服务异常中断".into()))
                     })
                 }))
                 .with_fallback(Arc::new(|_| {

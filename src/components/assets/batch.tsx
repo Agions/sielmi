@@ -1,5 +1,5 @@
 /**
- * soli-lume · assets/batch.tsx · 批量矩阵排产与持久化后台任务队列面板 (P2-1)
+ * sielmi · assets/batch.tsx · 批量矩阵排产与持久化后台任务队列面板 (P2-1)
  *
  * 接入 SQLite WAL 持久化队列：创建批处理任务、查询状态、原子推进执行与取消任务。
  */
@@ -7,13 +7,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button, IconLayers, IconPlay, IconPlus } from "@soli-lume/ui";
+import { Button, IconLayers, IconPlay, IconPlus } from "@sielmi/ui";
 import {
   batchIpc,
   type BatchJob,
   type BatchJobStatus,
   type BatchJobType,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
 
 const JOB_TYPE_LABELS: Record<BatchJobType, string> = {

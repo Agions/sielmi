@@ -1,13 +1,13 @@
 /**
- * soli-lume v1.3.0 · 多平台母带处理与规格定制组件 (MasteringOptionsCard / DedupMatrixCard)
+ * sielmi v1.3.0 · 多平台母带处理与规格定制组件 (MasteringOptionsCard / DedupMatrixCard)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo } from "react";
-import { IconLayers, IconSparkles } from "@soli-lume/ui";
-import type { DedupIntensity, PreFlightDedupReport, SubtitleMaskMode } from "@soli-lume/ipc";
+import { IconLayers, IconSparkles } from "@sielmi/ui";
+import type { DedupIntensity, PreFlightDedupReport, SubtitleMaskMode } from "@sielmi/ipc";
 import type { MasteringConfig } from "@hooks/export";
 
 export interface DedupMatrixCardProps {
@@ -282,7 +282,7 @@ export const MasteringOptionsCard = memo(function MasteringOptionsCard({
 
               {/* 8. 母带标准元数据封装 */}
               <label className="flex items-center justify-between cursor-pointer">
-                <span>封装 soli-lume 工业标准母带元数据</span>
+                <span>封装 sielmi 工业标准母带元数据</span>
                 <input
                   type="checkbox"
                   checked={enableMetadataScrub}

@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · App 根组件 (Gate 0)
+ * sielmi v1.3.0 · App 根组件 (Gate 0)
  *
  * 阶段：M0 Gate 0 (最小可启动骨架) + TanStack Router 6 路由占位
  * 下一步 (M2)：
@@ -8,7 +8,7 @@
  *   - 接入 ThemeProvider + i18n Provider
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useEffect } from "react";
@@ -16,7 +16,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useUiStore } from "@soli-lume/core";
+import { useUiStore } from "@sielmi/core";
 import { routeTree } from "./routes/-tree.gen";
 
 // ── TanStack Query 客户端（Gate 0 占位，无缓存策略）───────────────────

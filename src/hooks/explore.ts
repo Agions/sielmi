@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · useAssetExplorer
+ * sielmi v1.3.0 · useAssetExplorer
  *
  * 资产探索器领域 Hook:
  * - 统一聚合项目当前素材状态与 useProject / useAssets 领域能力
@@ -11,10 +11,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { projectIpc, type MediaFile, type Project } from "@soli-lume/ipc";
+import { projectIpc, type MediaFile, type Project } from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useProject } from "@hooks/project";
-import { useProjectStore } from "@soli-lume/core";
+import { useProjectStore } from "@sielmi/core";
 
 export interface UseAssetExplorerReturn {
   currentProject: Project | null;

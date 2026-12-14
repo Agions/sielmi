@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.3.0 · LlmProviderGrid
+ * sielmi v1.3.0 · LlmProviderGrid
  *
  * 模型厂商卡片矩阵选择器
  */
 
 import { memo } from "react";
-import { Badge, Card } from "@soli-lume/ui";
+import { Badge, Card } from "@sielmi/ui";
 import { LLM_OPTIONS, type LlmMeta } from "./opt";
 
 interface LlmProviderGridProps {

@@ -1,4 +1,4 @@
-//! soli-lume-subtitle · dynamic — 动态字幕：逐字高亮 + 情绪关键词变色
+//! sielmi-subtitle · dynamic — 动态字幕：逐字高亮 + 情绪关键词变色
 
 use crate::{SubtitleEntry, SubtitleError};
 

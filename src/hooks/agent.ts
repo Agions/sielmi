@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · useAgentWorkflow
+ * sielmi v1.1.0 · useAgentWorkflow
  *
  * 6-Agent 多智能体协同流水线核心调度 Hook:
  * - 集中管理 Agent 运行状态、步骤推进、断点协同 (HITL) 与实时消息日志
@@ -20,9 +20,9 @@ import {
   type Blackboard,
   type Project,
   type WorkflowProfile,
-} from "@soli-lume/ipc";
-import { useProjectStore } from "@soli-lume/core";
-import { formatTime, getErrorMessage } from "@soli-lume/utils";
+} from "@sielmi/ipc";
+import { useProjectStore } from "@sielmi/core";
+import { formatTime, getErrorMessage } from "@sielmi/utils";
 import { useTauriEvent } from "./event";
 import { toast } from "sonner";
 

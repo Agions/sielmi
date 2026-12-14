@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.4.0 · 工作台 (Studio Workbench)
+ * sielmi v1.4.0 · 工作台 (Studio Workbench)
  *
  * - 专业 Bento 双栏工作台布局：顶部紧凑指挥台 + 左侧「最近创作工程」主舞台 + 右侧「6-Agent 协同引擎」态势卡
  * - 统一全站产品术语：新建工程 / 批量导入素材 / 进入 Agent 创作 / 打开工程 / 项目与资产中心
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import type { ComponentType } from "react";
@@ -13,10 +13,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BatchImportDialog } from "@components/dialogs/import";
-import { useProjectStore, useSettingsStore } from "@soli-lume/core";
+import { useProjectStore, useSettingsStore } from "@sielmi/core";
 import { useProject } from "@hooks/project";
 import { toast } from "sonner";
-import { projectIpc } from "@soli-lume/ipc";
+import { projectIpc } from "@sielmi/ipc";
 import {
   Button,
   EmptyState,
@@ -31,8 +31,8 @@ import {
   IconZap,
   Skeleton,
   type IconProps,
-} from "@soli-lume/ui";
-import { SoliLumeLogo } from "@components/common/logo";
+} from "@sielmi/ui";
+import { SielmiLogo } from "@components/common/logo";
 import { ProjectArchiveCard } from "@components/common/projcard";
 
 export const Route = createFileRoute("/")({
@@ -194,7 +194,7 @@ function HomePage() {
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div className="flex items-start sm:items-center gap-4">
                 <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/25 bg-surface-elevated p-2 shadow-[var(--studio-inset-highlight),0_10px_28px_-8px_var(--color-gold-glow)]">
-                  <SoliLumeLogo size={40} />
+                  <SielmiLogo size={40} />
                 </div>
 
                 <div className="space-y-2">
@@ -210,7 +210,7 @@ function HomePage() {
                   </div>
 
                   <h1 className="text-xl sm:text-2xl font-black tracking-tight text-text-primary flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span>{isEn ? "soli-lume" : "soli-lume 剧枢"}</span>
+                    <span>{isEn ? "sielmi" : "sielmi 剧枢"}</span>
                     <span className="text-gradient-gold">
                       {isEn ? "AI Film Studio" : "AI 影视创作工作台"}
                     </span>

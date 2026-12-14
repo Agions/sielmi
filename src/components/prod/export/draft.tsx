@@ -1,8 +1,8 @@
 /**
- * soli-lume v1.3.0 · 剪映工程草稿直出组件 (CapcutDraftCard)
+ * sielmi v1.3.0 · 剪映工程草稿直出组件 (CapcutDraftCard)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo } from "react";
@@ -13,8 +13,8 @@ import {
   IconFolder,
   IconWave,
   IconZap,
-} from "@soli-lume/ui";
-import type { CapcutDraftResult } from "@soli-lume/ipc";
+} from "@sielmi/ui";
+import type { CapcutDraftResult } from "@sielmi/ipc";
 
 export interface CapcutDraftCardProps {
   isExportingDraft: boolean;

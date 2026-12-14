@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.3.0 · 设置中心 · 全局与工作台快捷键表 (KeybindingsSection)
+ * sielmi v1.3.0 · 设置中心 · 全局与工作台快捷键表 (KeybindingsSection)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
-import { Card } from "@soli-lume/ui";
+import { Card } from "@sielmi/ui";
 
 export function KeybindingsSection() {
   const SHORTCUTS = [

@@ -1,18 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useAssetExplorer } from "./explore";
-import { useProjectStore } from "@soli-lume/core";
-import type { Project } from "@soli-lume/ipc";
+import { useProjectStore } from "@sielmi/core";
+import type { Project } from "@sielmi/ipc";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
 }));
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   projectIpc: {
-    listRecent: vi.fn().mockResolvedValue(["/path/to/recent.soli-lume"]),
+    listRecent: vi.fn().mockResolvedValue(["/path/to/recent.sielmi"]),
     load: vi.fn().mockResolvedValue({
-      path: "/path/to/recent.soli-lume",
+      path: "/path/to/recent.sielmi",
       project: { id: "p1", name: "最近项目", media_files: [] },
     }),
   },
@@ -30,7 +30,7 @@ vi.mock("@hooks/assets", () => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({
-    data: ["/path/to/recent.soli-lume"],
+    data: ["/path/to/recent.sielmi"],
   }),
   useQueryClient: () => ({
     setQueryData: vi.fn(),

@@ -1,4 +1,4 @@
-// soli-lume v1.1.0 · Tauri 入口
+// sielmi v1.1.0 · Tauri 入口
 //
 // 业务覆盖:
 //! - app: app_version / app_started_at / app_system_info
@@ -27,18 +27,18 @@ mod path_guard;
 
 use std::sync::Arc;
 
-use soli_lume_core::AppContext;
-use soli_lume_core::HelpRegistry;
-use soli_lume_core::Translator;
-use soli_lume_storage::AssetService;
-use soli_lume_update::UpdateService;
+use sielmi_core::AppContext;
+use sielmi_core::HelpRegistry;
+use sielmi_core::Translator;
+use sielmi_storage::AssetService;
+use sielmi_update::UpdateService;
 use tauri::Manager;
 
 /// Tauri 入口（mobile 端另开 entry point）
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 初始化 logging (OnceLock idem-potent 调度)
-    soli_lume_core::init_logging();
+    sielmi_core::init_logging();
 
     // 复用 Tauri 内置异步运行时初始化 AppContext，避免创建并丢弃额外 Tokio Runtime
     let (ctx, services_count) = tauri::async_runtime::block_on(async {
@@ -47,7 +47,7 @@ pub fn run() {
         ctx.services
             .register(Arc::new(UpdateService::new(
                 ctx.version.to_string(),
-                "Agions/soli-lume",
+                "Agions/sielmi",
             )))
             .await;
         // 注入 AssetService
@@ -61,7 +61,7 @@ pub fn run() {
         version = %ctx.version,
         debug = ctx.debug,
         services = services_count,
-        "soli-lume starting"
+        "sielmi starting"
     );
 
     tauri::Builder::default()
@@ -83,7 +83,7 @@ pub fn run() {
             // 非首屏关键初始化异步化，避免阻塞 WebView 首帧上屏
             tauri::async_runtime::spawn(async move {
                 if let Ok(app_dir) = handle.path().app_data_dir() {
-                    soli_lume_core::tools::register_tool_bin_dir(app_dir.join("tools").join("bin"));
+                    sielmi_core::tools::register_tool_bin_dir(app_dir.join("tools").join("bin"));
                 }
                 handle
                     .state::<batch_worker::BatchWorkerState>()

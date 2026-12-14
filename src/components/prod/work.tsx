@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · 单视频 6-Agent 中心创作舞台 (ProductionWorkspace)
+ * sielmi v1.4.0 · 单视频 6-Agent 中心创作舞台 (ProductionWorkspace)
  *
  * 核心定位 (P0-1):
  * - 默认聚焦「单视频生产主干」：顶部常驻大画幅 CinemaMonitor 实时监看台 + 下方 SceneScriptStrip 分镜/字幕联动卡片流
@@ -11,16 +11,16 @@ import { memo, useCallback, useMemo, useState, useEffect } from "react";
 import { CinemaMonitor, type SubtitleStylePreset } from "@components/prod/monitor";
 import { CompilationStoryboard } from "@components/prod/compilation";
 import { SceneScriptStrip } from "@components/prod/strip";
-import { usePlaybackStore, useWorkshopStore } from "@soli-lume/core";
-import { basename } from "@soli-lume/utils";
-import type { EpisodeSource, MediaFile } from "@soli-lume/ipc";
+import { usePlaybackStore, useWorkshopStore } from "@sielmi/core";
+import { basename } from "@sielmi/utils";
+import type { EpisodeSource, MediaFile } from "@sielmi/ipc";
 import { useTimelineDerivedClips } from "@hooks/clips";
 import {
   Button,
   IconClapper,
   IconFilm,
   IconPlus,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 
 interface ProductionWorkspaceProps {
   hasUploadedVideo: boolean;

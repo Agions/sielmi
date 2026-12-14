@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Result as SqlResult};
-use soli_lume_core::domain::{Episode, PlatformId, Series, StoryBible, Variant};
+use sielmi_core::domain::{Episode, PlatformId, Series, StoryBible, Variant};
 
 // ════════════════════════════════════════════════════════════════════════
 // P1-1: 剧集三层内容模型 (Series / Episode / Variant) & Story Bible CRUD

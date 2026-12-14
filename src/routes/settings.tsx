@@ -1,12 +1,12 @@
 /**
- * soli-lume v1.4.0 · 设置与模型引擎中心 (Master-Detail 专业工作台布局)
+ * sielmi v1.4.0 · 设置与模型引擎中心 (Master-Detail 专业工作台布局)
  *
  * - 桌面端采用 macOS System Settings / DaVinci Preferences 风格左右分栏
  * - 分组导航（AI 创作引擎 / 算力与系统 / 效率与交互）+ 实时激活引擎摘要卡
  * - 吸顶玻璃态操作栏 + 脏状态检测（支持 ⌘S / Ctrl+S 快捷保存与一键还原）
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -20,8 +20,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { settingsIpc, type ConfigSnapshot } from "@soli-lume/ipc";
-import { useSettingsStore, t } from "@soli-lume/core";
+import { settingsIpc, type ConfigSnapshot } from "@sielmi/ipc";
+import { useSettingsStore, t } from "@sielmi/core";
 import {
   Button,
   IconCpu,
@@ -33,7 +33,7 @@ import {
   IconSparkles,
   IconWave,
   Skeleton,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import { toast } from "sonner";
 import { LlmProvidersSection } from "@components/settings/llm";
 

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
-import { useUiStore } from "@soli-lume/core";
-import { settingsIpc } from "@soli-lume/ipc";
+import { useUiStore } from "@sielmi/core";
+import { settingsIpc } from "@sielmi/ipc";
 import { AppShell } from "./shell";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -32,9 +32,9 @@ vi.mock("@hooks/update", () => ({
   }),
 }));
 
-vi.mock("@soli-lume/ipc", async () => {
+vi.mock("@sielmi/ipc", async () => {
   const actual =
-    await vi.importActual<Record<string, unknown>>("@soli-lume/ipc");
+    await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
   return {
     ...actual,
     settingsIpc: {
@@ -133,7 +133,7 @@ describe("AppShell", () => {
     await waitFor(() => {
       expect(useUiStore.getState().firstRunWizardOpen).toBe(true);
       expect(
-        screen.getByText("欢迎使用 soli-lume 剧枢 Studio"),
+        screen.getByText("欢迎使用 sielmi 剧枢 Studio"),
       ).toBeInTheDocument();
     });
   });

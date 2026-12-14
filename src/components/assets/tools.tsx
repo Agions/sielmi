@@ -1,11 +1,11 @@
 /**
- * soli-lume v1.4.0 · 资产管理器工具栏 (AssetExplorerToolbar)
+ * sielmi v1.4.0 · 资产管理器工具栏 (AssetExplorerToolbar)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
-import { Button, IconFolder, IconPlus, IconSearch } from "@soli-lume/ui";
+import { Button, IconFolder, IconPlus, IconSearch } from "@sielmi/ui";
 
 export interface AssetExplorerToolbarProps {
   searchQuery: string;

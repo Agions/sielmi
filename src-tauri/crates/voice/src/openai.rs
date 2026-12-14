@@ -2,7 +2,7 @@
 
 use crate::{tts_err, write_output, TtsEngine, TtsOutcome, TtsProviderKind, TtsRequest};
 use async_trait::async_trait;
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::error::SielmiResult;
 
 #[derive(Debug, Clone)]
 pub struct OpenAiTtsOptions {
@@ -33,7 +33,7 @@ impl OpenAiTtsEngine {
     pub fn new(opts: OpenAiTtsOptions) -> Self {
         Self {
             opts,
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -44,7 +44,7 @@ impl TtsEngine for OpenAiTtsEngine {
         TtsProviderKind::OpenAi
     }
 
-    async fn synthesize(&self, req: &TtsRequest) -> SoliLumeResult<TtsOutcome> {
+    async fn synthesize(&self, req: &TtsRequest) -> SielmiResult<TtsOutcome> {
         let base = self.opts.base_url.trim().trim_end_matches('/');
         let url = if base.ends_with("/audio/speech") {
             base.to_string()

@@ -1,19 +1,19 @@
 /**
- * soli-lume v1.3.0 · 设置中心 · 系统环境与硬件加速配置区 (EnvironmentSection)
+ * sielmi v1.3.0 · 设置中心 · 系统环境与硬件加速配置区 (EnvironmentSection)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { detectIpc, type ConfigSnapshot, type HardwareAccelerationKind } from "@soli-lume/ipc";
-import { Badge, Button, Card, Switch } from "@soli-lume/ui";
+import { detectIpc, type ConfigSnapshot, type HardwareAccelerationKind } from "@sielmi/ipc";
+import { Badge, Button, Card, Switch } from "@sielmi/ui";
 import {
   useSettingsStore,
   useThemeStore,
   useUiStore,
   type Theme,
-} from "@soli-lume/core";
+} from "@sielmi/core";
 import { ToolchainManagerPanel } from "./tools";
 
 interface EnvironmentSectionProps {

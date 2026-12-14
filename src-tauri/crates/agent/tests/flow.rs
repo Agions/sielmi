@@ -1,6 +1,6 @@
-use soli_lume_agent::{AgentContext, AgentEventPayload, DagOrchestrator};
-use soli_lume_core::domain::Project;
-use soli_lume_core::error::SoliLumeError;
+use sielmi_agent::{AgentContext, AgentEventPayload, DagOrchestrator};
+use sielmi_core::domain::Project;
+use sielmi_core::error::SielmiError;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -27,7 +27,7 @@ async fn test_dag_orchestrator_full_workflow() {
         .run_dag()
         .await
         .expect_err("nonexistent media should fail cleanly without mock data");
-    assert!(matches!(err, SoliLumeError::Project(_)));
+    assert!(matches!(err, SielmiError::Project(_)));
     assert!(event_count.load(Ordering::SeqCst) > 0);
 }
 
@@ -53,5 +53,5 @@ async fn test_dag_orchestrator_hitl_breakpoint() {
         .resume_breakpoint("批准", None)
         .await
         .expect_err("missing script/TTS should fail cleanly without mock data");
-    assert!(matches!(err, SoliLumeError::Tts(_)));
+    assert!(matches!(err, SielmiError::Tts(_)));
 }

@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · VoiceStudioPanel · 48kHz 配音与零样本人声克隆工坊
+ * sielmi v1.3.0 · VoiceStudioPanel · 48kHz 配音与零样本人声克隆工坊
  *
  * 核心功能:
  * - 6 大主流 TTS 引擎切换 (Edge-TTS / Mossland / OpenAI / MiniMax / GPT-SoVITS / Custom)
@@ -9,7 +9,7 @@
  * - VoiceArtistAgent 48kHz 沉浸配音直通 A1 轨道
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useState, type ComponentType } from "react";
@@ -23,8 +23,8 @@ import {
   IconSparkles,
   IconWave,
   type IconProps,
-} from "@soli-lume/ui";
-import { voiceIpc } from "@soli-lume/ipc";
+} from "@sielmi/ui";
+import { voiceIpc } from "@sielmi/ipc";
 import { CloneReferenceCard } from "./voice/clone";
 
 export interface VoiceOption {

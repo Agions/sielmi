@@ -5,10 +5,10 @@
 
 use std::path::PathBuf;
 
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_core::services::{ConfigService, ConfigSnapshot};
-use soli_lume_core::AppContext;
-use soli_lume_storage::{is_masked_secret, mask_secret, CredentialVault};
+use sielmi_core::error::SielmiError;
+use sielmi_core::services::{ConfigService, ConfigSnapshot};
+use sielmi_core::AppContext;
+use sielmi_storage::{is_masked_secret, mask_secret, CredentialVault};
 use tauri::{Manager, State};
 
 const CONFIG_FILE: &str = "config.json";
@@ -59,8 +59,8 @@ fn sanitize_snapshot(snap: &ConfigSnapshot, fixed_placeholder: bool) -> ConfigSn
 pub async fn settings_get(
     app: tauri::AppHandle,
     state: State<'_, AppContext>,
-) -> Result<ConfigSnapshot, SoliLumeError> {
-    let path = config_path(&app).map_err(|e| SoliLumeError::Config(e.to_string()))?;
+) -> Result<ConfigSnapshot, SielmiError> {
+    let path = config_path(&app).map_err(|e| SielmiError::Config(e.to_string()))?;
     let mut snap = if let Ok(bytes) = tokio::fs::read(&path).await {
         serde_json::from_slice::<ConfigSnapshot>(&bytes).unwrap_or_default()
     } else {
@@ -114,7 +114,7 @@ pub async fn settings_set(
     app: tauri::AppHandle,
     state: State<'_, AppContext>,
     snapshot: ConfigSnapshot,
-) -> Result<(), SoliLumeError> {
+) -> Result<(), SielmiError> {
     persist_snapshot(&app, &state, snapshot).await
 }
 
@@ -122,12 +122,12 @@ pub(crate) async fn persist_snapshot(
     app: &tauri::AppHandle,
     app_ctx: &AppContext,
     snapshot: ConfigSnapshot,
-) -> Result<(), SoliLumeError> {
-    let path = config_path(app).map_err(|e| SoliLumeError::Config(e.to_string()))?;
+) -> Result<(), SielmiError> {
+    let path = config_path(app).map_err(|e| SielmiError::Config(e.to_string()))?;
     if let Some(parent) = path.parent() {
         tokio::fs::create_dir_all(parent)
             .await
-            .map_err(|e| SoliLumeError::Io(e.to_string()))?;
+            .map_err(|e| SielmiError::Io(e.to_string()))?;
     }
 
     let mut real_snapshot = snapshot.clone();
@@ -172,16 +172,16 @@ pub(crate) async fn persist_snapshot(
     let sanitized = sanitize_snapshot(&real_snapshot, true);
 
     let bytes =
-        serde_json::to_vec_pretty(&sanitized).map_err(|e| SoliLumeError::Config(e.to_string()))?;
+        serde_json::to_vec_pretty(&sanitized).map_err(|e| SielmiError::Config(e.to_string()))?;
     tokio::fs::write(&path, bytes)
         .await
-        .map_err(|e| SoliLumeError::Io(e.to_string()))?;
+        .map_err(|e| SielmiError::Io(e.to_string()))?;
 
     // 3. 内存中保留真实可用凭证
     let svc = app_ctx
         .service::<ConfigService>()
         .await
-        .map_err(|e| SoliLumeError::Config(e.to_string()))?;
+        .map_err(|e| SielmiError::Config(e.to_string()))?;
     svc.set_snapshot(real_snapshot).await;
     Ok(())
 }
@@ -205,8 +205,8 @@ pub async fn settings_test_llm(
     api_key: String,
     model: Option<String>,
     base_url: Option<String>,
-) -> Result<LlmTestResult, SoliLumeError> {
-    use soli_lume_core::error::LlmProviderKind;
+) -> Result<LlmTestResult, SielmiError> {
+    use sielmi_core::error::LlmProviderKind;
 
     let effective_key = if is_masked_secret(&api_key) {
         let from_mem = if let Ok(svc) = state.service::<ConfigService>().await {
@@ -232,8 +232,8 @@ pub async fn settings_test_llm(
     let kind: LlmProviderKind = provider.parse().unwrap_or(LlmProviderKind::DeepSeek);
 
     let start = std::time::Instant::now();
-    let p = soli_lume_script::factory_custom(kind, effective_key, base_url);
-    let req = soli_lume_script::LlmRequest {
+    let p = sielmi_script::factory_custom(kind, effective_key, base_url);
+    let req = sielmi_script::LlmRequest {
         system: "You are a connectivity test agent. Reply with 'OK'.".to_string(),
         user: "ping".to_string(),
         model,
@@ -283,7 +283,7 @@ pub async fn settings_test_asr(
     api_base_url: Option<String>,
     api_key: Option<String>,
     api_model: Option<String>,
-) -> Result<AsrTestResult, SoliLumeError> {
+) -> Result<AsrTestResult, SielmiError> {
     let saved_asr_key = if let Ok(svc) = state.service::<ConfigService>().await {
         svc.snapshot().await.asr_api_key
     } else {
@@ -304,15 +304,15 @@ pub async fn settings_test_asr(
             let cli_str = whisper_cli_path
                 .filter(|s| !s.trim().is_empty())
                 .or_else(|| {
-                    soli_lume_core::tools::resolve_binary("whisper-cli")
-                        .or_else(|| soli_lume_core::tools::resolve_binary("whisper-cpp"))
+                    sielmi_core::tools::resolve_binary("whisper-cli")
+                        .or_else(|| sielmi_core::tools::resolve_binary("whisper-cpp"))
                         .map(|p| p.to_string_lossy().into_owned())
                 })
                 .unwrap_or_else(|| "whisper-cli".into());
             let model_str = whisper_model_path
                 .filter(|s| !s.trim().is_empty())
                 .or_else(|| {
-                    soli_lume_core::tools::resolve_default_whisper_model()
+                    sielmi_core::tools::resolve_default_whisper_model()
                         .map(|p| p.to_string_lossy().into_owned())
                 })
                 .unwrap_or_default();
@@ -390,7 +390,7 @@ fn vault_path(app: &tauri::AppHandle) -> Result<PathBuf, tauri::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soli_lume_core::services::{AgentModelMatrix, AgentModelOverride};
+    use sielmi_core::services::{AgentModelMatrix, AgentModelOverride};
 
     #[test]
     fn sanitize_snapshot_masks_all_secrets_without_mutating_real_values() {

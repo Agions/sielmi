@@ -1,4 +1,4 @@
-//! soli-lume-update v1.0.0  · 应用更新器 (M4 完整实装)
+//! sielmi-update v1.0.0  · 应用更新器 (M4 完整实装)
 //!
 //! ## 责任范围
 //! - GitHub Releases 探测最新版本
@@ -131,7 +131,7 @@ pub enum UpdateEvent {
 /// 应用更新器服务
 ///
 /// - 当前版本从构造参数传入(由 src-tauri/Cargo.toml 的 package.version 决定)
-/// - 仓库 / tag 模板可配置(默认 `Agions/soli-lume`)
+/// - 仓库 / tag 模板可配置(默认 `Agions/sielmi`)
 /// - 进度通过 `broadcast::Sender<UpdateEvent>` 推送,前端 listen `updater:*`
 pub struct UpdateService {
     current_version: String,
@@ -160,13 +160,13 @@ impl UpdateService {
             repo: repo.into(),
             client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(30))
-                .user_agent("soli-lume-updater/3.0")
+                .user_agent("sielmi-updater/3.0")
                 .build()
                 .unwrap_or_else(|_| reqwest::Client::new()),
             download_client: reqwest::Client::builder()
                 .connect_timeout(Duration::from_secs(15))
                 .read_timeout(Duration::from_secs(30))
-                .user_agent("soli-lume-updater/3.0")
+                .user_agent("sielmi-updater/3.0")
                 .build()
                 .unwrap_or_else(|_| reqwest::Client::new()),
             state: tokio::sync::Mutex::new(UpdateState {
@@ -337,7 +337,7 @@ impl UpdateService {
         Ok(info)
     }
 
-    /// 下载 latest 到 `dest`(可显式传;否则落到 std::env::temp_dir()/soli-lume-update-<version>)
+    /// 下载 latest 到 `dest`(可显式传;否则落到 std::env::temp_dir()/sielmi-update-<version>)
     pub async fn download(&self, dest: Option<PathBuf>) -> Result<PathBuf, UpdateError> {
         let info = {
             let s = self.state.lock().await;
@@ -350,7 +350,7 @@ impl UpdateService {
             .ok_or_else(|| UpdateError::Api("release 无 binary asset".into()))?;
 
         let dest = dest.unwrap_or_else(|| {
-            std::env::temp_dir().join(format!("soli-lume-update-{}.bin", info.version))
+            std::env::temp_dir().join(format!("sielmi-update-{}.bin", info.version))
         });
         let tmp_dest = dest.with_extension("tmp");
 
@@ -652,7 +652,7 @@ mod tests {
 
     #[test]
     fn phase_state_default_is_idle() {
-        let svc = UpdateService::new("1.0.0", "Agions/soli-lume");
+        let svc = UpdateService::new("1.0.0", "Agions/sielmi");
         let rt = tokio::runtime::Runtime::new().unwrap();
         let s = rt.block_on(svc.snapshot());
         assert_eq!(s.phase, UpdatePhase::Idle);
@@ -662,13 +662,13 @@ mod tests {
 
     #[test]
     fn subscribe_returns_receiver() {
-        let svc = UpdateService::new("1.0.0", "Agions/soli-lume");
+        let svc = UpdateService::new("1.0.0", "Agions/sielmi");
         let _rx = svc.subscribe();
     }
 
     #[test]
     fn reset_returns_to_idle() {
-        let svc = UpdateService::new("1.0.0", "Agions/soli-lume");
+        let svc = UpdateService::new("1.0.0", "Agions/sielmi");
         let rt = tokio::runtime::Runtime::new().unwrap();
         rt.block_on(svc.reset());
         let s = rt.block_on(svc.snapshot());

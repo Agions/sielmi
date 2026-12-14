@@ -1,22 +1,22 @@
-//! Tauri 命令分组 · soli-lume-agent 多智能体协同服务 (按 Project 隔离会话与断点存储)
+//! Tauri 命令分组 · sielmi-agent 多智能体协同服务 (按 Project 隔离会话与断点存储)
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
-use soli_lume_agent::{
+use sielmi_agent::{
     AgentContext, AgentEventPayload, AgentRuntimeDeps, Blackboard, BreakpointRequest,
     DagOrchestrator, DagSnapshot, EdlOp, EventEmitter, WorkflowProfile,
 };
-use soli_lume_core::domain::Project;
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_core::services::{ConfigService, ConfigSnapshot};
-use soli_lume_core::{AppContext, CancelToken};
-use soli_lume_storage::db::{
+use sielmi_core::domain::Project;
+use sielmi_core::error::SielmiError;
+use sielmi_core::services::{ConfigService, ConfigSnapshot};
+use sielmi_core::{AppContext, CancelToken};
+use sielmi_storage::db::{
     fork_from_checkpoint, list_agent_checkpoints, save_agent_checkpoint, AgentCheckpointRecord,
 };
-use soli_lume_storage::DbPool;
+use sielmi_storage::DbPool;
 use tauri::{Emitter, State};
 use tokio::sync::{mpsc, oneshot, RwLock};
 
@@ -205,16 +205,13 @@ impl ProjectAgentSession {
         }
     }
 
-    async fn execute_dag_op<F, Fut>(
-        &self,
-        op: F,
-    ) -> Result<Option<BreakpointRequest>, SoliLumeError>
+    async fn execute_dag_op<F, Fut>(&self, op: F) -> Result<Option<BreakpointRequest>, SielmiError>
     where
         F: FnOnce(DagOrchestrator) -> Fut,
         Fut: std::future::Future<
             Output = (
                 DagOrchestrator,
-                soli_lume_core::error::SoliLumeResult<Option<BreakpointRequest>>,
+                sielmi_core::error::SielmiResult<Option<BreakpointRequest>>,
             ),
         >,
     {
@@ -228,13 +225,13 @@ impl ProjectAgentSession {
         let dag = {
             let mut lock = self.dag.lock().await;
             if self.is_dag_running.load(Ordering::SeqCst) {
-                return Err(SoliLumeError::Pipeline(
+                return Err(SielmiError::Pipeline(
                     "DAG 智能体工作流正在执行中".to_string(),
                 ));
             }
             let dag = lock
                 .take()
-                .ok_or_else(|| SoliLumeError::Pipeline("DAG 智能体调度器尚未初始化".to_string()))?;
+                .ok_or_else(|| SielmiError::Pipeline("DAG 智能体调度器尚未初始化".to_string()))?;
             self.is_dag_running.store(true, Ordering::SeqCst);
             dag
         };
@@ -246,10 +243,10 @@ impl ProjectAgentSession {
         *self.dag.lock().await = Some(dag);
         self.checkpoint_writer.flush().await;
 
-        result.map_err(|e| SoliLumeError::Pipeline(e.to_string()))
+        result.map_err(|e| SielmiError::Pipeline(e.to_string()))
     }
 
-    async fn run_dag(&self) -> Result<Option<BreakpointRequest>, SoliLumeError> {
+    async fn run_dag(&self) -> Result<Option<BreakpointRequest>, SielmiError> {
         self.execute_dag_op(|mut dag| async move {
             let res = dag.run_dag().await;
             (dag, res)
@@ -261,7 +258,7 @@ impl ProjectAgentSession {
         &self,
         action: &str,
         feedback: Option<String>,
-    ) -> Result<Option<BreakpointRequest>, SoliLumeError> {
+    ) -> Result<Option<BreakpointRequest>, SielmiError> {
         let action = action.to_string();
         self.execute_dag_op(|mut dag| async move {
             let res = dag.resume_breakpoint(&action, feedback).await;
@@ -298,7 +295,7 @@ impl ProjectAgentSession {
         false
     }
 
-    async fn apply_edl_patch(&self, ops: &[EdlOp]) -> Result<usize, SoliLumeError> {
+    async fn apply_edl_patch(&self, ops: &[EdlOp]) -> Result<usize, SielmiError> {
         if !self.is_dag_running.load(Ordering::SeqCst) {
             let mut lock = self.dag.lock().await;
             if let Some(dag) = lock.as_mut() {
@@ -394,11 +391,11 @@ impl AgentServiceState {
     }
 }
 
-fn require_session_err() -> SoliLumeError {
-    SoliLumeError::Pipeline("DAG 智能体调度器尚未初始化".to_string())
+fn require_session_err() -> SielmiError {
+    SielmiError::Pipeline("DAG 智能体调度器尚未初始化".to_string())
 }
 
-/// 启动多智能体团队协同 (按项目创建独立会话与 `<proj>.soli-lume/project.db` 检查点写入通道)
+/// 启动多智能体团队协同 (按项目创建独立会话与 `<proj>.sielmi/project.db` 检查点写入通道)
 #[tauri::command]
 pub async fn agent_start(
     app_handle: tauri::AppHandle,
@@ -408,7 +405,7 @@ pub async fn agent_start(
     bundle_path: Option<String>,
     app_ctx: State<'_, AppContext>,
     state: State<'_, AgentServiceState>,
-) -> Result<AgentContext, SoliLumeError> {
+) -> Result<AgentContext, SielmiError> {
     let db_path = resolve_project_db_path(&app_handle, Some(&project.id), bundle_path.as_deref())?;
     let mut ctx = AgentContext::new(project, auto_mode);
     let mut runtime_deps = AgentRuntimeDeps::default();
@@ -464,7 +461,7 @@ pub async fn agent_start(
 pub async fn agent_run_dag(
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<BreakpointRequest>, SoliLumeError> {
+) -> Result<Option<BreakpointRequest>, SielmiError> {
     let session = state
         .resolve_session(project_id.as_deref())
         .await
@@ -479,7 +476,7 @@ pub async fn agent_resume_breakpoint(
     feedback: Option<String>,
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<BreakpointRequest>, SoliLumeError> {
+) -> Result<Option<BreakpointRequest>, SielmiError> {
     let session = state
         .resolve_session(project_id.as_deref())
         .await
@@ -492,7 +489,7 @@ pub async fn agent_resume_breakpoint(
 pub async fn agent_get_dag_snapshot(
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<DagSnapshot>, SoliLumeError> {
+) -> Result<Option<DagSnapshot>, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(None);
     };
@@ -504,7 +501,7 @@ pub async fn agent_get_dag_snapshot(
 pub async fn agent_get_context(
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<AgentContext>, SoliLumeError> {
+) -> Result<Option<AgentContext>, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(None);
     };
@@ -517,7 +514,7 @@ pub async fn agent_get_context(
 pub async fn agent_get_blackboard(
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<Blackboard>, SoliLumeError> {
+) -> Result<Option<Blackboard>, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(None);
     };
@@ -531,7 +528,7 @@ pub async fn agent_rollback_script(
     version: u32,
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<bool, SoliLumeError> {
+) -> Result<bool, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(false);
     };
@@ -551,7 +548,7 @@ pub async fn agent_rollback_script(
 pub async fn agent_pause_workflow(
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<bool, SoliLumeError> {
+) -> Result<bool, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(false);
     };
@@ -566,7 +563,7 @@ pub async fn agent_set_hitl_gate(
     enabled: bool,
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<bool, SoliLumeError> {
+) -> Result<bool, SielmiError> {
     let Some(session) = state.resolve_session(project_id.as_deref()).await else {
         return Ok(false);
     };
@@ -585,7 +582,7 @@ pub async fn agent_apply_edl_patch(
     ops: Vec<EdlOp>,
     project_id: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<usize, SoliLumeError> {
+) -> Result<usize, SielmiError> {
     let session = state
         .resolve_session(project_id.as_deref())
         .await
@@ -598,7 +595,7 @@ async fn resolve_checkpoint_db(
     state: &AgentServiceState,
     project_id: Option<&str>,
     bundle_path: Option<&str>,
-) -> Result<(PathBuf, Option<Arc<ProjectAgentSession>>), SoliLumeError> {
+) -> Result<(PathBuf, Option<Arc<ProjectAgentSession>>), SielmiError> {
     let session = state.resolve_session(project_id).await;
     if let Some(bp) = bundle_path {
         if !bp.trim().is_empty() {
@@ -613,7 +610,7 @@ async fn resolve_checkpoint_db(
     Ok((db_path, None))
 }
 
-/// 列出指定会话的持久化检查点历史树（从 `<proj>.soli-lume/project.db` 读取）
+/// 列出指定会话的持久化检查点历史树（从 `<proj>.sielmi/project.db` 读取）
 #[tauri::command]
 pub async fn agent_list_checkpoints(
     app_handle: tauri::AppHandle,
@@ -621,7 +618,7 @@ pub async fn agent_list_checkpoints(
     project_id: Option<String>,
     bundle_path: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Vec<AgentCheckpointRecord>, SoliLumeError> {
+) -> Result<Vec<AgentCheckpointRecord>, SielmiError> {
     let (db_path, session) = resolve_checkpoint_db(
         &app_handle,
         &state,
@@ -648,7 +645,7 @@ pub async fn agent_rollback_to_checkpoint(
     project_id: Option<String>,
     bundle_path: Option<String>,
     state: State<'_, AgentServiceState>,
-) -> Result<Option<AgentCheckpointRecord>, SoliLumeError> {
+) -> Result<Option<AgentCheckpointRecord>, SielmiError> {
     let (db_path, session) = resolve_checkpoint_db(
         &app_handle,
         &state,
@@ -679,11 +676,11 @@ pub async fn agent_rollback_to_checkpoint(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soli_lume_storage::bundle::SoliLumeBundle;
+    use sielmi_storage::bundle::SielmiBundle;
 
     fn temp_bundle(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
-            "soli_lume_agent_session_test_{name}_{}",
+            "sielmi_agent_session_test_{name}_{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
@@ -693,10 +690,10 @@ mod tests {
 
     #[tokio::test]
     async fn test_per_project_session_isolation_and_bundle_checkpoints() {
-        let dir_a = temp_bundle("proj_a.soli-lume");
-        let dir_b = temp_bundle("proj_b.soli-lume");
-        let db_a = SoliLumeBundle::new(dir_a.clone()).db_path();
-        let db_b = SoliLumeBundle::new(dir_b.clone()).db_path();
+        let dir_a = temp_bundle("proj_a.sielmi");
+        let dir_b = temp_bundle("proj_b.sielmi");
+        let db_a = SielmiBundle::new(dir_a.clone()).db_path();
+        let db_b = SielmiBundle::new(dir_b.clone()).db_path();
 
         let state = AgentServiceState::new();
 
@@ -746,7 +743,7 @@ mod tests {
         assert!(session_a.cancel_token.is_cancelled());
         assert!(!session_b.cancel_token.is_cancelled());
 
-        // CheckpointWriter 无需 block_in_place 即可有序落盘到各自 .soli-lume/project.db
+        // CheckpointWriter 无需 block_in_place 即可有序落盘到各自 .sielmi/project.db
         session_a.checkpoint_writer.enqueue(
             &sid_a,
             "proj-iso-a",

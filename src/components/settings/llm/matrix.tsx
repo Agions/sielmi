@@ -1,12 +1,12 @@
 /**
- * soli-lume v1.3.0 · AgentModelMatrixCard
+ * sielmi v1.3.0 · AgentModelMatrixCard
  *
  * 异构智能体专精模型矩阵配置卡片 (可折叠)
  */
 
 import { memo, useState } from "react";
-import { Badge, Card } from "@soli-lume/ui";
-import type { ConfigSnapshot } from "@soli-lume/ipc";
+import { Badge, Card } from "@sielmi/ui";
+import type { ConfigSnapshot } from "@sielmi/ipc";
 
 const AGENT_ROLES = [
   {

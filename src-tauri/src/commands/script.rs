@@ -1,9 +1,9 @@
-//! soli-lume v1.1.0 · AI 脚本生成 Tauri 命令
+//! sielmi v1.1.0 · AI 脚本生成 Tauri 命令
 
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_core::services::ConfigService;
-use soli_lume_core::AppContext;
-use soli_lume_script::{factory_custom, LlmProviderKind, LlmRequest};
+use sielmi_core::error::SielmiError;
+use sielmi_core::services::ConfigService;
+use sielmi_core::AppContext;
+use sielmi_script::{factory_custom, LlmProviderKind, LlmRequest};
 use tauri::State;
 
 #[allow(dead_code)]
@@ -57,9 +57,9 @@ pub async fn script_generate(
     app: tauri::AppHandle,
     params: ScriptGenerateParams,
     app_ctx: State<'_, AppContext>,
-) -> Result<ScriptGenerateResult, SoliLumeError> {
+) -> Result<ScriptGenerateResult, SielmiError> {
     if params.prompt.trim().is_empty() {
-        return Err(SoliLumeError::InvalidInput("提示词不能为空".into()));
+        return Err(SielmiError::InvalidInput("提示词不能为空".into()));
     }
 
     use tauri::Emitter;
@@ -97,7 +97,7 @@ pub async fn script_generate(
         if let Some(ref vpath) = params.video_path {
             let p = std::path::Path::new(vpath);
             if p.exists() {
-                if let Ok(ffmpeg) = soli_lume_detect::Ffmpeg::discover() {
+                if let Ok(ffmpeg) = sielmi_detect::Ffmpeg::discover() {
                     if let Ok(probe) = ffmpeg.probe(p).await {
                         duration_sec = Some(probe.duration_seconds);
                     }
@@ -120,14 +120,14 @@ pub async fn script_generate(
         if let Some(ref vpath) = params.video_path {
             let p = std::path::Path::new(vpath);
             if p.exists() {
-                if let Ok(ffmpeg) = soli_lume_detect::Ffmpeg::discover() {
+                if let Ok(ffmpeg) = sielmi_detect::Ffmpeg::discover() {
                     let cuts = ffmpeg
                         .detect_scenes(p, 0.3)
                         .await
                         .unwrap_or_else(|_| vec![3.0, 8.0, 15.0]);
                     let sample_cuts: Vec<f64> = cuts.iter().take(4).cloned().collect();
                     let temp_dir = std::env::temp_dir()
-                        .join(format!("soli_lume_script_frames_{}", uuid::Uuid::new_v4()));
+                        .join(format!("sielmi_script_frames_{}", uuid::Uuid::new_v4()));
                     if let Ok(saved_frames) = ffmpeg
                         .extract_scene_keyframes(p, &sample_cuts, &temp_dir)
                         .await
@@ -236,17 +236,17 @@ pub async fn script_generate(
     })
 }
 
-use soli_lume_script::{HookCandidate, RetentionTensionArc, ScriptFlywheelEngine, StyleProfile};
+use sielmi_script::{HookCandidate, RetentionTensionArc, ScriptFlywheelEngine, StyleProfile};
 
 /// 启发式生成 4 种不同公式的 3 秒 Hook 候选文案 (离线高保真兜底 + 算法赋能)
 #[tauri::command]
-pub async fn script_generate_hooks(synopsis: String) -> Result<Vec<HookCandidate>, SoliLumeError> {
-    Ok(soli_lume_script::generate_heuristic_hooks(&synopsis))
+pub async fn script_generate_hooks(synopsis: String) -> Result<Vec<HookCandidate>, SielmiError> {
+    Ok(sielmi_script::generate_heuristic_hooks(&synopsis))
 }
 
 /// 解构对标参考爆款文案，提炼风格画像与 Few-Shot Prompt
 #[tauri::command]
-pub fn script_deconstruct_reference(text: String) -> Result<StyleProfile, SoliLumeError> {
+pub fn script_deconstruct_reference(text: String) -> Result<StyleProfile, SielmiError> {
     let engine = ScriptFlywheelEngine::new();
     Ok(engine.deconstruct_reference(&text))
 }
@@ -256,7 +256,7 @@ pub fn script_deconstruct_reference(text: String) -> Result<StyleProfile, SoliLu
 pub fn script_calculate_retention_arc(
     script: String,
     duration_sec: Option<f64>,
-) -> Result<RetentionTensionArc, SoliLumeError> {
+) -> Result<RetentionTensionArc, SielmiError> {
     let engine = ScriptFlywheelEngine::new();
     let duration = duration_sec.unwrap_or(60.0);
     Ok(engine.calculate_retention_arc(&script, duration))

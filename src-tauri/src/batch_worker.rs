@@ -1,4 +1,4 @@
-//! soli-lume src-tauri · 持久化后台批处理任务调度器与真实算子分发器 (P0-3)
+//! sielmi src-tauri · 持久化后台批处理任务调度器与真实算子分发器 (P0-3)
 //!
 //! 职责：
 //! - 维护后台异步 Worker 池，自动消费 SQLite `batch_jobs` 队列并支持崩溃后租约回收
@@ -12,22 +12,22 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{Duration as ChronoDuration, Utc};
-use soli_lume_core::domain::{BatchJob, BatchJobType};
-use soli_lume_core::error::{LlmProviderKind, SoliLumeError};
-use soli_lume_core::services::{ConfigService, ConfigSnapshot};
-use soli_lume_core::{AppContext, CancelToken, MediaScheduler, ResourceSlot};
-use soli_lume_detect::Ffmpeg;
-use soli_lume_export::renderer::{
+use sielmi_core::domain::{BatchJob, BatchJobType};
+use sielmi_core::error::{LlmProviderKind, SielmiError};
+use sielmi_core::services::{ConfigService, ConfigSnapshot};
+use sielmi_core::{AppContext, CancelToken, MediaScheduler, ResourceSlot};
+use sielmi_detect::Ffmpeg;
+use sielmi_export::renderer::{
     execute_batch_fission_cancellable, BatchFissionParams, RenderVideoParams,
 };
-use soli_lume_script::{factory_custom, LlmRequest};
-use soli_lume_storage::db::{
+use sielmi_script::{factory_custom, LlmRequest};
+use sielmi_storage::db::{
     complete_batch_job, fail_batch_job, fetch_next_pending_job, get_batch_job,
     reclaim_stale_running_jobs, renew_batch_job_lease, update_batch_job_progress,
 };
-use soli_lume_storage::DbPool;
-use soli_lume_subtitle::{AsrConfig, AsrProvider, AutoAsrEngine};
-use soli_lume_voice::TtsRequest;
+use sielmi_storage::DbPool;
+use sielmi_subtitle::{AsrConfig, AsrProvider, AutoAsrEngine};
+use sielmi_voice::TtsRequest;
 use tauri::{Emitter, Manager};
 use tokio::sync::{Notify, RwLock, Semaphore};
 
@@ -243,13 +243,13 @@ pub async fn execute_batch_job(
     app: &tauri::AppHandle,
     job: &BatchJob,
     cancel: &CancelToken,
-) -> Result<String, SoliLumeError> {
+) -> Result<String, SielmiError> {
     if cancel.is_cancelled() {
-        return Err(SoliLumeError::Pipeline("批量任务已被取消".into()));
+        return Err(SielmiError::Pipeline("批量任务已被取消".into()));
     }
 
     let payload: serde_json::Value = serde_json::from_str(&job.payload_json)
-        .map_err(|e| SoliLumeError::InvalidInput(format!("无效的任务载荷 JSON: {e}")))?;
+        .map_err(|e| SielmiError::InvalidInput(format!("无效的任务载荷 JSON: {e}")))?;
 
     let config = load_config_snapshot(app).await;
 
@@ -257,7 +257,7 @@ pub async fn execute_batch_job(
         BatchJobType::AsrTranscribe => {
             let media_str =
                 extract_str(&payload, &["videoPath", "audioPath", "path"]).ok_or_else(|| {
-                    SoliLumeError::InvalidInput("ASR 任务缺少 videoPath / audioPath 字段".into())
+                    SielmiError::InvalidInput("ASR 任务缺少 videoPath / audioPath 字段".into())
                 })?;
             let media_path = crate::path_guard::ensure_readable_file(Path::new(&media_str))?;
             let lang_override = payload
@@ -269,13 +269,13 @@ pub async fn execute_batch_job(
             let outcome = engine
                 .transcribe(&media_path, cancel)
                 .await
-                .map_err(|e| SoliLumeError::Pipeline(e.to_string()))?;
+                .map_err(|e| SielmiError::Pipeline(e.to_string()))?;
             serde_json::to_string(&outcome)
-                .map_err(|e| SoliLumeError::Other(format!("序列化 ASR 结果失败: {e}")))
+                .map_err(|e| SielmiError::Other(format!("序列化 ASR 结果失败: {e}")))
         }
         BatchJobType::SceneAnalysis => {
             let video_str = extract_str(&payload, &["videoPath", "path"]).ok_or_else(|| {
-                SoliLumeError::InvalidInput("场景分析任务缺少 videoPath 字段".into())
+                SielmiError::InvalidInput("场景分析任务缺少 videoPath 字段".into())
             })?;
             let threshold = payload
                 .get("threshold")
@@ -296,7 +296,7 @@ pub async fn execute_batch_job(
         BatchJobType::ScriptGeneration => {
             let user_prompt =
                 extract_str(&payload, &["user", "prompt", "text"]).ok_or_else(|| {
-                    SoliLumeError::InvalidInput("剧本生成任务缺少 prompt / user 字段".into())
+                    SielmiError::InvalidInput("剧本生成任务缺少 prompt / user 字段".into())
                 })?;
             let system_prompt = extract_str(&payload, &["system"]).unwrap_or_else(|| {
                 "你是资深短剧与影视解说编剧，请生成结构紧凑、节奏紧凑的第一人称解说文案。".into()
@@ -307,7 +307,7 @@ pub async fn execute_batch_job(
             let _permit = MediaScheduler::global()
                 .acquire_cancellable(ResourceSlot::LlmApi, cancel)
                 .await
-                .ok_or_else(|| SoliLumeError::Pipeline("LLM 任务已取消".into()))?;
+                .ok_or_else(|| SielmiError::Pipeline("LLM 任务已取消".into()))?;
             let provider = factory_custom(kind, api_key, config.llm_base_url.clone());
             let req = LlmRequest {
                 system: system_prompt,
@@ -330,14 +330,14 @@ pub async fn execute_batch_job(
             };
             let resp = provider.chat(&req).await?;
             serde_json::to_string(&resp)
-                .map_err(|e| SoliLumeError::Other(format!("序列化剧本结果失败: {e}")))
+                .map_err(|e| SielmiError::Other(format!("序列化剧本结果失败: {e}")))
         }
         BatchJobType::VoiceSynthesis => {
             let text = extract_str(&payload, &["text", "narrationText"])
-                .ok_or_else(|| SoliLumeError::InvalidInput("配音任务缺少 text 字段".into()))?;
+                .ok_or_else(|| SielmiError::InvalidInput("配音任务缺少 text 字段".into()))?;
             let out_path = match extract_str(&payload, &["outputPath"]) {
                 Some(p) => crate::path_guard::ensure_writable_target(Path::new(&p))?,
-                None => std::env::temp_dir().join(format!("soli_lume_batch_tts_{}.mp3", job.id)),
+                None => std::env::temp_dir().join(format!("sielmi_batch_tts_{}.mp3", job.id)),
             };
             let voice = extract_str(&payload, &["voice"]).or_else(|| config.tts_voice.clone());
             let rate_percent = payload
@@ -347,8 +347,8 @@ pub async fn execute_batch_job(
             let _permit = MediaScheduler::global()
                 .acquire_cancellable(ResourceSlot::TtsApi, cancel)
                 .await
-                .ok_or_else(|| SoliLumeError::Pipeline("TTS 任务已取消".into()))?;
-            let (tts_engine, _, _) = soli_lume_voice::from_config(&config, voice.as_deref());
+                .ok_or_else(|| SielmiError::Pipeline("TTS 任务已取消".into()))?;
+            let (tts_engine, _, _) = sielmi_voice::from_config(&config, voice.as_deref());
             let outcome = tts_engine
                 .synthesize(&TtsRequest {
                     text,
@@ -366,7 +366,7 @@ pub async fn execute_batch_job(
         }
         BatchJobType::MasterRender => {
             let params: RenderVideoParams = serde_json::from_value(payload)
-                .map_err(|e| SoliLumeError::InvalidInput(format!("母带渲染任务参数无效: {e}")))?;
+                .map_err(|e| SielmiError::InvalidInput(format!("母带渲染任务参数无效: {e}")))?;
             let video_p = crate::path_guard::ensure_readable_file(Path::new(&params.video_path))?;
             let output_file = match params.output_path.as_deref() {
                 Some(p) => crate::path_guard::ensure_writable_target(Path::new(p))?,
@@ -374,12 +374,12 @@ pub async fn execute_batch_job(
                     .path()
                     .download_dir()
                     .unwrap_or_else(|_| std::env::temp_dir())
-                    .join(format!("soli_lume_batch_{}.mp4", job.id)),
+                    .join(format!("sielmi_batch_{}.mp4", job.id)),
             };
             let ffmpeg = Ffmpeg::discover()?;
             let probe = ffmpeg.probe_cancellable(&video_p, cancel).await?;
-            let hw_config = soli_lume_export::resolve_hardware_encoder(&ffmpeg).await;
-            let (dur, bytes) = soli_lume_export::render_video_pipeline_with_context(
+            let hw_config = sielmi_export::resolve_hardware_encoder(&ffmpeg).await;
+            let (dur, bytes) = sielmi_export::render_video_pipeline_with_context(
                 &ffmpeg,
                 &probe,
                 &hw_config,
@@ -408,7 +408,7 @@ pub async fn execute_batch_job(
         }
         BatchJobType::FullFission => {
             let params: BatchFissionParams = serde_json::from_value(payload)
-                .map_err(|e| SoliLumeError::InvalidInput(format!("批量裂变任务参数无效: {e}")))?;
+                .map_err(|e| SielmiError::InvalidInput(format!("批量裂变任务参数无效: {e}")))?;
             let _ = crate::path_guard::ensure_readable_file(Path::new(&params.video_path))?;
             let output_dir = match params.output_dir.as_deref() {
                 Some(p) => crate::path_guard::ensure_writable_target(Path::new(p))?,
@@ -422,7 +422,7 @@ pub async fn execute_batch_job(
                 execute_batch_fission_cancellable(params, &output_dir, cancel, |_, _, _, _| {})
                     .await?;
             serde_json::to_string(&res)
-                .map_err(|e| SoliLumeError::Other(format!("序列化裂变结果失败: {e}")))
+                .map_err(|e| SielmiError::Other(format!("序列化裂变结果失败: {e}")))
         }
     }
 }

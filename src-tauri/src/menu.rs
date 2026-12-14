@@ -1,4 +1,4 @@
-//! soli-lume · 桌面端原生菜单栏（全中文 + 常用创作与导航操作）
+//! sielmi · 桌面端原生菜单栏（全中文 + 常用创作与导航操作）
 
 use tauri::{
     menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -9,9 +9,9 @@ use tauri::{
 pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let icon = app.default_window_icon().cloned();
     let about_meta = AboutMetadata {
-        name: Some("soli-lume".to_string()),
+        name: Some("sielmi".to_string()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
-        copyright: Some("© 2026 Agions · soli-lume 剧枢\nagions.qq@gmail.com".to_string()),
+        copyright: Some("© 2026 Agions · sielmi 剧枢\nagions.qq@gmail.com".to_string()),
         comments: Some("电影级多智能体影视叙事与智能解说创作平台".to_string()),
         icon,
         ..Default::default()
@@ -22,20 +22,20 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
     let app_menu = Submenu::with_items(
         app,
-        "soli-lume",
+        "sielmi",
         true,
         &[
-            &PredefinedMenuItem::about(app, Some("关于 soli-lume"), Some(about_meta))?,
+            &PredefinedMenuItem::about(app, Some("关于 sielmi"), Some(about_meta))?,
             &PredefinedMenuItem::separator(app)?,
             &open_settings,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::services(app, Some("服务"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::hide(app, Some("隐藏 soli-lume"))?,
+            &PredefinedMenuItem::hide(app, Some("隐藏 sielmi"))?,
             &PredefinedMenuItem::hide_others(app, Some("隐藏其他"))?,
             &PredefinedMenuItem::show_all(app, Some("显示全部"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some("退出 soli-lume"))?,
+            &PredefinedMenuItem::quit(app, Some("退出 sielmi"))?,
         ],
     )?;
 

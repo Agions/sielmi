@@ -1,14 +1,14 @@
 /**
- * soli-lume v1.1.0 · Tauri Invoke 统一封装
+ * sielmi v1.1.0 · Tauri Invoke 统一封装
  *
  * 设计:
  * - 唯一对 @tauri-apps/api 的强依赖点 (其它文件 import '@/ipc/client' 即可)
  * - 编译期类型保障: callIpc<C>('cmd', args) 时 args / result 自动强类型
- * - 错误统一: 异常 JSON 反序列化为 SoliLumeError
+ * - 错误统一: 异常 JSON 反序列化为 SielmiError
  */
 
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { asSoliLumeError, SoliLumeClientError } from "./errors";
+import { asSielmiError, SielmiClientError } from "./errors";
 import type {
   CommandArgs,
   CommandResultOf,
@@ -75,7 +75,7 @@ export async function callIpc<C extends IpcCommand>(
       payload as Record<string, unknown>,
     );
   } catch (err) {
-    const soliLumeErr = asSoliLumeError(err);
-    throw new SoliLumeClientError(soliLumeErr);
+    const sielmiErr = asSielmiError(err);
+    throw new SielmiClientError(sielmiErr);
   }
 }

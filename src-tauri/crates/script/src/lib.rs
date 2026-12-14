@@ -1,4 +1,4 @@
-//! soli-lume-llm v1.0.0  · LlmProvider trait + 11 provider 真实实现 + LlmManager 故障切换
+//! sielmi-llm v1.0.0  · LlmProvider trait + 11 provider 真实实现 + LlmManager 故障切换
 //!
 //! ## 11 个 Provider
 //! - Qwen (Qwen3-Max / Qwen-Plus / Qwen-Turbo)        — OpenAI 兼容
@@ -30,7 +30,7 @@ pub mod hooks;
 pub use flywheel::*;
 pub use hooks::*;
 
-pub use soli_lume_core::error::{LlmProviderKind, SoliLumeError, SoliLumeResult};
+pub use sielmi_core::error::{LlmProviderKind, SielmiError, SielmiResult};
 
 // ════════════════════════════════════════════════════════════════════════
 // 输入 / 输出契约
@@ -64,7 +64,7 @@ pub struct LlmResponse {
 pub trait LlmProvider: Send + Sync {
     fn kind(&self) -> LlmProviderKind;
     fn default_model(&self) -> &'static str;
-    async fn chat(&self, req: &LlmRequest) -> SoliLumeResult<LlmResponse>;
+    async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse>;
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -93,7 +93,7 @@ impl OpenAiCompatible {
             api_key: api_key.into(),
             base_url: base_url.into(),
             default_model,
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -108,7 +108,7 @@ impl LlmProvider for OpenAiCompatible {
         self.default_model
     }
 
-    async fn chat(&self, req: &LlmRequest) -> SoliLumeResult<LlmResponse> {
+    async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse> {
         let start = std::time::Instant::now();
 
         let user_content = if req.images_base64.is_empty() {
@@ -140,9 +140,9 @@ impl LlmProvider for OpenAiCompatible {
             "stream": false,
         });
 
-        let _ = soli_lume_core::http::validate_endpoint_url(&self.base_url, true)?;
+        let _ = sielmi_core::http::validate_endpoint_url(&self.base_url, true)?;
 
-        let resp = soli_lume_core::http::send_with_retry(
+        let resp = sielmi_core::http::send_with_retry(
             || {
                 self.client
                     .post(&self.base_url)
@@ -152,7 +152,7 @@ impl LlmProvider for OpenAiCompatible {
             2,
         )
         .await
-        .map_err(|e| SoliLumeError::Llm {
+        .map_err(|e| SielmiError::Llm {
             provider: self.kind,
             message: format!("request send failed: {e}"),
         })?;
@@ -160,7 +160,7 @@ impl LlmProvider for OpenAiCompatible {
         let status = resp.status();
         if !status.is_success() {
             let body = resp.text().await.unwrap_or_default();
-            return Err(SoliLumeError::Llm {
+            return Err(SielmiError::Llm {
                 provider: self.kind,
                 message: format!("HTTP {status}: {body}"),
             });
@@ -187,7 +187,7 @@ impl LlmProvider for OpenAiCompatible {
             usage: Option<Usage>,
         }
 
-        let api: ApiResp = resp.json().await.map_err(|e| SoliLumeError::Llm {
+        let api: ApiResp = resp.json().await.map_err(|e| SielmiError::Llm {
             provider: self.kind,
             message: format!("response json parse failed: {e}"),
         })?;
@@ -229,7 +229,7 @@ impl ClaudeProvider {
     pub fn new(api_key: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -244,7 +244,7 @@ impl LlmProvider for ClaudeProvider {
         "claude-sonnet-5-5"
     }
 
-    async fn chat(&self, req: &LlmRequest) -> SoliLumeResult<LlmResponse> {
+    async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse> {
         let start = std::time::Instant::now();
 
         let body = serde_json::json!({
@@ -265,7 +265,7 @@ impl LlmProvider for ClaudeProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| SoliLumeError::Llm {
+            .map_err(|e| SielmiError::Llm {
                 provider: LlmProviderKind::Claude,
                 message: format!("request send failed: {e}"),
             })?;
@@ -273,7 +273,7 @@ impl LlmProvider for ClaudeProvider {
         let status = resp.status();
         if !status.is_success() {
             let body = resp.text().await.unwrap_or_default();
-            return Err(SoliLumeError::Llm {
+            return Err(SielmiError::Llm {
                 provider: LlmProviderKind::Claude,
                 message: format!("HTTP {status}: {body}"),
             });
@@ -300,7 +300,7 @@ impl LlmProvider for ClaudeProvider {
             usage: Option<ClaudeUsage>,
         }
 
-        let api: ApiResp = resp.json().await.map_err(|e| SoliLumeError::Llm {
+        let api: ApiResp = resp.json().await.map_err(|e| SielmiError::Llm {
             provider: LlmProviderKind::Claude,
             message: format!("response json parse failed: {e}"),
         })?;
@@ -344,7 +344,7 @@ impl GeminiProvider {
     pub fn new(api_key: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -359,7 +359,7 @@ impl LlmProvider for GeminiProvider {
         "gemini-3.8-flash"
     }
 
-    async fn chat(&self, req: &LlmRequest) -> SoliLumeResult<LlmResponse> {
+    async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse> {
         let start = std::time::Instant::now();
 
         let model = req
@@ -395,7 +395,7 @@ impl LlmProvider for GeminiProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| SoliLumeError::Llm {
+            .map_err(|e| SielmiError::Llm {
                 provider: LlmProviderKind::Gemini,
                 message: format!("request send failed: {e}"),
             })?;
@@ -403,7 +403,7 @@ impl LlmProvider for GeminiProvider {
         let status = resp.status();
         if !status.is_success() {
             let body = resp.text().await.unwrap_or_default();
-            return Err(SoliLumeError::Llm {
+            return Err(SielmiError::Llm {
                 provider: LlmProviderKind::Gemini,
                 message: format!("HTTP {status}: {body}"),
             });
@@ -437,7 +437,7 @@ impl LlmProvider for GeminiProvider {
             usage_metadata: Option<UsageMetadata>,
         }
 
-        let api: ApiResp = resp.json().await.map_err(|e| SoliLumeError::Llm {
+        let api: ApiResp = resp.json().await.map_err(|e| SielmiError::Llm {
             provider: LlmProviderKind::Gemini,
             message: format!("response json parse failed: {e}"),
         })?;
@@ -681,9 +681,9 @@ impl LlmManager {
     }
 
     /// 顺序尝试所有 provider,直到有成功响应 (包含 Prompt 缓存与容灾降级)。
-    pub async fn chat(&self, req: &LlmRequest) -> SoliLumeResult<LlmResponse> {
+    pub async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse> {
         if self.chain.is_empty() {
-            return Err(SoliLumeError::Llm {
+            return Err(SielmiError::Llm {
                 provider: LlmProviderKind::OpenAi, // 占位
                 message: "no LLM provider configured".into(),
             });
@@ -702,7 +702,7 @@ impl LlmManager {
             }
         }
 
-        let mut last_err: Option<SoliLumeError> = None;
+        let mut last_err: Option<SielmiError> = None;
         for provider in &self.chain {
             match provider.chat(req).await {
                 Ok(resp) => {
@@ -733,7 +733,7 @@ impl LlmManager {
         }
 
         Err(last_err.unwrap_or_else(|| {
-            SoliLumeError::Other("LlmManager: chain empty after iteration".into())
+            SielmiError::Other("LlmManager: chain empty after iteration".into())
         }))
     }
 }

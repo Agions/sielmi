@@ -1,6 +1,6 @@
 # 全量 Tauri IPC 指令契约字典 (Commands Dictionary)
 
-本文档汇总了 **soli-lume (剧枢)** 前后端通信的全部 Tauri Command，按业务领域分类整理，列出命令名、入参及返回类型。前后端类型定义由 `pnpm gen:ipc` 自动同步至 `@soli-lume/ipc/src/types.gen.ts`，确保类型绝对安全与单一真相源。
+本文档汇总了 **sielmi (剧枢)** 前后端通信的全部 Tauri Command，按业务领域分类整理，列出命令名、入参及返回类型。前后端类型定义由 `pnpm gen:ipc` 自动同步至 `@sielmi/ipc/src/types.gen.ts`，确保类型绝对安全与单一真相源。
 
 ---
 
@@ -21,7 +21,7 @@
 | `project_create_blank` | 无 | `ProjectRecord` | 在应用工作区创建新的空白项目工程 |
 | `project_list_recent` | 无 | `string[]` | 获取本地最近打开的工程文件路径列表 |
 | `project_load` | `{ path: string }` | `ProjectRecord` | 从磁盘读取完整工程实体与 5 轨时间轴快照 |
-| `project_save` | `{ path: string, project: Project }` | `void` | 将工程实体原子化写入磁盘 `.soli-lume` 归档 |
+| `project_save` | `{ path: string, project: Project }` | `void` | 将工程实体原子化写入磁盘 `.sielmi` 归档 |
 | `project_delete` | `{ path: string }` | `void` | 删除指定路径工程文件并移出最近列表 |
 | `project_add_media` | `{ path: string, project: Project, media: MediaFile }` | `Project` | 向指定工程追加素材文件并同步更新工程实体 |
 

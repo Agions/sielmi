@@ -1,8 +1,8 @@
 /**
- * soli-lume v1.1.0 · SoliLumeError → 用户可读
+ * sielmi v1.1.0 · SielmiError → 用户可读
  *
  * 设计 (README §06):
- * - 后端 9 类 SoliLumeError (Io/Config/Llm/Tts/Ffmpeg/Project/Pipeline/Plugin/Updater/Other)
+ * - 后端 9 类 SielmiError (Io/Config/Llm/Tts/Ffmpeg/Project/Pipeline/Plugin/Updater/Other)
  *   序列化为 { kind, message } 抛到前端
  * - 此层负责:
  *   1) 错误归类 (kind → 人类可读 category,用于 UI 提示与埋点)
@@ -11,7 +11,7 @@
  *   4) 安全脱敏 (message 中的密钥/api_key/token 截断显示)
  */
 
-import type { SoliLumeError } from "./types.gen";
+import type { SielmiError } from "./types.gen";
 
 /** 错误归类:决定 i18n 命名空间与是否弹 toast */
 export type ErrorCategory =
@@ -26,7 +26,7 @@ export type ErrorCategory =
   | "updater" // 升级错误
   | "other"; // 兜底
 
-export const ERROR_CATEGORY: Record<SoliLumeError["kind"], ErrorCategory> = {
+export const ERROR_CATEGORY: Record<SielmiError["kind"], ErrorCategory> = {
   io: "io",
   config: "config",
   llm: "llm",
@@ -54,12 +54,12 @@ export const RETRYABLE: Record<ErrorCategory, boolean> = {
 };
 
 /** i18n key 前缀 (用于 t(`errors.${category}.${subKey}`)) */
-export function i18nKey(err: SoliLumeError, subKey = "title"): string {
+export function i18nKey(err: SielmiError, subKey = "title"): string {
   return `errors.${ERROR_CATEGORY[err.kind]}.${subKey}`;
 }
 
 /** 脱敏:截断可能的密钥/api_key/token 片段,避免直接暴露到 UI/log */
-export function safeMessage(err: SoliLumeError): string {
+export function safeMessage(err: SielmiError): string {
   let msg = err.message;
   // 截断常见敏感模式
   msg = msg.replace(
@@ -75,26 +75,26 @@ export function safeMessage(err: SoliLumeError): string {
 }
 
 /** 组合 helper:给 UI 一行内可见的"分类:摘要" */
-export function formatError(err: SoliLumeError): string {
+export function formatError(err: SielmiError): string {
   const cat = ERROR_CATEGORY[err.kind];
   return `[${cat}] ${safeMessage(err)}`;
 }
 
 /** 强类型客户端 Error 类，确保所有 UI 抛错均具备可读的 .message 与可靠的 String() 表现 */
-export class SoliLumeClientError extends Error {
-  readonly kind: SoliLumeError["kind"];
+export class SielmiClientError extends Error {
+  readonly kind: SielmiError["kind"];
 
-  constructor(err: SoliLumeError) {
+  constructor(err: SielmiError) {
     super(err.message);
-    this.name = "SoliLumeError";
+    this.name = "SielmiError";
     this.kind = err.kind;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
-/** 类型守卫:把任意 thrown 值还原成 SoliLumeError */
-export function asSoliLumeError(err: unknown): SoliLumeError {
-  if (err instanceof SoliLumeClientError) {
+/** 类型守卫:把任意 thrown 值还原成 SielmiError */
+export function asSielmiError(err: unknown): SielmiError {
+  if (err instanceof SielmiClientError) {
     return { kind: err.kind, message: err.message };
   }
   if (
@@ -105,7 +105,7 @@ export function asSoliLumeError(err: unknown): SoliLumeError {
     typeof (err as { kind: unknown }).kind === "string" &&
     typeof (err as { message: unknown }).message === "string"
   ) {
-    return err as SoliLumeError;
+    return err as SielmiError;
   }
   return {
     kind: "other",

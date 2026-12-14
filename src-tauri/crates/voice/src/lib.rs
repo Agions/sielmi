@@ -1,4 +1,4 @@
-//! soli-lume-voice v1.0.0 · TTS 配音与语音克隆引擎
+//! sielmi-voice v1.0.0 · TTS 配音与语音克隆引擎
 //!
 //! ## 责任范围 (严格遵循文件名 <= 8 字母规范)
 //! - `openai`: OpenAI 兼容 `/v1/audio/speech` (openai.rs)
@@ -17,11 +17,11 @@ pub use openai::{OpenAiTtsEngine, OpenAiTtsOptions};
 pub use sovits::{GptSovitsOptions, GptSovitsTtsEngine};
 
 use async_trait::async_trait;
-use soli_lume_core::error::{SoliLumeError, SoliLumeResult};
+use sielmi_core::error::{SielmiError, SielmiResult};
 use std::path::{Path, PathBuf};
 
-pub use soli_lume_core::error::TtsProviderKind;
-pub use soli_lume_core::error::TtsProviderKind as ProviderKind;
+pub use sielmi_core::error::TtsProviderKind;
+pub use sielmi_core::error::TtsProviderKind as ProviderKind;
 
 /// 一次合成请求。
 #[derive(Debug, Clone)]
@@ -47,14 +47,14 @@ pub struct TtsOutcome {
 #[async_trait]
 pub trait TtsEngine: Send + Sync {
     fn kind(&self) -> TtsProviderKind;
-    async fn synthesize(&self, req: &TtsRequest) -> SoliLumeResult<TtsOutcome>;
+    async fn synthesize(&self, req: &TtsRequest) -> SielmiResult<TtsOutcome>;
 }
 
-pub(crate) fn tts_err(provider: TtsProviderKind, message: impl Into<String>) -> SoliLumeError {
-    SoliLumeError::Tts(format!("{provider:?}: {}", message.into()))
+pub(crate) fn tts_err(provider: TtsProviderKind, message: impl Into<String>) -> SielmiError {
+    SielmiError::Tts(format!("{provider:?}: {}", message.into()))
 }
 
-pub(crate) async fn write_output(path: &Path, bytes: &[u8]) -> SoliLumeResult<u64> {
+pub(crate) async fn write_output(path: &Path, bytes: &[u8]) -> SielmiResult<u64> {
     if let Some(parent) = path.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
@@ -201,7 +201,7 @@ pub fn from_params(params: TtsFactoryParams) -> (Box<dyn TtsEngine>, String, Str
 
 /// 从系统配置快照构造 TTS 引擎，返回 `(engine, resolved_voice_id, normalized_provider)`
 pub fn from_config(
-    config: &soli_lume_core::services::ConfigSnapshot,
+    config: &sielmi_core::services::ConfigSnapshot,
     voice_override: Option<&str>,
 ) -> (Box<dyn TtsEngine>, String, String) {
     from_params(TtsFactoryParams {
@@ -261,7 +261,7 @@ mod tests {
         let err = r.unwrap_err();
         assert!(matches!(
             err,
-            SoliLumeError::Tts(msg) if msg.contains("GptSovits")
+            SielmiError::Tts(msg) if msg.contains("GptSovits")
         ));
     }
 

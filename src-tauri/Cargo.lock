@@ -3653,6 +3653,185 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
+name = "sielmi"
+version = "1.3.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "dirs 5.0.1",
+ "futures",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sielmi-agent",
+ "sielmi-core",
+ "sielmi-detect",
+ "sielmi-export",
+ "sielmi-script",
+ "sielmi-storage",
+ "sielmi-subtitle",
+ "sielmi-update",
+ "sielmi-voice",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "sielmi-agent"
+version = "1.3.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "futures",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "sielmi-detect",
+ "sielmi-script",
+ "sielmi-subtitle",
+ "sielmi-voice",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "sielmi-core"
+version = "1.3.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "dirs 5.0.1",
+ "reqwest 0.12.28",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "sielmi-detect"
+version = "1.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "sielmi-subtitle",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "sielmi-export"
+version = "1.3.0"
+dependencies = [
+ "chrono",
+ "dirs 5.0.1",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "sielmi-detect",
+ "sielmi-subtitle",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "sielmi-script"
+version = "1.3.0"
+dependencies = [
+ "async-trait",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "sielmi-storage"
+version = "1.3.0"
+dependencies = [
+ "chrono",
+ "dirs 5.0.1",
+ "mime_guess",
+ "ring",
+ "rusqlite",
+ "semver",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "sielmi-detect",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "walkdir",
+ "zeroize",
+]
+
+[[package]]
+name = "sielmi-subtitle"
+version = "1.3.0"
+dependencies = [
+ "async-trait",
+ "reqwest 0.12.28",
+ "rstest",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "thiserror 2.0.20",
+ "tokio",
+ "tokio-test",
+ "tracing",
+]
+
+[[package]]
+name = "sielmi-update"
+version = "1.3.0"
+dependencies = [
+ "futures",
+ "hex",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sielmi-core",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "sielmi-voice"
+version = "1.3.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "futures",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sielmi-core",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+]
+
+[[package]]
 name = "signal-hook-registry"
 version = "1.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3716,185 +3895,6 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "soli-lume"
-version = "1.3.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "dirs 5.0.1",
- "futures",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "soli-lume-agent",
- "soli-lume-core",
- "soli-lume-detect",
- "soli-lume-export",
- "soli-lume-script",
- "soli-lume-storage",
- "soli-lume-subtitle",
- "soli-lume-update",
- "soli-lume-voice",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "soli-lume-agent"
-version = "1.3.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "chrono",
- "futures",
- "serde",
- "serde_json",
- "soli-lume-core",
- "soli-lume-detect",
- "soli-lume-script",
- "soli-lume-subtitle",
- "soli-lume-voice",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "soli-lume-core"
-version = "1.3.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "dirs 5.0.1",
- "reqwest 0.12.28",
- "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "soli-lume-detect"
-version = "1.3.0"
-dependencies = [
- "serde",
- "serde_json",
- "soli-lume-core",
- "soli-lume-subtitle",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "soli-lume-export"
-version = "1.3.0"
-dependencies = [
- "chrono",
- "dirs 5.0.1",
- "serde",
- "serde_json",
- "soli-lume-core",
- "soli-lume-detect",
- "soli-lume-subtitle",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "soli-lume-script"
-version = "1.3.0"
-dependencies = [
- "async-trait",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "soli-lume-core",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "soli-lume-storage"
-version = "1.3.0"
-dependencies = [
- "chrono",
- "dirs 5.0.1",
- "mime_guess",
- "ring",
- "rusqlite",
- "semver",
- "serde",
- "serde_json",
- "soli-lume-core",
- "soli-lume-detect",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
- "walkdir",
- "zeroize",
-]
-
-[[package]]
-name = "soli-lume-subtitle"
-version = "1.3.0"
-dependencies = [
- "async-trait",
- "reqwest 0.12.28",
- "rstest",
- "serde",
- "serde_json",
- "soli-lume-core",
- "thiserror 2.0.20",
- "tokio",
- "tokio-test",
- "tracing",
-]
-
-[[package]]
-name = "soli-lume-update"
-version = "1.3.0"
-dependencies = [
- "futures",
- "hex",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2",
- "soli-lume-core",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "soli-lume-voice"
-version = "1.3.0"
-dependencies = [
- "async-trait",
- "chrono",
- "futures",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "soli-lume-core",
- "tokio",
- "tokio-tungstenite",
- "tracing",
 ]
 
 [[package]]

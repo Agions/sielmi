@@ -2,7 +2,7 @@
 
 use crate::{tts_err, write_output, TtsEngine, TtsOutcome, TtsProviderKind, TtsRequest};
 use async_trait::async_trait;
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::error::SielmiResult;
 
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
     if s.len() % 2 != 0 {
@@ -43,7 +43,7 @@ impl MimoTtsEngine {
     pub fn new(opts: MimoTtsOptions) -> Self {
         Self {
             opts,
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -54,7 +54,7 @@ impl TtsEngine for MimoTtsEngine {
         TtsProviderKind::Mimo
     }
 
-    async fn synthesize(&self, req: &TtsRequest) -> SoliLumeResult<TtsOutcome> {
+    async fn synthesize(&self, req: &TtsRequest) -> SielmiResult<TtsOutcome> {
         let base_url = self.opts.base_url.trim_end_matches('/');
         let url = if base_url.contains("/audio/speech") || base_url.contains("/t2a") {
             base_url.to_string()

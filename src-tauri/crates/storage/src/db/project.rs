@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, Result as SqlResult};
 use serde::Serialize;
-use soli_lume_core::domain::{
+use sielmi_core::domain::{
     Clip, ExportRecord, ExportStrategy, MediaFile, Project, ProjectSettings, ScriptSegment,
     Timeline, Track, TrackKind,
 };

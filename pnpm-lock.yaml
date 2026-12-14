@@ -8,16 +8,16 @@ importers:
 
   .:
     dependencies:
-      '@soli-lume/core':
+      '@sielmi/core':
         specifier: workspace:*
         version: link:packages/core
-      '@soli-lume/ipc':
+      '@sielmi/ipc':
         specifier: workspace:*
         version: link:packages/ipc
-      '@soli-lume/ui':
+      '@sielmi/ui':
         specifier: workspace:*
         version: link:packages/ui
-      '@soli-lume/utils':
+      '@sielmi/utils':
         specifier: workspace:*
         version: link:packages/utils
       '@tanstack/react-query':
@@ -117,7 +117,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@soli-lume/ipc':
+      '@sielmi/ipc':
         specifier: workspace:*
         version: link:../ipc
       zustand:
@@ -132,7 +132,7 @@ importers:
 
   packages/ui:
     dependencies:
-      '@soli-lume/utils':
+      '@sielmi/utils':
         specifier: workspace:*
         version: link:../utils
       react:

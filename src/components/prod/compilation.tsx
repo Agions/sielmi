@@ -3,10 +3,10 @@ import type {
   CompilationPlan,
   EpisodeSource,
   StoryboardCard,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 import { useCompilationWorkflow } from "@/hooks/compilation";
-import { Button, IconLayers, IconSparkles } from "@soli-lume/ui";
-import { formatTime } from "@soli-lume/utils";
+import { Button, IconLayers, IconSparkles } from "@sielmi/ui";
+import { formatTime } from "@sielmi/utils";
 
 export interface CompilationStoryboardProps {
   episodes: EpisodeSource[];

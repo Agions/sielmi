@@ -1,5 +1,5 @@
 [package]
-name = "soli-lume-detect"
+name = "sielmi-detect"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ homepage.workspace = true
 description = "FFmpeg 包装: 命令行调用 + 进度解析 + 探针"
 
 [dependencies]
-soli-lume-core = { path = "../core" }
-soli-lume-subtitle = { path = "../subtitle" }
+sielmi-core = { path = "../core" }
+sielmi-subtitle = { path = "../subtitle" }
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

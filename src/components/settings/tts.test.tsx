@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { TtsVoicesSection } from "./tts";
-import type { ConfigSnapshot } from "@soli-lume/ipc";
+import type { ConfigSnapshot } from "@sielmi/ipc";
 
 vi.mock("sonner", () => ({
   toast: {

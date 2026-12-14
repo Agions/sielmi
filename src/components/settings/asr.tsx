@@ -1,13 +1,13 @@
 /**
- * soli-lume v1.3.0 · 设置中心 · ASR 语音识别引擎配置区 (AsrSection)
+ * sielmi v1.3.0 · 设置中心 · ASR 语音识别引擎配置区 (AsrSection)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useState } from "react";
-import { settingsIpc, type AsrTestResult, type ConfigSnapshot } from "@soli-lume/ipc";
-import { Card } from "@soli-lume/ui";
+import { settingsIpc, type AsrTestResult, type ConfigSnapshot } from "@sielmi/ipc";
+import { Card } from "@sielmi/ui";
 
 interface AsrSectionProps {
   form: ConfigSnapshot;

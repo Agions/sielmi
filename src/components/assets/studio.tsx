@@ -1,16 +1,16 @@
 /**
- * soli-lume v1.4.0 · assets/studio.tsx · 工作室 NAS 路径重映射与跨集台词 FTS 检索面板
+ * sielmi v1.4.0 · assets/studio.tsx · 工作室 NAS 路径重映射与跨集台词 FTS 检索面板
  */
 
 import { useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
-import { Button, IconFolder, IconSearch, IconServer } from "@soli-lume/ui";
+import { Button, IconFolder, IconSearch, IconServer } from "@sielmi/ui";
 import {
   projectIpc,
   type PathMappingRule,
   type ScriptSegmentHit,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
 
 export function StudioToolsPanel() {

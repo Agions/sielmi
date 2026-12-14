@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · settings store (Zustand)
+ * sielmi v1.1.0 · settings store (Zustand)
  *
  * 架构规范:
  * - 确立 Tauri 后端 config.json 为唯一权威持久化源
@@ -12,7 +12,7 @@ import type {
   ConfigSnapshot,
   LlmProviderKind,
   TtsProviderKind,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 
 export interface SettingsState {
   locale: string;

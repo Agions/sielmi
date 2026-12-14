@@ -2,32 +2,32 @@
 
 <div align="center">
 
-<img src="docs/public/branding/hlogo.svg" width="680" alt="soli-lume 剧枢 电影级多智能体影视叙事与智能解说平台" style="border-radius: 16px; box-shadow: 0 0 32px rgba(245,200,66,0.2);" />
+<img src="docs/public/branding/hlogo.svg" width="680" alt="sielmi 剧枢 电影级多智能体影视叙事与智能解说平台" style="border-radius: 16px; box-shadow: 0 0 32px rgba(245,200,66,0.2);" />
 
-# 🎬 soli-lume (剧枢)
+# 🎬 sielmi (剧枢)
 
 > **电影级多智能体影视叙事与智能解说创作平台 · 原生桌面体验 · 6 大智能体编导群 · 4 步工坊向导 · 5 轨毫秒级剪辑 · 剪映/CapCut 草稿深度互通 · 8 大平台合规母带分发**
 
-[![Version](https://img.shields.io/badge/Version-v1.3.0-F5C842?style=flat-square&logo=git&logoColor=1A1A20)](https://github.com/Agions/soli-lume/releases)
+[![Version](https://img.shields.io/badge/Version-v1.3.0-F5C842?style=flat-square&logo=git&logoColor=1A1A20)](https://github.com/Agions/sielmi/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-v2.0-7C3AED?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-F97316?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![React](https://img.shields.io/badge/React-19.0-06B6D4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License](https://img.shields.io/badge/License-MIT-10B981?style=flat-square&logo=open-source-initiative&logoColor=white)](LICENSE)
-[![Multi-Agent](https://img.shields.io/badge/Multi--Agent-6%20Specialists-D97706?style=flat-square&logo=openai)](https://github.com/Agions/soli-lume)
-[![LLM](https://img.shields.io/badge/LLM-11%20Providers-F5C842?style=flat-square&logo=openai&logoColor=1A1A20)](https://github.com/Agions/soli-lume)
-[![TTS](https://img.shields.io/badge/TTS-Zero--shot%20Clone-22C55E?style=flat-square&logo=microphone)](https://github.com/Agions/soli-lume)
-[![Export](https://img.shields.io/badge/Export-CapCut%20Draft-EC4899?style=flat-square&logo=video)](https://github.com/Agions/soli-lume)
+[![Multi-Agent](https://img.shields.io/badge/Multi--Agent-6%20Specialists-D97706?style=flat-square&logo=openai)](https://github.com/Agions/sielmi)
+[![LLM](https://img.shields.io/badge/LLM-11%20Providers-F5C842?style=flat-square&logo=openai&logoColor=1A1A20)](https://github.com/Agions/sielmi)
+[![TTS](https://img.shields.io/badge/TTS-Zero--shot%20Clone-22C55E?style=flat-square&logo=microphone)](https://github.com/Agions/sielmi)
+[![Export](https://img.shields.io/badge/Export-CapCut%20Draft-EC4899?style=flat-square&logo=video)](https://github.com/Agions/sielmi)
 
 </div>
 
-> 📢 **声明**：本项目以 MIT 协议开源，唯一渠道为 [GitHub 仓库](https://github.com/Agions/soli-lume) 与 [Releases](https://github.com/Agions/soli-lume/releases)；任何第三方付费版本均与本项目无关。
+> 📢 **声明**：本项目以 MIT 协议开源，唯一渠道为 [GitHub 仓库](https://github.com/Agions/sielmi) 与 [Releases](https://github.com/Agions/sielmi/releases)；任何第三方付费版本均与本项目无关。
 
 ---
 
 ## 🎬 核心定位与设计理念
 
-**soli-lume（剧枢）** 是一款基于 **Rust Native 多智能体架构 (`StateGraph` + `Blackboard`) + Tauri 2 + React 19** 深度研发的电影级桌面端 AI 视频叙事与智能解说创作平台。
+**sielmi（剧枢）** 是一款基于 **Rust Native 多智能体架构 (`StateGraph` + `Blackboard`) + Tauri 2 + React 19** 深度研发的电影级桌面端 AI 视频叙事与智能解说创作平台。
 
 专为微短剧二次创作、影视解说、高光混剪及故事化自媒体创作者打造。通过 **三栏一体化专业集成工作台 (Integrated Cinema Studio)**、**4 大沉浸式创作工坊** 与 **6 大多智能体团队协作体系 (Multi-Agent Team)**，一键完成素材多模态抽帧、黄金 3 秒 Hook 构思、第一人称高潮独白撰写、多引擎语音合成、5 轨毫秒级声画对齐、剪映工程草稿（`.draft`）原生交付与多平台标准母带压制。
 
@@ -39,11 +39,11 @@
 
 | 工坊 1: 控制台仪表盘 (Home Dashboard) | 工坊 2: 项目与资产中心 (Asset Hub) |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/public/branding/home.jpg" width="460" alt="soli-lume 控制台仪表盘" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/asset.jpg" width="460" alt="soli-lume 项目与资产中心" style="border-radius: 8px; border: 1px solid #27272A;" /> |
+| <img src="docs/public/branding/home.jpg" width="460" alt="sielmi 控制台仪表盘" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/asset.jpg" width="460" alt="sielmi 项目与资产中心" style="border-radius: 8px; border: 1px solid #27272A;" /> |
 
 | 工坊 3: 剧本研磨工坊 (Script Studio) | 工坊 4: 三栏创作工作台 (Cinema Studio) |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/public/branding/script.jpg" width="460" alt="soli-lume 剧本研磨工坊" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/work.jpg" width="460" alt="soli-lume 三栏创作工作台" style="border-radius: 8px; border: 1px solid #27272A;" /> |
+| <img src="docs/public/branding/script.jpg" width="460" alt="sielmi 剧本研磨工坊" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/work.jpg" width="460" alt="sielmi 三栏创作工作台" style="border-radius: 8px; border: 1px solid #27272A;" /> |
 
 </div>
 
@@ -67,7 +67,7 @@
 graph TD
     User["创作者 (Human-in-the-Loop)"] -->|导入素材 + 风格偏好| Director["🎬 总控导演 Agent (DirectorAgent)"]
 
-    subgraph MultiAgentTeam ["soli-lume-agent 状态图协同工作群 (StateGraph + Blackboard)"]
+    subgraph MultiAgentTeam ["sielmi-agent 状态图协同工作群 (StateGraph + Blackboard)"]
         Director -->|并行扇出: 视觉抽样| VisualCritic["👁️ 视觉分析师 (VisualCriticAgent)"]
         Director -->|并行扇出: 声学探测| SoundProbe["🎧 原声 VAD 探测 (SoundEngineerAgent)"]
         VisualCritic -->|SyncBarrier 汇聚镜头预算与关键帧| Screenwriter["✍️ 金牌编剧 (ScreenwriterAgent)"]
@@ -102,7 +102,7 @@ graph TD
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                      soli-lume (剧枢) 全链路创作工坊                           │
+│                      sielmi (剧枢) 全链路创作工坊                           │
 ├───────────────────┬───────────────────┬───────────────────┬─────────────────┤
 │ 1. 素材拆条工坊    │ 2. 剧本研磨工坊    │ 3. 剪辑合成工作台  │ 4. 母带交付中心 │
 │   (Asset Hub)     │  (Script Studio)  │    (Workspace)    │  (Export Hub)   │
@@ -128,21 +128,21 @@ graph TD
 ## 🏛️ 项目结构与模块划分
 
 ```text
-soli-lume/
+sielmi/
 ├── src/                  # React 19 + TypeScript 5.8 三栏专业工作台
-├── packages/             # 前端 Monorepo 模块 (@soli-lume/ipc, @soli-lume/core, @soli-lume/ui, @soli-lume/utils)
+├── packages/             # 前端 Monorepo 模块 (@sielmi/ipc, @sielmi/core, @sielmi/ui, @sielmi/utils)
 ├── public/               # 运行时静态资产与 favicon（文档品牌图位于 docs/public/branding/）
 ├── src-tauri/            # Tauri 2.0 桌面端入口 (Cargo Workspace 根工作区)
 │   ├── src/              # Tauri IPC 命令注册、中文原生菜单 (menu.rs) 与薄分发层
 │   └── crates/           # 9 个独立 Rust 业务微模块
 │       ├── agent         # Rust Native 多智能体状态图与版本化黑板引擎 (StateGraph / Blackboard)
-│       ├── core          # 核心基础设施 (AppContext / SoliLumeError / 领域实体 domain.rs)
+│       ├── core          # 核心基础设施 (AppContext / SielmiError / 领域实体 domain.rs)
 │       ├── detect        # FFmpeg 智能探针 / 代理波形 / 场景切片 / Scene-RAG / 声画对齐
 │       ├── script        # 11 大主流 LLM 客户端 / 黄金 3 秒 Hook 公式 / 留存张力飞轮
 │       ├── voice         # Edge-TTS / OpenAI-TTS / GPT-SoVITS / MiniMax 语音合成
 │       ├── subtitle      # FFmpeg silencedetect VAD 语音端点检测与 SRT/VTT/ASS 字幕生成
 │       ├── export        # 剪映草稿 (.draft) / FCPXML / 多平台标准母带压制与策略规划
-│       ├── storage       # 本地 SQLite / .soli-lume 工程包持久化与 Keychain 凭证隔离
+│       ├── storage       # 本地 SQLite / .sielmi 工程包持久化与 Keychain 凭证隔离
 │       └── update        # 跨平台自动更新引擎
 └── docs/                 # VitePress 架构与开发文档中心
 ```
@@ -153,8 +153,8 @@ soli-lume/
 
 ```bash
 # 1. 克隆代码仓库
-git clone https://github.com/Agions/soli-lume.git
-cd soli-lume
+git clone https://github.com/Agions/sielmi.git
+cd sielmi
 
 # 2. 安装前端依赖
 pnpm install
@@ -168,7 +168,7 @@ pnpm test
 ```
 
 > **💡 macOS 安装提示**：若打开下载的安装包时提示 `“已损坏，无法打开”`，系 macOS Gatekeeper 安全机制对未签名文件的隔离标记，请在终端执行：
-> `sudo xattr -rd com.apple.quarantine /Applications/soli-lume.app` 即可正常启动。
+> `sudo xattr -rd com.apple.quarantine /Applications/sielmi.app` 即可正常启动。
 
 ---
 

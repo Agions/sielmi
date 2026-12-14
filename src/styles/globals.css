@@ -1,4 +1,4 @@
-/** soli-lume v1.4.0 · 剧枢 · Studio Design System
+/** sielmi v1.4.0 · 剧枢 · Studio Design System
  * 融合 Linear 极简分层、Final Cut Pro 工作室质感与 DaVinci Resolve 调光美学
  * 支持 Obsidian Darkroom (曜石黑金) 与 Ivory Studio (晨雾暖象牙) 双主题
  */
@@ -204,13 +204,16 @@ body {
   width: 5px;
   height: 5px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--color-border-strong);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-text-muted);
 }
@@ -438,6 +441,7 @@ html[data-theme="light"] select {
     opacity: 0;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -483,6 +487,7 @@ input[type="range"] {
 }
 
 @media (max-width: 767px) {
+
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {

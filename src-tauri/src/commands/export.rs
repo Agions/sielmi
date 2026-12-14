@@ -17,20 +17,20 @@ use std::path::PathBuf;
 use crate::path_guard::{
     allow_asset_file, ensure_readable_dir, ensure_readable_file, ensure_writable_target,
 };
-use soli_lume_core::domain::{ExportStrategy, MediaFile, ProjectSettings, Timeline};
-use soli_lume_core::error::SoliLumeError;
-pub use soli_lume_export::capcut::{CapcutDraftOptions, CapcutDraftResult};
-pub use soli_lume_export::fcpxml::{export_fcpxml_file, FcpxmlOptions};
-pub use soli_lume_export::master::{
+use sielmi_core::domain::{ExportStrategy, MediaFile, ProjectSettings, Timeline};
+use sielmi_core::error::SielmiError;
+pub use sielmi_export::capcut::{CapcutDraftOptions, CapcutDraftResult};
+pub use sielmi_export::fcpxml::{export_fcpxml_file, FcpxmlOptions};
+pub use sielmi_export::master::{
     DedupIntensity, DedupOptions, MasterOptions, PreFlightDedupReport,
 };
-pub use soli_lume_export::pack::{export_pack_file, import_pack_file, SoliLumePack};
-pub use soli_lume_export::renderer::{
+pub use sielmi_export::pack::{export_pack_file, import_pack_file, SielmiPack};
+pub use sielmi_export::renderer::{
     BatchFissionParams, BatchFissionResult, FissionProgressPayload, RenderProgressPayload,
     RenderVideoParams, RenderVideoResult,
 };
-use soli_lume_export::{build_plans, OutputPlan, PlanOptions};
-use soli_lume_export::{
+use sielmi_export::{build_plans, OutputPlan, PlanOptions};
+use sielmi_export::{
     create_capcut_draft, execute_batch_fission, render_subtitles, render_video_pipeline,
     validate_params, ExportMode, ExportParams, ExportPlan, ExportPlanner, SubtitleFormat,
     SubtitleItem,
@@ -42,16 +42,16 @@ use tauri::Manager;
 pub async fn export_plan(
     mode: ExportMode,
     settings: Option<ProjectSettings>,
-) -> Result<ExportPlan, SoliLumeError> {
+) -> Result<ExportPlan, SielmiError> {
     ExportPlanner::new()
         .plan(mode, settings.as_ref())
-        .map_err(|e| SoliLumeError::InvalidInput(e.to_string()))
+        .map_err(|e| SielmiError::InvalidInput(e.to_string()))
 }
 
 /// 校验自定义编码参数
 #[tauri::command]
-pub async fn export_validate_params(params: ExportParams) -> Result<(), SoliLumeError> {
-    validate_params(&params).map_err(|e| SoliLumeError::InvalidInput(e.to_string()))
+pub async fn export_validate_params(params: ExportParams) -> Result<(), SielmiError> {
+    validate_params(&params).map_err(|e| SielmiError::InvalidInput(e.to_string()))
 }
 
 /// 渲染字幕文本 (SRT / ASS / VTT)
@@ -59,8 +59,8 @@ pub async fn export_validate_params(params: ExportParams) -> Result<(), SoliLume
 pub async fn export_render_subtitles(
     items: Vec<SubtitleItem>,
     format: SubtitleFormat,
-) -> Result<String, SoliLumeError> {
-    render_subtitles(&items, format).map_err(|e| SoliLumeError::InvalidInput(e.to_string()))
+) -> Result<String, SielmiError> {
+    render_subtitles(&items, format).map_err(|e| SielmiError::InvalidInput(e.to_string()))
 }
 
 /// 按 4 策略生成多视频编排计划
@@ -69,16 +69,16 @@ pub async fn video_build_plans(
     sources: Vec<PathBuf>,
     strategy: ExportStrategy,
     options: Option<PlanOptions>,
-) -> Result<Vec<OutputPlan>, SoliLumeError> {
+) -> Result<Vec<OutputPlan>, SielmiError> {
     let opts = options.unwrap_or_default();
-    build_plans(&sources, strategy, &opts).map_err(|e| SoliLumeError::InvalidInput(e.to_string()))
+    build_plans(&sources, strategy, &opts).map_err(|e| SielmiError::InvalidInput(e.to_string()))
 }
 
 /// 导出剪映工程草稿 (.draft 完整多轨与材料)
 #[tauri::command]
 pub async fn export_capcut_draft(
     params: CapcutDraftOptions,
-) -> Result<CapcutDraftResult, SoliLumeError> {
+) -> Result<CapcutDraftResult, SielmiError> {
     create_capcut_draft(params)
 }
 
@@ -86,7 +86,7 @@ pub async fn export_capcut_draft(
 #[tauri::command]
 pub async fn export_get_dedup_preset(
     intensity: DedupIntensity,
-) -> Result<DedupOptions, SoliLumeError> {
+) -> Result<DedupOptions, SielmiError> {
     Ok(match intensity {
         DedupIntensity::Mild => DedupOptions::mild(),
         DedupIntensity::Standard => DedupOptions::standard(),
@@ -101,7 +101,7 @@ pub async fn export_evaluate_preflight(
     options: MasterOptions,
     has_original_clips: Option<bool>,
     hard_sub_detected: Option<bool>,
-) -> Result<PreFlightDedupReport, SoliLumeError> {
+) -> Result<PreFlightDedupReport, SielmiError> {
     Ok(options.evaluate_preflight(
         has_original_clips.unwrap_or(false),
         hard_sub_detected.unwrap_or(false),
@@ -114,7 +114,7 @@ pub async fn export_render_video(
     app_handle: tauri::AppHandle,
     params: RenderVideoParams,
     on_progress: tauri::ipc::Channel<RenderProgressPayload>,
-) -> Result<RenderVideoResult, SoliLumeError> {
+) -> Result<RenderVideoResult, SielmiError> {
     let preset = params.platform_preset.as_deref().unwrap_or("douyin");
     let validated_video = ensure_readable_file(std::path::Path::new(&params.video_path))?;
     let validated_voice = params
@@ -138,7 +138,7 @@ pub async fn export_render_video(
             .download_dir()
             .unwrap_or_else(|_| std::env::temp_dir());
         let filename = format!(
-            "soli_lume_{}_{}.mp4",
+            "sielmi_{}_{}.mp4",
             preset.to_lowercase().replace([' ', '/'], "_"),
             chrono::Utc::now().timestamp_millis()
         );
@@ -155,7 +155,7 @@ pub async fn export_render_video(
     let ch_clone = on_progress.clone();
 
     // 动态探测素材预估真实时长，避免进度百分比在非 60 秒视频时断层失真
-    let total_expected_dur = if let Ok(ff) = soli_lume_detect::Ffmpeg::discover() {
+    let total_expected_dur = if let Ok(ff) = sielmi_detect::Ffmpeg::discover() {
         ff.probe(&validated_video)
             .await
             .map(|p| p.duration_seconds)
@@ -213,7 +213,7 @@ pub async fn export_batch_fission(
     app_handle: tauri::AppHandle,
     params: BatchFissionParams,
     on_progress: tauri::ipc::Channel<FissionProgressPayload>,
-) -> Result<BatchFissionResult, SoliLumeError> {
+) -> Result<BatchFissionResult, SielmiError> {
     let output_dir: PathBuf = if let Some(dir) = &params.output_dir {
         ensure_writable_target(std::path::Path::new(dir))?
     } else {
@@ -239,7 +239,7 @@ pub async fn export_batch_fission(
 
 /// 在操作系统文件资源管理器中安全打开指定路径
 #[tauri::command]
-pub async fn export_open_folder(app: tauri::AppHandle, path: String) -> Result<(), SoliLumeError> {
+pub async fn export_open_folder(app: tauri::AppHandle, path: String) -> Result<(), SielmiError> {
     let p = std::path::PathBuf::from(&path);
     let canon = if p.is_dir() {
         ensure_readable_dir(&p)?
@@ -250,14 +250,14 @@ pub async fn export_open_folder(app: tauri::AppHandle, path: String) -> Result<(
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .reveal_item_in_dir(&canon)
-        .map_err(|e| SoliLumeError::Io(format!("打开系统目录失败: {e}")))?;
+        .map_err(|e| SielmiError::Io(format!("打开系统目录失败: {e}")))?;
 
     Ok(())
 }
 
 /// 唤起本机剪映 PC 客户端
 #[tauri::command]
-pub async fn export_launch_jianying() -> Result<(), SoliLumeError> {
+pub async fn export_launch_jianying() -> Result<(), SielmiError> {
     #[cfg(target_os = "macos")]
     {
         let status = tokio::process::Command::new("open")
@@ -270,7 +270,7 @@ pub async fn export_launch_jianying() -> Result<(), SoliLumeError> {
                 .status()
                 .await;
             if !matches!(alt_status, Ok(ref s) if s.success()) {
-                return Err(SoliLumeError::Other(
+                return Err(SielmiError::Other(
                     "未能在本机发现已安装的剪映专业版应用程序".into(),
                 ));
             }
@@ -288,18 +288,18 @@ pub async fn export_launch_jianying() -> Result<(), SoliLumeError> {
             if possible_exe.exists() {
                 tokio::process::Command::new(possible_exe)
                     .spawn()
-                    .map_err(|e| SoliLumeError::Io(format!("启动剪映失败: {e}")))?;
+                    .map_err(|e| SielmiError::Io(format!("启动剪映失败: {e}")))?;
                 return Ok(());
             }
         }
-        Err(SoliLumeError::Other(
+        Err(SielmiError::Other(
             "未能在本机默认路径发现剪映可执行文件".into(),
         ))
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        Err(SoliLumeError::Other(
+        Err(SielmiError::Other(
             "Linux 及其他平台暂不支持直接唤起剪映客户端".into(),
         ))
     }
@@ -312,28 +312,28 @@ pub async fn export_fcpxml_timeline(
     media_files: Vec<MediaFile>,
     options: FcpxmlOptions,
     output_path: String,
-) -> Result<String, SoliLumeError> {
+) -> Result<String, SielmiError> {
     let path = ensure_writable_target(std::path::Path::new(&output_path))?;
     export_fcpxml_file(&timeline, &media_files, &options, &path)
         .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| SoliLumeError::Other(e.to_string()))
+        .map_err(|e| SielmiError::Other(e.to_string()))
 }
 
-/// 导出创作者资产模板包 (.soli-lume-pack)
+/// 导出创作者资产模板包 (.sielmi-pack)
 #[tauri::command]
 pub async fn export_template_pack(
-    pack: SoliLumePack,
+    pack: SielmiPack,
     output_path: String,
-) -> Result<String, SoliLumeError> {
+) -> Result<String, SielmiError> {
     let path = ensure_writable_target(std::path::Path::new(&output_path))?;
     export_pack_file(&pack, &path)
         .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| SoliLumeError::Other(e.to_string()))
+        .map_err(|e| SielmiError::Other(e.to_string()))
 }
 
-/// 导入并解析创作者资产模板包 (.soli-lume-pack)
+/// 导入并解析创作者资产模板包 (.sielmi-pack)
 #[tauri::command]
-pub async fn import_template_pack(pack_path: String) -> Result<SoliLumePack, SoliLumeError> {
+pub async fn import_template_pack(pack_path: String) -> Result<SielmiPack, SielmiError> {
     let path = ensure_readable_file(std::path::Path::new(&pack_path))?;
-    import_pack_file(&path).map_err(|e| SoliLumeError::Other(e.to_string()))
+    import_pack_file(&path).map_err(|e| SielmiError::Other(e.to_string()))
 }

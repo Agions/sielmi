@@ -2,7 +2,7 @@
 
 use crate::{tts_err, write_output, TtsEngine, TtsOutcome, TtsProviderKind, TtsRequest};
 use async_trait::async_trait;
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::error::SielmiResult;
 
 #[derive(Debug, Clone)]
 pub struct GptSovitsOptions {
@@ -33,7 +33,7 @@ impl GptSovitsTtsEngine {
     pub fn new(opts: GptSovitsOptions) -> Self {
         Self {
             opts,
-            client: soli_lume_core::http::shared_http_client().clone(),
+            client: sielmi_core::http::shared_http_client().clone(),
         }
     }
 }
@@ -44,7 +44,7 @@ impl TtsEngine for GptSovitsTtsEngine {
         TtsProviderKind::GptSovits
     }
 
-    async fn synthesize(&self, req: &TtsRequest) -> SoliLumeResult<TtsOutcome> {
+    async fn synthesize(&self, req: &TtsRequest) -> SielmiResult<TtsOutcome> {
         if self.opts.ref_audio_path.is_empty() {
             return Err(tts_err(
                 TtsProviderKind::GptSovits,

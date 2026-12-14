@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · 生产工作台左侧机架与切片栏 (ProductionLeftSidebar)
+ * sielmi v1.4.0 · 生产工作台左侧机架与切片栏 (ProductionLeftSidebar)
  *
  * 核心升级:
  * - 分区独立滚动 (DAG 拓扑区 max-h-[56%] + Scene-RAG 切片区 flex-1 min-h-[160px])，彻底解决内容溢出裁切
@@ -7,12 +7,12 @@
  * - 动态绑定 3 档 Multi-Agent 工作流模板与后端 DagSnapshot 1:1 映射
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useMemo, useState, type ComponentType } from "react";
 import { SceneCutsList } from "@components/prod/cuts";
-import { usePlaybackStore, useWorkshopStore } from "@soli-lume/core";
+import { usePlaybackStore, useWorkshopStore } from "@sielmi/core";
 import {
   IconClapper,
   IconFilm,
@@ -25,13 +25,13 @@ import {
   IconSplit,
   IconWave,
   type IconProps,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import type {
   AgentRole,
   DagNodeStatus,
   DagSnapshot,
   WorkflowProfile,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 
 interface SidebarDagNode {
   id: string;

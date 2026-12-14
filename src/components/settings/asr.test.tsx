@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AsrSection } from "./asr";
-import { settingsIpc, type ConfigSnapshot } from "@soli-lume/ipc";
+import { settingsIpc, type ConfigSnapshot } from "@sielmi/ipc";
 
-vi.mock("@soli-lume/ipc", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("@soli-lume/ipc");
+vi.mock("@sielmi/ipc", async () => {
+  const actual = await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
   return {
     ...actual,
     settingsIpc: {

@@ -1,7 +1,7 @@
 use super::*;
 use chrono::Utc;
 use rusqlite::{params, Connection};
-use soli_lume_core::domain::{
+use sielmi_core::domain::{
     BatchJob, BatchJobStatus, BatchJobType, Clip, Episode, MediaFile, PlatformId, Project,
     ScriptSegment, Series, StoryBible, Timeline, Variant,
 };
@@ -15,7 +15,7 @@ fn test_sqlite_schema_init_and_crud() {
     let mut project = Project {
         id: "proj-test-101".into(),
         name: "爆款电影解说测试".into(),
-        settings: soli_lume_core::domain::ProjectSettings {
+        settings: sielmi_core::domain::ProjectSettings {
             resolution: "1080x1920".into(),
             target_platform: Some(PlatformId::Douyin),
             ..Default::default()
@@ -267,7 +267,7 @@ fn test_agent_checkpoint_v2_time_travel_fork() {
 
 #[test]
 fn test_series_episode_variant_and_story_bible_crud() {
-    use soli_lume_core::domain::{CharacterProfile, EpisodeRecap};
+    use sielmi_core::domain::{CharacterProfile, EpisodeRecap};
 
     let conn = Connection::open_in_memory().expect("open memory db");
     init_database(&conn).expect("init db schema");

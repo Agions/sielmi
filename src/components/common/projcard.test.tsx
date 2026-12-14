@@ -5,12 +5,12 @@ import { ProjectArchiveCard, parseProjectArchiveMeta } from "./projcard";
 describe("ProjectArchiveCard", () => {
   it("智能折叠深层系统目录路径并识别工程格式", () => {
     const meta = parseProjectArchiveMeta(
-      "/Users/zfkc/Library/Application Support/com.soli-lume.desktop/projects/proj-18eda8dc064d7538.soli-lume",
+      "/Users/zfkc/Library/Application Support/com.sielmi.desktop/projects/proj-18eda8dc064d7538.sielmi",
     );
     expect(meta.name).toBe("proj-18eda8dc064d7538");
-    expect(meta.formatLabel).toBe("soli-lume");
+    expect(meta.formatLabel).toBe("sielmi");
     expect(meta.compactPath).toBe(
-      "…/com.soli-lume.desktop/projects/proj-18eda8dc064d7538.soli-lume",
+      "…/com.sielmi.desktop/projects/proj-18eda8dc064d7538.sielmi",
     );
 
     const legacy = parseProjectArchiveMeta(
@@ -23,12 +23,12 @@ describe("ProjectArchiveCard", () => {
   it("渲染卡片并保留完整路径提示与点击回调", () => {
     const onOpen = vi.fn();
     const rawPath =
-      "/Users/zfkc/Library/Application Support/com.soli-lume.desktop/projects/proj-18eda8dbfa472a40.soli-lume";
+      "/Users/zfkc/Library/Application Support/com.sielmi.desktop/projects/proj-18eda8dbfa472a40.sielmi";
     render(<ProjectArchiveCard path={rawPath} index={0} onOpen={onOpen} />);
 
     expect(screen.getByText("#01")).toBeInTheDocument();
     expect(screen.getByText("proj-18eda8dbfa472a40")).toBeInTheDocument();
-    expect(screen.getByText("soli-lume")).toBeInTheDocument();
+    expect(screen.getByText("sielmi")).toBeInTheDocument();
     expect(screen.getByText("打开创作工作台")).toBeInTheDocument();
 
     const btn = screen.getByRole("button");
@@ -40,7 +40,7 @@ describe("ProjectArchiveCard", () => {
   it("支持二次点击确认删除工程且不触发打开工程", () => {
     const onOpen = vi.fn();
     const onDelete = vi.fn();
-    const rawPath = "/tmp/demo/ep1.soli-lume";
+    const rawPath = "/tmp/demo/ep1.sielmi";
     render(
       <ProjectArchiveCard
         path={rawPath}

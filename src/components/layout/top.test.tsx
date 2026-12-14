@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TopBar } from "./top";
-import { useSettingsStore, useThemeStore } from "@soli-lume/core";
-import { themeIpc } from "@soli-lume/ipc";
+import { useSettingsStore, useThemeStore } from "@sielmi/core";
+import { themeIpc } from "@sielmi/ipc";
 
 const mockWin = {
   close: vi.fn().mockResolvedValue(undefined),
@@ -45,7 +45,7 @@ vi.mock("@hooks/query", () => ({
   }),
 }));
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   themeIpc: {
     setLocale: vi.fn().mockResolvedValue(true),
   },
@@ -62,7 +62,7 @@ describe("TopBar", () => {
   it("正确渲染应用 Logo、版本号与后端连接指示器", () => {
     render(<TopBar />);
 
-    expect(screen.getByText("soli-lume")).toBeInTheDocument();
+    expect(screen.getByText("sielmi")).toBeInTheDocument();
     expect(screen.getByText(/v1\.3\.0/)).toBeInTheDocument();
     expect(screen.getByText("已连接")).toBeInTheDocument();
   });

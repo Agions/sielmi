@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 //
-// soli-lume v1.3.0  - gen-ipc.mjs
+// sielmi v1.3.0  - gen-ipc.mjs
 //
 // 自动从 Rust 源码提取 IPC 命令签名 + 公开类型定义,生成 IpcContracts 表与
 // 领域类型 interface,前后端类型单一真相源。
@@ -85,7 +85,7 @@ const TS_ALIASES = {
 
 // 跳过生成的 internal / edge-case 类型 (与 IPC 无关或 wire 格式有手动 override)
 const SKIP_TYPES = new Set([
-  "SoliLumeError", // 手工定义统一 wire 格式 { kind, message }
+  "SielmiError", // 手工定义统一 wire 格式 { kind, message }
   "LlmProviderKind", // kebab-case 把 DeepSeek 序列化为 "deep-seek",但手工约定是 "deepseek"
   "AppContext",
   "AppContextBuilder",
@@ -228,7 +228,7 @@ function findRenameAll(source, startIdx) {
 
 const stripPathPrefix = (t) =>
   t
-    .replace(/^soli_lume_[a-z_]+::/g, "")
+    .replace(/^sielmi_[a-z_]+::/g, "")
     .replace(/^tauri::/g, "")
     .replace(/^std::/g, "")
     .replace(/^chrono::/g, "")

@@ -1,11 +1,11 @@
 {
-  "name": "@soli-lume/ui",
+  "name": "@sielmi/ui",
   "version": "1.3.0",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@soli-lume/utils": "workspace:*",
+    "@sielmi/utils": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   }

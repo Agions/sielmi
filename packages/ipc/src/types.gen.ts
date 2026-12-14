@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · Tauri Command 类型契约 (单源真相)
+ * sielmi v1.1.0 · Tauri Command 类型契约 (单源真相)
  *
  * M3+ 由 pnpm `gen:ipc` 自动生成两段:
  *   - "gen-ipc start" 标记: IpcContracts (commands/*.rs 的 #[tauri::command] 函数)
@@ -8,7 +8,7 @@
  * 设计原则:
  * - 与 src-tauri/src/commands/*.rs 1:1 对应
  * - 字段命名严格 camelCase (Rust 命令参数序列化策略)
- * - 错误统一从 SoliLumeError JSON 反序列化
+ * - 错误统一从 SielmiError JSON 反序列化
  */
 
 import type { Channel } from "@tauri-apps/api/core";
@@ -32,10 +32,10 @@ export type LlmProviderKind =
   | "qwen37";
 
 // ────────────────────────────────────────────────────────────────────────
-// 错误类型 (与 soli-lume-core::SoliLumeError wire 格式 1:1)
+// 错误类型 (与 sielmi-core::SielmiError wire 格式 1:1)
 // ────────────────────────────────────────────────────────────────────────
 
-export interface SoliLumeError {
+export interface SielmiError {
   kind:
     | "io"
     | "config"
@@ -51,7 +51,7 @@ export interface SoliLumeError {
 }
 
 export type CommandResult<T> = T;
-export type CommandError = SoliLumeError | { error: SoliLumeError };
+export type CommandError = SielmiError | { error: SielmiError };
 
 /* >>> gen-ipc start */
 export interface IpcContracts {
@@ -364,7 +364,7 @@ export interface IpcContracts {
   };
   export_template_pack: {
     args: {
-      pack: SoliLumePack;
+      pack: SielmiPack;
       outputPath: string;
     };
     result: string;
@@ -667,7 +667,7 @@ export interface IpcContracts {
     args: {
       packPath: string;
     };
-    result: SoliLumePack;
+    result: SielmiPack;
   };
   // ─────── toolchain · 4 个 ───────
   toolchain_cancel: {
@@ -1771,8 +1771,8 @@ export type DedupRiskLevel =
   | "medium"
   | "high";
 
-// Rust 端 SoliLumePack (pub struct, rename_all = "camelCase")
-export interface SoliLumePack {
+// Rust 端 SielmiPack (pub struct, rename_all = "camelCase")
+export interface SielmiPack {
   schemaVersion: string;
   name: string;
   author: string;
@@ -1929,8 +1929,8 @@ export type HookFormula =
   | "high_stakes_empathy"
   | "lethal_mystery";
 
-// Rust 端 SoliLumeBundle (pub struct)
-export interface SoliLumeBundle {
+// Rust 端 SielmiBundle (pub struct)
+export interface SielmiBundle {
   path: string;
 }
 

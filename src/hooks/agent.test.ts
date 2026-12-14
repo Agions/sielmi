@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useAgentWorkflow } from "./agent";
-import { agentIpc, type Project, type Blackboard } from "@soli-lume/ipc";
+import { agentIpc, type Project, type Blackboard } from "@sielmi/ipc";
 
-vi.mock("@soli-lume/ipc", () => ({
+vi.mock("@sielmi/ipc", () => ({
   agentIpc: {
     start: vi.fn(),
     step: vi.fn(),

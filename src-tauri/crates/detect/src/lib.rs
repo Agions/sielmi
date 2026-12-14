@@ -1,4 +1,4 @@
-//! soli-lume-detect v1.0.0 · 智能拆条与视觉检测
+//! sielmi-detect v1.0.0 · 智能拆条与视觉检测
 //!
 //! ## 模块划分 (严格遵循文件名 <= 8 字母规范)
 //! - `ffmpeg`: 二进制发现 (`ffmpeg` / `ffprobe` PATH 探测与进程执行) (ffmpeg.rs)

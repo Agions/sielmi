@@ -1,18 +1,18 @@
 /**
- * soli-lume v1.3.0 · 媒体资产网格展示组件 (AssetMediaGrid)
+ * sielmi v1.3.0 · 媒体资产网格展示组件 (AssetMediaGrid)
  *
  * 核心升级:
  * - 电影级鼠标悬停动态滑擦审片 (Hover Scrubbing Preview)
- * - 统一采用 @soli-lume/ui 之 EmptyState / Card / Badge 原子组件
+ * - 统一采用 @sielmi/ui 之 EmptyState / Card / Badge 原子组件
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useState } from "react";
-import type { MediaFile } from "@soli-lume/ipc";
-import { Badge, Card, EmptyState, IconFilm, IconTrash } from "@soli-lume/ui";
-import { basename, formatTime } from "@soli-lume/utils";
+import type { MediaFile } from "@sielmi/ipc";
+import { Badge, Card, EmptyState, IconFilm, IconTrash } from "@sielmi/ui";
+import { basename, formatTime } from "@sielmi/utils";
 import { ThumbnailImage } from "@components/common/thumb";
 
 export interface AssetMediaGridProps {

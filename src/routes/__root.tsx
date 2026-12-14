@@ -1,10 +1,10 @@
 /**
- * soli-lume v1.3.0 · 根路由 (M3.2 · 接 AppShell)
+ * sielmi v1.3.0 · 根路由 (M3.2 · 接 AppShell)
  *
  * 整个应用统一布局:AppShell 已经包含 TopBar + Sidebar + 自带 Outlet。
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import {
@@ -15,8 +15,8 @@ import {
 import type { QueryClient } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AppShell } from "@components/layout/shell";
-import { ErrorBoundary } from "@soli-lume/ui";
-import { useThemeStore } from "@soli-lume/core";
+import { ErrorBoundary } from "@sielmi/ui";
+import { useThemeStore } from "@sielmi/core";
 
 interface RouterContext {
   queryClient: QueryClient;

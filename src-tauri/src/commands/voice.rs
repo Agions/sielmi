@@ -1,10 +1,10 @@
-//! soli-lume v1.1.0 · TTS 试听与合成 Tauri 命令
+//! sielmi v1.1.0 · TTS 试听与合成 Tauri 命令
 
 use crate::path_guard::{allow_asset_file, ensure_readable_file, ensure_writable_target};
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_core::services::ConfigService;
-use soli_lume_core::AppContext;
-use soli_lume_voice::{TtsFactoryParams, TtsRequest};
+use sielmi_core::error::SielmiError;
+use sielmi_core::services::ConfigService;
+use sielmi_core::AppContext;
+use sielmi_voice::{TtsFactoryParams, TtsRequest};
 use std::path::PathBuf;
 use tauri::Manager;
 
@@ -30,8 +30,8 @@ pub struct VoicePreviewResult {
     pub bytes_written: u64,
 }
 
-fn build_tts_engine(params: &VoicePreviewParams) -> Box<dyn soli_lume_voice::TtsEngine> {
-    soli_lume_voice::from_params(TtsFactoryParams {
+fn build_tts_engine(params: &VoicePreviewParams) -> Box<dyn sielmi_voice::TtsEngine> {
+    sielmi_voice::from_params(TtsFactoryParams {
         provider: Some(params.provider.clone()),
         api_key: params.api_key.clone(),
         fallback_api_key: None,
@@ -45,14 +45,14 @@ fn build_tts_engine(params: &VoicePreviewParams) -> Box<dyn soli_lume_voice::Tts
     .0
 }
 
-/// 快捷试听生成: 将试听文本生成音频并存入 App 临时缓存目录 `~/.soli-lume/cache/tts/`
+/// 快捷试听生成: 将试听文本生成音频并存入 App 临时缓存目录 `~/.sielmi/cache/tts/`
 #[tauri::command]
 pub async fn voice_preview(
     app_handle: tauri::AppHandle,
     params: VoicePreviewParams,
-) -> Result<VoicePreviewResult, SoliLumeError> {
+) -> Result<VoicePreviewResult, SielmiError> {
     if params.text.trim().is_empty() {
-        return Err(SoliLumeError::InvalidInput("试听文本不能为空".into()));
+        return Err(SielmiError::InvalidInput("试听文本不能为空".into()));
     }
 
     // 回退已保存的配置
@@ -88,11 +88,11 @@ pub async fn voice_preview(
     let cache_dir = app_handle
         .path()
         .app_cache_dir()
-        .unwrap_or_else(|_| PathBuf::from("/tmp/soli-lume/cache"));
+        .unwrap_or_else(|_| PathBuf::from("/tmp/sielmi/cache"));
     let tts_cache_dir = cache_dir.join("tts");
     tokio::fs::create_dir_all(&tts_cache_dir)
         .await
-        .map_err(|e| SoliLumeError::Io(format!("创建 TTS 缓存目录失败: {e}")))?;
+        .map_err(|e| SielmiError::Io(format!("创建 TTS 缓存目录失败: {e}")))?;
 
     let file_id = chrono::Utc::now().timestamp_millis();
     let ext = if resolved_params.provider == "gpt-sovits" {
@@ -111,7 +111,7 @@ pub async fn voice_preview(
             output_path: output_path.clone(),
         })
         .await
-        .map_err(|e| SoliLumeError::Tts(format!("TTS 试听合成失败: {e}")))?;
+        .map_err(|e| SielmiError::Tts(format!("TTS 试听合成失败: {e}")))?;
 
     allow_asset_file(&app_handle, &output_path);
 
@@ -128,9 +128,9 @@ pub async fn voice_synthesize(
     app_handle: tauri::AppHandle,
     params: VoicePreviewParams,
     output_path: String,
-) -> Result<VoicePreviewResult, SoliLumeError> {
+) -> Result<VoicePreviewResult, SielmiError> {
     if params.text.trim().is_empty() {
-        return Err(SoliLumeError::InvalidInput("合成文本不能为空".into()));
+        return Err(SielmiError::InvalidInput("合成文本不能为空".into()));
     }
 
     // 回退已保存的配置
@@ -179,7 +179,7 @@ pub async fn voice_synthesize(
             output_path: out_path.clone(),
         })
         .await
-        .map_err(|e| SoliLumeError::Tts(format!("TTS 完整合成失败: {e}")))?;
+        .map_err(|e| SielmiError::Tts(format!("TTS 完整合成失败: {e}")))?;
 
     allow_asset_file(&app_handle, &out_path);
 

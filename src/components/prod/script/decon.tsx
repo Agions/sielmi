@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · Few-Shot 对标爆款文案解构卡片 (ReferenceDeconstructCard)
+ * sielmi v1.1.0 · Few-Shot 对标爆款文案解构卡片 (ReferenceDeconstructCard)
  *
  * 核心功能:
  * - 参考爆款文案粘帖输入
@@ -9,7 +9,7 @@
 
 import { memo, useState } from "react";
 import { toast } from "sonner";
-import { scriptIpc, type StyleProfile } from "@soli-lume/ipc";
+import { scriptIpc, type StyleProfile } from "@sielmi/ipc";
 
 interface ReferenceDeconstructCardProps {
   userPrompt: string;

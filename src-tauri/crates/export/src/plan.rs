@@ -1,4 +1,4 @@
-//! soli-lume-video v1.0.0  · 视频编排核心 (M4.3 实装)
+//! sielmi-video v1.0.0  · 视频编排核心 (M4.3 实装)
 //!
 //! ## 责任范围
 //! 4 种多视频策略的"编排计划"生成 (与 v2.4
@@ -13,14 +13,14 @@
 //!
 //! ## 设计
 //! - 本 crate 只做**纯编排计划** (素材 → 输出计划的映射),不碰 IO;
-//!   真正的 ffmpeg 拼接 / 转码由 [`soli-lume-ffmpeg`] 在执行层完成
-//! - 复用 [`soli_lume_core::domain::ExportStrategy`] 枚举,避免类型重复
-//! - 校验失败返回 [`VideoPlanError`],由上层转 `SoliLumeError::Pipeline`
+//!   真正的 ffmpeg 拼接 / 转码由 [`sielmi-ffmpeg`] 在执行层完成
+//! - 复用 [`sielmi_core::domain::ExportStrategy`] 枚举,避免类型重复
+//! - 校验失败返回 [`VideoPlanError`],由上层转 `SielmiError::Pipeline`
 //!
 //! ## 用法
 //! ```
-//! use soli_lume_core::domain::ExportStrategy;
-//! use soli_lume_export::{build_plans, PlanOptions};
+//! use sielmi_core::domain::ExportStrategy;
+//! use sielmi_export::{build_plans, PlanOptions};
 //! use std::path::PathBuf;
 //!
 //! let sources = vec![PathBuf::from("a.mp4"), PathBuf::from("b.mp4")];
@@ -32,7 +32,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use soli_lume_core::domain::ExportStrategy;
+use sielmi_core::domain::ExportStrategy;
 use thiserror::Error;
 
 // ════════════════════════════════════════════════════════════════════════

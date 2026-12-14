@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 响应式 5 轨时间线编译纯函数单测
+ * sielmi v1.3.0 · 响应式 5 轨时间线编译纯函数单测
  */
 import { describe, expect, it } from "vitest";
 import { deriveStandardTimeline } from "./derive";

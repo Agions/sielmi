@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 生产工作台右侧多智能体与创作工坊检视器 (ProductionInspector)
+ * sielmi v1.3.0 · 生产工作台右侧多智能体与创作工坊检视器 (ProductionInspector)
  *
  * 核心功能:
  * - 4 大标签页切换 (Agent 协同 / 剧本策划 / 配音克隆 / 矩阵交付)
@@ -8,7 +8,7 @@
  * - 统一通过 useWorkshopStore 进行跨工坊参数驱动与脏标记联动
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { lazy, memo, Suspense, useState } from "react";
@@ -35,14 +35,14 @@ import {
   IconScript,
   IconSparkles,
   IconSplit,
-} from "@soli-lume/ui";
-import { useWorkshopStore, type WorkshopTab } from "@soli-lume/core";
+} from "@sielmi/ui";
+import { useWorkshopStore, type WorkshopTab } from "@sielmi/core";
 import type {
   AgentMessage,
   Blackboard,
   BreakpointRequest,
   ProjectRecord,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 
 interface ProductionInspectorProps {
   currentProject: ProjectRecord | null;

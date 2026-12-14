@@ -1,10 +1,10 @@
-//! soli-lume v1.1.0 · 智能字幕与 ASS/SRT/VTT 渲染 Tauri 命令
+//! sielmi v1.1.0 · 智能字幕与 ASS/SRT/VTT 渲染 Tauri 命令
 
 use crate::path_guard::ensure_readable_file;
-use soli_lume_core::error::SoliLumeError;
-use soli_lume_core::CancelToken;
-use soli_lume_export::{SubtitleFormat, SubtitleItem};
-use soli_lume_subtitle::asr::{AsrConfig, AsrProvider, AutoAsrEngine, TranscriptResult};
+use sielmi_core::error::SielmiError;
+use sielmi_core::CancelToken;
+use sielmi_export::{SubtitleFormat, SubtitleItem};
+use sielmi_subtitle::asr::{AsrConfig, AsrProvider, AutoAsrEngine, TranscriptResult};
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,9 +25,9 @@ pub struct SubtitleGenerateResult {
 #[tauri::command]
 pub async fn subtitle_generate(
     params: SubtitleGenerateParams,
-) -> Result<SubtitleGenerateResult, SoliLumeError> {
+) -> Result<SubtitleGenerateResult, SielmiError> {
     if params.script_text.trim().is_empty() {
-        return Err(SoliLumeError::InvalidInput("字幕生成文本不能为空".into()));
+        return Err(SielmiError::InvalidInput("字幕生成文本不能为空".into()));
     }
 
     let lines: Vec<&str> = params
@@ -70,8 +70,8 @@ pub async fn subtitle_generate(
         _ => SubtitleFormat::Srt,
     };
 
-    let content = soli_lume_export::render_subtitles(&items, sub_fmt)
-        .map_err(|e| SoliLumeError::InvalidInput(format!("渲染字幕失败: {e}")))?;
+    let content = sielmi_export::render_subtitles(&items, sub_fmt)
+        .map_err(|e| SielmiError::InvalidInput(format!("渲染字幕失败: {e}")))?;
 
     let count = items.len();
 
@@ -88,7 +88,7 @@ pub async fn subtitle_generate(
 pub async fn subtitle_asr_transcribe(
     media_path: String,
     config: Option<AsrConfig>,
-) -> Result<TranscriptResult, SoliLumeError> {
+) -> Result<TranscriptResult, SielmiError> {
     let p = ensure_readable_file(std::path::Path::new(&media_path))?;
     let asr_cfg = config.unwrap_or_default();
     let engine = AutoAsrEngine::new(asr_cfg);
@@ -96,5 +96,5 @@ pub async fn subtitle_asr_transcribe(
     engine
         .transcribe(&p, &cancel)
         .await
-        .map_err(|e| SoliLumeError::Pipeline(e.to_string()))
+        .map_err(|e| SielmiError::Pipeline(e.to_string()))
 }

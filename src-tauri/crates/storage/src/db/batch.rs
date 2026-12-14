@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, Result as SqlResult};
-use soli_lume_core::domain::{BatchJob, BatchJobStatus, BatchJobType};
+use sielmi_core::domain::{BatchJob, BatchJobStatus, BatchJobType};
 
 // ── Batch Jobs 持久化任务队列 (P2-1) ───────────────────────────────────
 

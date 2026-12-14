@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · ScriptStudioPanel · AI 独白与剧本创作工坊 (瘦身聚合器)
+ * sielmi v1.3.0 · ScriptStudioPanel · AI 独白与剧本创作工坊 (瘦身聚合器)
  *
  * 核心功能:
  * - 11 大主流 LLM 大模型选择 (Qwen 3.8 / GPT-5.6 / DeepSeek V4...) 与连通性极速测速
@@ -8,14 +8,14 @@
  * - 流式文案编辑与一键复制
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@soli-lume/ui";
-import { settingsIpc, subtitleIpc, type Blackboard } from "@soli-lume/ipc";
-import { summarizeErrorMessage } from "@soli-lume/utils";
+import { Button } from "@sielmi/ui";
+import { settingsIpc, subtitleIpc, type Blackboard } from "@sielmi/ipc";
+import { summarizeErrorMessage } from "@sielmi/utils";
 import { HookEngineCard } from "./script/hook";
 import { ReferenceDeconstructCard } from "./script/decon";
 import { RetentionArcCard } from "./script/arc";

@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · 影视解说创作四大工坊领域状态 Store (WorkshopStore)
+ * sielmi v1.4.0 · 影视解说创作四大工坊领域状态 Store (WorkshopStore)
  *
  * 统一收敛 (SSOT):
  * - W1: 素材拆条与 Scene-RAG 镜头切片
@@ -18,7 +18,7 @@ import type {
   SubtitleMaskMode,
   WorkflowProfile,
   WorkshopPersistedState,
-} from "@soli-lume/ipc";
+} from "@sielmi/ipc";
 
 export type WorkshopKind = "assets" | "script" | "timeline" | "export";
 export type WorkshopTab = "agent" | "script" | "voice" | "export";

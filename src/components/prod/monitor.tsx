@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · CinemaMonitor · 居中专业视听监看台 (全景虚拟时钟与叠层播放引擎)
+ * sielmi v1.3.0 · CinemaMonitor · 居中专业视听监看台 (全景虚拟时钟与叠层播放引擎)
  *
  * 核心升级:
  * - 9:16 短剧竖屏 / 16:9 影视长剧 / 1:1 社交方形 一键构图切换 (Aspect Ratio Switcher)
@@ -13,13 +13,13 @@
  * - 电影级内嵌音频频谱仪 (AudioVisualizerCanvas)
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { memo, useRef, useEffect, useMemo, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { assetsIpc } from "@soli-lume/ipc";
-import { formatTime } from "@soli-lume/utils";
+import { assetsIpc } from "@sielmi/ipc";
+import { formatTime } from "@sielmi/utils";
 import { toast } from "sonner";
 import {
   IconFilm,
@@ -29,9 +29,9 @@ import {
   IconShield,
   IconWave,
   IconZap,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import { AudioVisualizerCanvas } from "./visual";
-import type { SubtitleStyleKind } from "@soli-lume/core";
+import type { SubtitleStyleKind } from "@sielmi/core";
 
 export type SubtitleStylePreset = SubtitleStyleKind;
 

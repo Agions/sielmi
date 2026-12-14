@@ -5,7 +5,7 @@ use crate::board::QualityReportArtifact;
 use crate::context::AgentContext;
 use crate::types::{AgentRole, AgentStatus, QualityReport};
 use async_trait::async_trait;
-use soli_lume_core::error::SoliLumeResult;
+use sielmi_core::error::SielmiResult;
 
 #[derive(Debug)]
 pub struct QualityReviewerAgent;
@@ -20,7 +20,7 @@ impl Agent for QualityReviewerAgent {
         "🔍 终审质量守门员 (QualityReviewer)"
     }
 
-    async fn execute(&self, ctx: &mut AgentContext) -> SoliLumeResult<Option<String>> {
+    async fn execute(&self, ctx: &mut AgentContext) -> SielmiResult<Option<String>> {
         let cuts = ctx
             .memory
             .get("scene_count")

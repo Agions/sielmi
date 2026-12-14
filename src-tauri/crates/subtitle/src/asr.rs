@@ -1,4 +1,4 @@
-//! soli-lume-subtitle::asr · 原片听觉理解与 ASR 语音转写引擎
+//! sielmi-subtitle::asr · 原片听觉理解与 ASR 语音转写引擎
 //!
 //! ## 核心定位 (P0-1)
 //! 彻底解决影视解说中“编剧 Agent 听不到原片台词”的致命短板，按 Local-First 优先级提供三级转写链路：
@@ -12,7 +12,7 @@
 use crate::SubtitleError;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use soli_lume_core::{CancelToken, MediaScheduler, ResourceSlot};
+use sielmi_core::{CancelToken, MediaScheduler, ResourceSlot};
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
@@ -156,7 +156,7 @@ impl Default for AsrConfig {
 impl AsrConfig {
     /// 从系统配置快照构造 ASR 配置（支持单次任务语言覆盖）
     pub fn from_config(
-        snap: &soli_lume_core::services::ConfigSnapshot,
+        snap: &sielmi_core::services::ConfigSnapshot,
         language_override: Option<String>,
     ) -> Self {
         let mut cfg = Self {
@@ -239,10 +239,10 @@ impl AutoAsrEngine {
         static ASR_WAV_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let seq = ASR_WAV_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let out_wav =
-            std::env::temp_dir().join(format!("soli_lume_asr_{}_{}.wav", std::process::id(), seq));
+            std::env::temp_dir().join(format!("sielmi_asr_{}_{}.wav", std::process::id(), seq));
 
-        let ffmpeg_bin = soli_lume_core::tools::resolve_binary("ffmpeg")
-            .unwrap_or_else(|| PathBuf::from("ffmpeg"));
+        let ffmpeg_bin =
+            sielmi_core::tools::resolve_binary("ffmpeg").unwrap_or_else(|| PathBuf::from("ffmpeg"));
         let mut cmd = Command::new(ffmpeg_bin);
         cmd.args([
             "-y",
@@ -289,7 +289,7 @@ impl AutoAsrEngine {
             .filter(|p| p.exists())
         {
             Some(p) => p.clone(),
-            None => soli_lume_core::tools::resolve_default_whisper_model()?,
+            None => sielmi_core::tools::resolve_default_whisper_model()?,
         };
         let cli_bin = self
             .config
@@ -298,8 +298,8 @@ impl AutoAsrEngine {
             .filter(|p| p.exists() || !p.as_os_str().is_empty())
             .cloned()
             .or_else(|| {
-                soli_lume_core::tools::resolve_binary("whisper-cli")
-                    .or_else(|| soli_lume_core::tools::resolve_binary("whisper-cpp"))
+                sielmi_core::tools::resolve_binary("whisper-cli")
+                    .or_else(|| sielmi_core::tools::resolve_binary("whisper-cpp"))
             })
             .unwrap_or_else(|| PathBuf::from("whisper-cli"));
 
@@ -373,7 +373,7 @@ impl AutoAsrEngine {
             .await?;
 
         // 手工构造标准 multipart/form-data 请求体（零额外 reqwest feature 依赖）
-        let boundary = "----soli-lumeAsrBoundary7MA4YWxkTrZu0gW";
+        let boundary = "----sielmiAsrBoundary7MA4YWxkTrZu0gW";
         let mut body: Vec<u8> = Vec::with_capacity(audio_bytes.len() + 1024);
 
         let append_field = |buf: &mut Vec<u8>, name: &str, val: &str| {
@@ -395,7 +395,7 @@ impl AutoAsrEngine {
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
 
         let url = format!("{base_url}/audio/transcriptions");
-        let client = soli_lume_core::http::shared_http_client();
+        let client = sielmi_core::http::shared_http_client();
         let mut req = client
             .post(&url)
             .header(
@@ -558,8 +558,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_auto_asr_loads_sidecar_srt() {
-        let tmp_dir =
-            std::env::temp_dir().join(format!("soli_lume_asr_test_{}", std::process::id()));
+        let tmp_dir = std::env::temp_dir().join(format!("sielmi_asr_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&tmp_dir);
         let mp4 = tmp_dir.join("ep01.mp4");
         let srt = tmp_dir.join("ep01.srt");

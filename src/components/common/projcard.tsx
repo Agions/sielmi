@@ -1,15 +1,15 @@
 /**
- * soli-lume v1.4.0 · ProjectArchiveCard · 历史/本地工程档案卡片
+ * sielmi v1.4.0 · ProjectArchiveCard · 历史/本地工程档案卡片
  *
  * - 严格 `min-w-0 w-full overflow-hidden` 约束，杜绝 CSS Grid 1fr 下长路径穿透边界
  * - 智能折叠系统深层目录路径（保留完整路径至原生 title 提示），突出工程名称与格式状态
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useEffect, useState } from "react";
-import { IconArrowRight, IconFolder, IconTrash } from "@soli-lume/ui";
+import { IconArrowRight, IconFolder, IconTrash } from "@sielmi/ui";
 
 export interface ProjectArchiveMeta {
   name: string;
@@ -20,13 +20,13 @@ export interface ProjectArchiveMeta {
 export function parseProjectArchiveMeta(rawPath: string): ProjectArchiveMeta {
   const segments = rawPath.split(/[/\\]/).filter(Boolean);
   let last = segments[segments.length - 1] ?? rawPath;
-  if (last === "project.soli-lume.json" && segments.length >= 2) {
+  if (last === "project.sielmi.json" && segments.length >= 2) {
     last = segments[segments.length - 2] ?? last;
   }
 
   const isLegacy = /\.splicr(\.json)?$/i.test(last);
-  const name = last.replace(/\.(soli-lume|splicr)(\.json)?$/i, "") || last;
-  const formatLabel = isLegacy ? "Splicr" : "soli-lume";
+  const name = last.replace(/\.(sielmi|splicr)(\.json)?$/i, "") || last;
+  const formatLabel = isLegacy ? "Splicr" : "sielmi";
 
   // 折叠深层前缀目录，仅保留末尾 2~3 层路径以兼顾上下文与可读性
   const dirSegments = segments.slice(0, -1);

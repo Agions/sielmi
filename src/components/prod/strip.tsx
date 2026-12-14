@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.4.0 · 单视频分镜与解说联动卡片流 (SceneScriptStrip)
+ * sielmi v1.4.0 · 单视频分镜与解说联动卡片流 (SceneScriptStrip)
  *
  * - 将左侧 Scene-RAG 镜头切片与右侧编剧/字幕分段汇总至中栏中心舞台
  * - 点击任意分镜或解说卡片即刻驱动 CinemaMonitor 跳转对应时间点
@@ -15,13 +15,13 @@ import {
   IconPlus,
   IconScript,
   IconSparkles,
-} from "@soli-lume/ui";
+} from "@sielmi/ui";
 import {
   usePlaybackStore,
   useWorkshopStore,
   type WorkshopSceneCut,
-} from "@soli-lume/core";
-import { formatTime } from "@soli-lume/utils";
+} from "@sielmi/core";
+import { formatTime } from "@sielmi/utils";
 
 export interface SceneScriptStripProps {
   hasUploadedVideo: boolean;

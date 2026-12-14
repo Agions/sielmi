@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.1.0 · 影视视听播放与毫秒级时钟调度 Store (PlaybackStore)
+ * sielmi v1.1.0 · 影视视听播放与毫秒级时钟调度 Store (PlaybackStore)
  *
  * 核心特性:
  * - 播放时钟高频状态 (60fps) 彻底与工作台重型 DOM 解耦

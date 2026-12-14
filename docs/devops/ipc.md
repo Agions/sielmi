@@ -1,6 +1,6 @@
 # IPC 代码自动化生成与类型契约同步机制 (gen-ipc)
 
-soli-lume 采用基于 AST 与静态分析的自动化代码生成工具链 (`scripts/gen-ipc.mjs`)，确保 Rust 后端结构体与 TypeScript 前端接口保持 100% 强类型同步，彻底杜绝人工书写接口契约带来的类型漂移与运行时未捕获异常。
+sielmi 采用基于 AST 与静态分析的自动化代码生成工具链 (`scripts/gen-ipc.mjs`)，确保 Rust 后端结构体与 TypeScript 前端接口保持 100% 强类型同步，彻底杜绝人工书写接口契约带来的类型漂移与运行时未捕获异常。
 
 ---
 
@@ -18,7 +18,7 @@ graph LR
     end
 
     subgraph GeneratedArtifacts ["TypeScript 产物契约"]
-        MonorepoPkg["packages/ipc/src/types.gen.ts (@soli-lume/ipc 核心导出)"]
+        MonorepoPkg["packages/ipc/src/types.gen.ts (@sielmi/ipc 核心导出)"]
     end
 
     Cmds & Types --> Scanner
@@ -40,7 +40,7 @@ graph LR
 | `Option<T>` | `T \| null` | 严格映射为联合 null 表达 |
 | `Vec<T>` / `&[T]` | `T[]` | 数组切片序列 |
 | `HashMap<String, V>` | `Record<string, V>` | 动态字典映射 |
-| `Result<T, SoliLumeError>` | `Promise<T>` | 成功解包为 T，失败转为客户端 Promise 异常 |
+| `Result<T, SielmiError>` | `Promise<T>` | 成功解包为 T，失败转为客户端 Promise 异常 |
 | `enum` (Unit 变体) | 联合字面量 (`"single" \| "batch"`) | 严格遵循 `#[serde(rename_all = "...")]` 规则 |
 
 ---

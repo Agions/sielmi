@@ -1,5 +1,5 @@
 /**
- * soli-lume v1.3.0 · 批量导入对话框
+ * sielmi v1.3.0 · 批量导入对话框
  *
  * 流程:
  * 1. "选择目录" → open({ directory: true }) 选一个目录
@@ -12,7 +12,7 @@
  * - 卸载时应该关闭 dialog,避免 useAssets.thumbnail 仍执行
  *
  * @author Agions
- * @copyright (c) 2026 soli-lume. All rights reserved.
+ * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -20,8 +20,8 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { useAssets } from "@hooks/assets";
 import { ThumbnailImage } from "@components/common/thumb";
-import { basename, formatBytes } from "@soli-lume/utils";
-import type { AssetEntry, AssetKind, ScanResult } from "@soli-lume/ipc";
+import { basename, formatBytes } from "@sielmi/utils";
+import type { AssetEntry, AssetKind, ScanResult } from "@sielmi/ipc";
 
 export interface BatchImportDialogProps {
   /** 是否打开 */
