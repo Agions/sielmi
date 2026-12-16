@@ -58,6 +58,8 @@ export interface SubtitleSegment {
 
 export interface WorkshopState {
   hydratedProjectId: string | null;
+  /** 最近一次已落盘或水合/撤销恢复的工坊快照签名，防 Undo 后自动保存覆盖 Redo 栈 */
+  lastSavedSignature: string;
 
   // 工坊导航
   activeWorkshop: WorkshopKind;
@@ -129,6 +131,7 @@ export interface WorkshopState {
   markDirty: (key: keyof DirtyState, value?: boolean) => void;
   resetAllDirty: () => void;
   resetProjectState: () => void;
+  setLastSavedSignature: (sig: string) => void;
   hydrateFromProject: (project: Project | null) => void;
   toWorkshopPersistedState: () => WorkshopPersistedState;
 }
@@ -183,6 +186,7 @@ function clampOrDefault<T extends string>(
 
 export const useWorkshopStore = create<WorkshopState>((set, get) => ({
   hydratedProjectId: null,
+  lastSavedSignature: "",
 
   activeWorkshop: "assets",
   activeTab: "agent",
@@ -253,6 +257,7 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
   resetProjectState: () =>
     set({
       hydratedProjectId: null,
+      lastSavedSignature: "",
       workflowProfile: "standard_drama",
       sceneCuts: [],
       subtitleSegments: [],
@@ -276,6 +281,8 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
       isAligning: false,
       dirtyState: initialDirtyState,
     }),
+
+  setLastSavedSignature: (lastSavedSignature) => set({ lastSavedSignature }),
 
   hydrateFromProject: (project) => {
     if (!project) {
@@ -315,6 +322,8 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
         alignmentPlan: null,
         dirtyState: initialDirtyState,
       });
+      const syncedSig = `${project.id}::${JSON.stringify(get().toWorkshopPersistedState())}`;
+      set({ lastSavedSignature: syncedSig });
       return;
     }
 
@@ -374,6 +383,8 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
       alignmentPlan: null,
       dirtyState: initialDirtyState,
     });
+    const syncedSig = `${project.id}::${JSON.stringify(get().toWorkshopPersistedState())}`;
+    set({ lastSavedSignature: syncedSig });
   },
 
   toWorkshopPersistedState: () => {

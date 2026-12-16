@@ -51,7 +51,7 @@ const context = await agentIpc.start({
 // 3. 毫秒级直出剪映 PC 原生草稿包 (.draft)
 const draft = await exportIpc.capcutDraft({
   project,
-  draftName: "【剧枢】绝地反击_EP01",
+  draftName: "【叙】绝地反击_EP01",
   exportDir: null, // 默认使用系统识别的剪映工程目录
 });
 console.log(`剪映工程就绪于: ${draft.draftFolder}`);

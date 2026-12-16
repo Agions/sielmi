@@ -5,6 +5,24 @@ All notable changes to the sielmi project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-16
+
+### 🎬 品牌升级与全栈五维架构加固（sielmi 叙）
+
+- **品牌与版本统一**：全项目升级至 `v1.4.0`，品牌中文标识统一更名为 **「叙」**（`sielmi 叙`），并同步调整横版 SVG 单字微徽章视觉比例。
+- **P0 系统稳定性与纵深安全止血**：
+  - 收窄 `assetProtocol.scope` 至 `$APPDATA/projects/**` 并移除 `$APPLOCALDATA/**`，彻底隔离凭证金库与 WebView 协议访问；Unix 侧密钥文件改用 `0o600` 原子创建；Gemini 鉴权迁移至 `x-goog-api-key` 请求头。
+  - 工具链下载强制 HTTPS、拦截 HTML 误下载并接入 `ring::digest::SHA256` 流式完整性校验。
+  - 为 FFmpeg / Whisper 子进程补齐执行超时强杀、有界环形缓冲、真实进度百分比与 Windows 字幕路径转义；修复 `batch_worker` 30s 调度饥饿与 panic 租约泄漏；SQLite 迁移包裹 `SAVEPOINT` 事务并消除错误吞没。
+  - 将 `lastSavedSignature` 提升至 `useWorkshopStore` 解决 Undo 后 800ms 自动保存破坏 Redo 栈的问题；修复 StrictMode 重复建工程与 `App.tsx` 监听器泄漏；为 `<Outlet />` 与 `/prod` 三栏挂载带 `resetKeys` 的分级 `ErrorBoundary`；暂停状态停止音频频谱 Canvas 空转；修复左栏拖拽 74px 偏移与 BGM 同步。
+- **P1 极简电影暗房重塑与核心链路真闭环**：
+  - 合并 `/prod` 顶部冗余栏位为单行 44px 总控栏（内置三栏视角切换），移除重复导航，自适应放大 9:16 竖屏监看台。
+  - `globals.css` 表单规则迁入 `@layer base` 修复 Tailwind v4 级联覆盖；提升暗/亮主题 WCAG AA 对比度并隔离浅色模式下视频字幕叠层；系统主题支持 `matchMedia("change")` 实时跟随；`Modal` 升级为 Portal 渲染与焦点管理。
+  - 实现 `LlmProvider::chat_stream` SSE 真流式输出并接通前端剧本逐字上屏；补齐 Claude/Gemini 多模态视觉与重试；彻底移除 `vad.rs` 3 段假数据回退并修复尾段提取与间隔合并；修复 `QualityReviewer` 真实同步公差与合规日志；落地 Rust 8 大平台标准预设表。
+  - 打通 `Space` 播控与 `/prod` `⌘S` 立即保存并清除 9 个废弃幽灵快捷键；自动更新桥接实时进度事件并拉起原生系统安装包；CI 扩展至 `ubuntu-latest` / `macos-latest` / `windows-latest` 三端矩阵。
+- **P2 模块化边界收敛与性能治理**：
+  - `DbPool` 引入 32 句柄上限与空闲 LRU 淘汰；新增 DNS 解析后异步 SSRF 校验；前端 `@tauri-apps/api/*` 调用全面收敛至 `@sielmi/ipc` 并启用 ESLint 强制门禁；抽离 `DEFAULT_CONFIG_SNAPSHOT` 单一真相源；拆解 `ProductionInspector` 25 个 Selector 透传并接入 `playbackClock` 脱离 React 高频渲染。
+
 ## [1.3.0] - 2026-11-19
 
 ### 🏗️ Systemic Architectural Refactoring & Robustness Hardening

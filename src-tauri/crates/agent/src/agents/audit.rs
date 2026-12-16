@@ -68,8 +68,13 @@ impl Agent for QualityReviewerAgent {
             .get("voice_duration")
             .and_then(|d| d.parse().ok())
             .unwrap_or(last_sub_end);
-        let sync_tolerance_ms: f32 =
-            (((last_sub_end - voice_dur_val).abs() * 1000.0).clamp(15.0, 75.0)) as f32;
+        let sync_tolerance_ms: f32 = ((last_sub_end - voice_dur_val).abs() * 1000.0) as f32;
+        if sync_tolerance_ms > 200.0 {
+            suggestions.push(format!(
+                "音画字幕末端偏差较大 ({:.0}ms > 200ms)，建议重新执行声画对齐或微调语速",
+                sync_tolerance_ms
+            ));
+        }
 
         // 3. 视听节奏匹配度 (Gate 3)
         let cuts_num: f32 = cuts.parse().unwrap_or(4.0);
@@ -162,26 +167,47 @@ impl Agent for QualityReviewerAgent {
             suggestions: suggestions.clone(),
         });
 
+        let compliance_text = if compliance_passed {
+            "合规检测通过"
+        } else {
+            "合规检测未通过（触发平台禁用极限词预警）"
+        };
         ctx.log_thought(
             self.role(),
             format!(
-                "质量守门员终审评定完毕：综合质检得分 {:.1}/100！黄金 Hook 评分 {:.1}，音画对齐公差 {:.1}ms，镜头节奏评分 {:.1}，合规检测通过。",
-                overall_score, hook_score, sync_tolerance_ms, pacing_score
+                "质量守门员终审评定完毕：综合质检得分 {:.1}/100！黄金 Hook 评分 {:.1}，音画对齐公差 {:.1}ms，镜头节奏评分 {:.1}，{}。",
+                overall_score, hook_score, sync_tolerance_ms, pacing_score, compliance_text
             ),
         );
         ctx.log_action(
             self.role(),
-            "签发终审合格证书",
+            if compliance_passed {
+                "签发终审合格证书"
+            } else {
+                "标记合规整改项"
+            },
             format!(
-                "综合质检评分 {:.1} 分，各项工业指标均达到交付标准",
-                overall_score
+                "综合质检评分 {:.1} 分，{}",
+                overall_score,
+                if compliance_passed {
+                    "各项工业指标均达到交付标准"
+                } else {
+                    "存在合规预警项，请在导出前核对修改建议"
+                }
             ),
         );
 
         ctx.status = AgentStatus::Completed;
         Ok(Some(format!(
-            "终审评定通过！综合质量评分 {:.1} 分 (Hook: {:.1} / 对齐公差: {:.1}ms)，剪映工程就绪",
-            overall_score, hook_score, sync_tolerance_ms
+            "{}！综合质量评分 {:.1} 分 (Hook: {:.1} / 对齐公差: {:.1}ms)",
+            if compliance_passed {
+                "终审评定通过，剪映工程就绪"
+            } else {
+                "终审完成（存在合规预警，请查看建议）"
+            },
+            overall_score,
+            hook_score,
+            sync_tolerance_ms
         )))
     }
 }

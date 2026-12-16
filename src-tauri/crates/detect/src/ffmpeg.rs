@@ -128,14 +128,23 @@ impl Ffmpeg {
         .await
     }
 
-    /// SRT 字幕烧录
+    /// SRT 字幕烧录（兼容 Windows 反斜杠与盘符冒号转义）
     pub async fn burn_captions(&self, input: &Path, srt: &Path, output: &Path) -> SielmiResult<()> {
-        let srt_escaped = srt
-            .to_string_lossy()
-            .replace(':', "\\:")
-            .replace('\'', "\\'");
+        self.burn_captions_cancellable(input, srt, output, &CancelToken::new())
+            .await
+    }
+
+    /// 可取消的 SRT 字幕烧录
+    pub async fn burn_captions_cancellable(
+        &self,
+        input: &Path,
+        srt: &Path,
+        output: &Path,
+        cancel: &CancelToken,
+    ) -> SielmiResult<()> {
+        let srt_escaped = escape_ffmpeg_filter_path(srt);
         let filter = format!("subtitles='{srt_escaped}'");
-        self.run_encode(
+        self.run_encode_cancellable(
             &[
                 "-i",
                 &input.to_string_lossy(),
@@ -150,6 +159,7 @@ impl Ffmpeg {
                 &output.to_string_lossy(),
             ],
             None,
+            cancel,
         )
         .await
     }
@@ -312,16 +322,25 @@ impl Ffmpeg {
             .await
     }
 
-    /// 底层可取消执行：接入全局 `MediaScheduler(ResourceSlot::Ffmpeg)` 并发背压与子进程级 `kill`
+    /// 底层可取消执行：接入全局 `MediaScheduler(ResourceSlot::Ffmpeg)` 并发背压、超时强杀与有界缓冲
     pub async fn run_raw_cancellable(
         &self,
         bin: &Path,
         args: &[&str],
         on_progress: Option<&ProgressFn>,
-        _total_seconds: Option<f64>,
+        total_seconds: Option<f64>,
         cancel: &CancelToken,
     ) -> Result<RawExecOutput, RawExecError> {
         use tokio::io::AsyncReadExt;
+
+        const MAX_STDERR_BYTES: usize = 2 * 1024 * 1024;
+        const MAX_STDOUT_BYTES: usize = 8 * 1024 * 1024;
+        let timeout_secs = std::env::var("SIELMI_FFMPEG_TIMEOUT_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|&s| s > 0)
+            .unwrap_or(1800);
+        let timeout = std::time::Duration::from_secs(timeout_secs);
 
         if cancel.is_cancelled() {
             return Err(RawExecError {
@@ -363,11 +382,14 @@ impl Ffmpeg {
                         break;
                     }
                     let text = String::from_utf8_lossy(&chunk[..n]);
-                    buf.push_str(&text);
+                    append_bounded_string(&mut buf, &text, MAX_STDERR_BYTES);
                     if let Some(cb) = on_progress_ptr {
                         for line in text.split('\r') {
                             if let Some(sec) = extract_time_line(line) {
-                                cb(sec, None);
+                                let pct = total_seconds
+                                    .filter(|&t| t > 0.0)
+                                    .map(|t| ((sec / t) * 100.0).clamp(0.0, 100.0).round() as u8);
+                                cb(sec, pct);
                             }
                         }
                     }
@@ -379,9 +401,16 @@ impl Ffmpeg {
         let stdout_task = async move {
             let mut buf = Vec::new();
             if let Some(mut out) = stdout_take {
-                out.read_to_end(&mut buf).await.map_err(|e| RawExecError {
-                    stderr_tail: format!("read stdout: {e}"),
-                })?;
+                let mut chunk = [0u8; 8192];
+                loop {
+                    let n = out.read(&mut chunk).await.map_err(|e| RawExecError {
+                        stderr_tail: format!("read stdout: {e}"),
+                    })?;
+                    if n == 0 {
+                        break;
+                    }
+                    append_bounded_bytes(&mut buf, &chunk[..n], MAX_STDOUT_BYTES);
+                }
             }
             Ok::<Vec<u8>, RawExecError>(buf)
         };
@@ -403,6 +432,13 @@ impl Ffmpeg {
                 let _ = child.wait().await;
                 return Err(RawExecError {
                     stderr_tail: "FFmpeg 子进程已被即时取消".into(),
+                });
+            }
+            _ = tokio::time::sleep(timeout) => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+                return Err(RawExecError {
+                    stderr_tail: format!("FFmpeg 子进程执行超时（>{timeout_secs}s），已强制终止"),
                 });
             }
             res = io_and_wait => res?,
@@ -452,4 +488,87 @@ fn tail_lines(s: &str, n: usize) -> String {
 /// 增强型 which: 统一委托 sielmi_core::tools（AppData/tools/bin + PATH + Sidecar + OS 包管理目录）
 fn which(bin: &str) -> Option<PathBuf> {
     sielmi_core::tools::resolve_binary(bin)
+}
+
+/// 跨平台转义 FFmpeg filtergraph 路径（Windows 反斜杠归一为 `/` 并转义 `:`、`'`、`[`、`]`）
+pub fn escape_ffmpeg_filter_path(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('\\', "/")
+        .replace(':', "\\:")
+        .replace('\'', "\\'")
+        .replace('[', "\\[")
+        .replace(']', "\\]")
+}
+
+fn append_bounded_string(buf: &mut String, chunk: &str, max_bytes: usize) {
+    if max_bytes == 0 {
+        return;
+    }
+    if chunk.len() >= max_bytes {
+        let mut start = chunk.len() - max_bytes;
+        while start < chunk.len() && !chunk.is_char_boundary(start) {
+            start += 1;
+        }
+        buf.clear();
+        buf.push_str(&chunk[start..]);
+        return;
+    }
+    if buf.len() + chunk.len() > max_bytes {
+        let mut drain_to = buf.len() + chunk.len() - max_bytes;
+        while drain_to < buf.len() && !buf.is_char_boundary(drain_to) {
+            drain_to += 1;
+        }
+        buf.drain(..drain_to);
+    }
+    buf.push_str(chunk);
+}
+
+fn append_bounded_bytes(buf: &mut Vec<u8>, chunk: &[u8], max_bytes: usize) {
+    if max_bytes == 0 {
+        return;
+    }
+    if chunk.len() >= max_bytes {
+        buf.clear();
+        buf.extend_from_slice(&chunk[chunk.len() - max_bytes..]);
+        return;
+    }
+    if buf.len() + chunk.len() > max_bytes {
+        let overflow = buf.len() + chunk.len() - max_bytes;
+        buf.drain(..overflow);
+    }
+    buf.extend_from_slice(chunk);
+}
+
+#[cfg(test)]
+mod p0_tests {
+    use super::*;
+
+    #[test]
+    fn test_escape_ffmpeg_filter_path_handles_windows_and_quotes() {
+        let p = Path::new(r"C:\Users\Alice's [Drama]\sub.srt");
+        assert_eq!(
+            escape_ffmpeg_filter_path(p),
+            r"C\:/Users/Alice\'s \[Drama\]/sub.srt"
+        );
+    }
+
+    #[test]
+    fn test_append_bounded_string_preserves_utf8_boundaries() {
+        let mut buf = String::new();
+        append_bounded_string(&mut buf, "你好世界abcdef", 10);
+        assert!(buf.len() <= 10);
+        assert!(buf.ends_with("abcdef"));
+        append_bounded_string(&mut buf, "剧叙测试123", 10);
+        assert!(buf.len() <= 10);
+        assert!(buf.ends_with("123"));
+    }
+
+    #[test]
+    fn test_append_bounded_bytes_caps_at_limit() {
+        let mut buf = Vec::new();
+        append_bounded_bytes(&mut buf, b"0123456789", 6);
+        assert_eq!(buf, b"456789");
+        append_bounded_bytes(&mut buf, b"ab", 6);
+        assert_eq!(buf, b"6789ab");
+    }
 }

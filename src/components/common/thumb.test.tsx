@@ -16,6 +16,7 @@ import { ThumbnailImage } from "./thumb";
 // ─── mocks ─────────────────────────────────────────────────────────
 const thumbnailMock = vi.fn();
 vi.mock("@sielmi/ipc", () => ({
+  convertFileSrc: (p: string) => `tauri://localhost/${p}`,
   assetsIpc: {
     thumbnail: (...args: unknown[]) => thumbnailMock(...args),
   },

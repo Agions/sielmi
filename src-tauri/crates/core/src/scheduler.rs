@@ -52,11 +52,49 @@ impl CancelToken {
         notified.await;
     }
 
-    /// 运行外部子进程并支持即时取消：
+    /// 运行外部子进程并支持即时取消（默认 15 分钟超时保护，防子进程挂起泄漏槽位）：
     /// - 正常退出返回 `Ok(Some(Output))`
     /// - 取消触发后立即强杀子进程并返回 `Ok(None)`
     pub async fn run_command(&self, cmd: &mut Command) -> io::Result<Option<Output>> {
-        use tokio::io::AsyncReadExt;
+        self.run_command_with_timeout(cmd, std::time::Duration::from_secs(900))
+            .await
+    }
+
+    /// 运行外部子进程并支持即时取消、超时强杀与有界输出缓冲（单流上限 4MB 防 OOM）
+    pub async fn run_command_with_timeout(
+        &self,
+        cmd: &mut Command,
+        timeout: std::time::Duration,
+    ) -> io::Result<Option<Output>> {
+        const MAX_CAPTURE_BYTES: usize = 4 * 1024 * 1024;
+
+        async fn read_bounded<R: tokio::io::AsyncRead + Unpin>(
+            mut reader: R,
+            max_bytes: usize,
+        ) -> Vec<u8> {
+            use tokio::io::AsyncReadExt;
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 8192];
+            loop {
+                match reader.read(&mut chunk).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        let slice = &chunk[..n];
+                        if buf.len() + n <= max_bytes {
+                            buf.extend_from_slice(slice);
+                        } else if n >= max_bytes {
+                            buf.clear();
+                            buf.extend_from_slice(&slice[n - max_bytes..]);
+                        } else {
+                            let overflow = buf.len() + n - max_bytes;
+                            buf.drain(..overflow);
+                            buf.extend_from_slice(slice);
+                        }
+                    }
+                }
+            }
+            buf
+        }
 
         if self.is_cancelled() {
             return Ok(None);
@@ -67,22 +105,22 @@ impl CancelToken {
         cmd.stderr(std::process::Stdio::piped());
 
         let mut child = cmd.spawn()?;
-        let mut child_stdout = child.stdout.take();
-        let mut child_stderr = child.stderr.take();
+        let child_stdout = child.stdout.take();
+        let child_stderr = child.stderr.take();
 
         let stdout_task = tokio::spawn(async move {
-            let mut buf = Vec::new();
-            if let Some(ref mut out) = child_stdout {
-                let _ = out.read_to_end(&mut buf).await;
+            if let Some(out) = child_stdout {
+                read_bounded(out, MAX_CAPTURE_BYTES).await
+            } else {
+                Vec::new()
             }
-            buf
         });
         let stderr_task = tokio::spawn(async move {
-            let mut buf = Vec::new();
-            if let Some(ref mut err) = child_stderr {
-                let _ = err.read_to_end(&mut buf).await;
+            if let Some(err) = child_stderr {
+                read_bounded(err, MAX_CAPTURE_BYTES).await
+            } else {
+                Vec::new()
             }
-            buf
         });
 
         tokio::select! {
@@ -93,6 +131,16 @@ impl CancelToken {
                 stdout_task.abort();
                 stderr_task.abort();
                 Ok(None)
+            }
+            _ = tokio::time::sleep(timeout) => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+                stdout_task.abort();
+                stderr_task.abort();
+                Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!("外部子进程执行超时（>{}s），已强制终止", timeout.as_secs()),
+                ))
             }
             status_res = child.wait() => {
                 let status = status_res?;

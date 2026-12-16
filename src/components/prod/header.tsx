@@ -70,6 +70,8 @@ export const WORKSHOP_STAGES: {
   { id: "export", step: "W4", name: "交付工坊", Icon: IconExport },
 ];
 
+export type StudioFocusMode = "balanced" | "storyboard" | "inspector";
+
 interface ProductionHeaderProps {
   projectName?: string;
   hasUploadedVideo: boolean;
@@ -78,6 +80,8 @@ interface ProductionHeaderProps {
   onRenameProject?: (nextName: string) => void;
   onStartAgent: () => void;
   isAgentRunning: boolean;
+  focusMode?: StudioFocusMode;
+  onChangeFocusMode?: (mode: StudioFocusMode) => void;
 }
 
 export const ProductionHeader = memo(function ProductionHeader({
@@ -88,6 +92,8 @@ export const ProductionHeader = memo(function ProductionHeader({
   onRenameProject,
   onStartAgent,
   isAgentRunning,
+  focusMode,
+  onChangeFocusMode,
 }: ProductionHeaderProps) {
   const locale = useSettingsStore((s) => s.locale);
   const isEn = locale === "en-US";
@@ -265,8 +271,36 @@ export const ProductionHeader = memo(function ProductionHeader({
         })}
       </div>
 
-      {/* 右侧: 工作流模式切换 + 启动 Multi-Agent 协作流水线 */}
+      {/* 右侧: 紧凑布局视角 + 工作流模式切换 + 启动 Multi-Agent 协作流水线 */}
       <div className="order-2 flex items-center gap-1.5 sm:gap-2 lg:order-3">
+        {focusMode && onChangeFocusMode && (
+          <div
+            className="hidden xl:inline-flex items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 shadow-[var(--studio-inset-highlight)]"
+            role="group"
+            aria-label={isEn ? "Studio layout mode" : "工作区视角"}
+          >
+            {(
+              [
+                ["balanced", isEn ? "3-Pane" : "标准"],
+                ["storyboard", isEn ? "Canvas" : "画布"],
+                ["inspector", isEn ? "Panel" : "精调"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => onChangeFocusMode(mode)}
+                className={`rounded-md px-2 py-0.5 text-[11px] transition-all duration-150 cursor-pointer ${
+                  focusMode === mode
+                    ? "bg-surface text-gold border border-gold/35 font-semibold"
+                    : "border border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-muted"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <select
           value={workflowProfile}
           onChange={(e) => setWorkflowProfile(e.target.value as WorkflowProfile)}

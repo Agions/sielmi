@@ -27,14 +27,19 @@ export function AudioVisualizerCanvas({
 
     let phase = 0;
     const barCount = 48;
+    const width = canvas.width;
+    const h = canvas.height;
+    const barWidth = (width - barCount * 2) / barCount;
 
-    const render = () => {
-      const width = canvas.width;
-      const h = canvas.height;
+    // 复用单个垂直渐变，避免每帧重复创建 48 个 CanvasGradient
+    const sharedGrad = ctx.createLinearGradient(0, 0, 0, h);
+    sharedGrad.addColorStop(0, "#FDE047");
+    sharedGrad.addColorStop(0.5, "#F5C842");
+    sharedGrad.addColorStop(1, "#D97706");
+
+    const drawFrame = () => {
       ctx.clearRect(0, 0, width, h);
-
-      const barWidth = (width - barCount * 2) / barCount;
-      phase += isPlaying ? 0.08 : 0.02;
+      ctx.fillStyle = sharedGrad;
 
       for (let i = 0; i < barCount; i++) {
         const x = i * (barWidth + 2);
@@ -49,35 +54,37 @@ export function AudioVisualizerCanvas({
             (Math.abs(wave) * 0.75 + (1 - centerDistance) * 0.25) * (h * 0.85),
           );
         } else {
-          // 待机呼吸微弱波形
           barHeight = Math.max(
             3,
-            (Math.sin(i * 0.2 + phase) * 0.2 + 0.3) * (h * 0.35),
+            (Math.sin(i * 0.2) * 0.2 + 0.3) * (h * 0.35),
           );
         }
 
         const y = (h - barHeight) / 2;
 
-        // 渐变填充: 琥珀金 -> 亮黄
-        const grad = ctx.createLinearGradient(0, y, 0, y + barHeight);
-        grad.addColorStop(0, "#FDE047");
-        grad.addColorStop(0.5, "#F5C842");
-        grad.addColorStop(1, "#D97706");
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(x, y, barWidth, barHeight, 2);
-        ctx.fill();
-
-        // 核心频段金色光晕
         if (isPlaying && i > 12 && i < 36) {
-          ctx.shadowColor = "rgba(245, 200, 66, 0.6)";
+          ctx.shadowColor = "rgba(245, 200, 66, 0.55)";
           ctx.shadowBlur = 8;
         } else {
           ctx.shadowBlur = 0;
         }
-      }
 
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barHeight, 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    };
+
+    if (!isPlaying) {
+      // 暂停时仅绘制一帧静态波形，彻底停止 rAF 空转
+      drawFrame();
+      return;
+    }
+
+    const render = () => {
+      phase += 0.08;
+      drawFrame();
       animFrameRef.current = requestAnimationFrame(render);
     };
 
@@ -86,6 +93,7 @@ export function AudioVisualizerCanvas({
     return () => {
       if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
       }
     };
   }, [isPlaying]);

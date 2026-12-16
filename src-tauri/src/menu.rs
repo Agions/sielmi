@@ -11,7 +11,7 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let about_meta = AboutMetadata {
         name: Some("sielmi".to_string()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
-        copyright: Some("© 2026 Agions · sielmi 剧枢\nagions.qq@gmail.com".to_string()),
+        copyright: Some("© 2026 Agions · sielmi 叙\nagions.qq@gmail.com".to_string()),
         comments: Some("电影级多智能体影视叙事与智能解说创作平台".to_string()),
         icon,
         ..Default::default()

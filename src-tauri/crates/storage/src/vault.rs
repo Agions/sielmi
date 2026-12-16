@@ -304,15 +304,26 @@ impl CredentialVault {
             let _ = std::fs::create_dir_all(parent);
         }
         let hex = Self::encode_hex_key(key);
-        if std::fs::write(&kf, hex.as_bytes()).is_err() {
-            return false;
-        }
         #[cfg(unix)]
         {
+            use std::io::Write;
+            use std::os::unix::fs::OpenOptionsExt;
+            let mut opts = std::fs::OpenOptions::new();
+            opts.write(true).create(true).truncate(true).mode(0o600);
+            let Ok(mut file) = opts.open(&kf) else {
+                return false;
+            };
+            if file.write_all(hex.as_bytes()).is_err() {
+                return false;
+            }
             use std::os::unix::fs::PermissionsExt;
             let _ = std::fs::set_permissions(&kf, std::fs::Permissions::from_mode(0o600));
+            return true;
         }
-        true
+        #[cfg(not(unix))]
+        {
+            std::fs::write(&kf, hex.as_bytes()).is_ok()
+        }
     }
 
     /// 解析或初始化主密钥：OS Keychain -> 本地 0600 随机密钥文件 -> 机器特征兜底
@@ -484,13 +495,21 @@ impl CredentialVault {
 
         let encrypted = Self::encrypt_aes256_gcm_with_magic(VAULT_MAGIC_V3, &plain_bytes, &key)?;
 
-        tokio::fs::write(path, encrypted).await?;
-
         #[cfg(unix)]
         {
+            use tokio::io::AsyncWriteExt;
+            let mut opts = tokio::fs::OpenOptions::new();
+            opts.write(true).create(true).truncate(true).mode(0o600);
+            let mut file = opts.open(path).await?;
+            file.write_all(&encrypted).await?;
+            file.flush().await?;
             use std::os::unix::fs::PermissionsExt;
             let perm = std::fs::Permissions::from_mode(0o600);
             let _ = tokio::fs::set_permissions(path, perm).await;
+        }
+        #[cfg(not(unix))]
+        {
+            tokio::fs::write(path, encrypted).await?;
         }
 
         Ok(())

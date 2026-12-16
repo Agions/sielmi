@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod flywheel;
 pub mod hooks;
+pub mod sse;
 pub use flywheel::*;
 pub use hooks::*;
 
@@ -65,6 +66,19 @@ pub trait LlmProvider: Send + Sync {
     fn kind(&self) -> LlmProviderKind;
     fn default_model(&self) -> &'static str;
     async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse>;
+
+    /// 流式对话接口：每解析到增量文本即回调 `on_chunk`，完成后返回完整 `LlmResponse`
+    async fn chat_stream(
+        &self,
+        req: &LlmRequest,
+        on_chunk: &(dyn for<'a> Fn(&'a str) + Send + Sync),
+    ) -> SielmiResult<LlmResponse> {
+        let resp = self.chat(req).await?;
+        if !resp.content.is_empty() {
+            on_chunk(&resp.content);
+        }
+        Ok(resp)
+    }
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -211,6 +225,106 @@ impl LlmProvider for OpenAiCompatible {
             duration_ms: start.elapsed().as_millis() as u64,
         })
     }
+
+    async fn chat_stream(
+        &self,
+        req: &LlmRequest,
+        on_chunk: &(dyn for<'a> Fn(&'a str) + Send + Sync),
+    ) -> SielmiResult<LlmResponse> {
+        use futures::StreamExt;
+
+        let start = std::time::Instant::now();
+        let user_content = if req.images_base64.is_empty() {
+            serde_json::json!(req.user)
+        } else {
+            let mut parts = vec![serde_json::json!({
+                "type": "text",
+                "text": req.user
+            })];
+            for b64 in &req.images_base64 {
+                parts.push(serde_json::json!({
+                    "type": "image_url",
+                    "image_url": {
+                        "url": format!("data:image/jpeg;base64,{}", b64)
+                    }
+                }));
+            }
+            serde_json::json!(parts)
+        };
+
+        let model_name = req
+            .model
+            .clone()
+            .unwrap_or_else(|| self.default_model.to_string());
+        let body = serde_json::json!({
+            "model": model_name,
+            "messages": [
+                { "role": "system", "content": req.system },
+                { "role": "user",   "content": user_content },
+            ],
+            "max_tokens": req.max_tokens.unwrap_or(4096),
+            "temperature": req.temperature.unwrap_or(0.7),
+            "stream": true,
+        });
+
+        let _ = sielmi_core::http::validate_endpoint_url(&self.base_url, true)?;
+
+        let resp = sielmi_core::http::send_with_retry(
+            || {
+                self.client
+                    .post(&self.base_url)
+                    .bearer_auth(&self.api_key)
+                    .json(&body)
+            },
+            2,
+        )
+        .await
+        .map_err(|e| SielmiError::Llm {
+            provider: self.kind,
+            message: format!("stream request failed: {e}"),
+        })?;
+
+        let status = resp.status();
+        if !status.is_success() {
+            let err_body = resp.text().await.unwrap_or_default();
+            return Err(SielmiError::Llm {
+                provider: self.kind,
+                message: format!("HTTP {status}: {err_body}"),
+            });
+        }
+
+        let mut full_content = String::new();
+        let mut pending = String::new();
+        let mut stream = resp.bytes_stream();
+        while let Some(chunk_res) = stream.next().await {
+            let bytes = chunk_res.map_err(|e| SielmiError::Llm {
+                provider: self.kind,
+                message: format!("stream read failed: {e}"),
+            })?;
+            pending.push_str(&String::from_utf8_lossy(&bytes));
+            while let Some(nl) = pending.find('\n') {
+                let line = pending[..nl].to_string();
+                pending.drain(..=nl);
+                if let Some(delta) = sse::parse_openai_sse_delta(&line) {
+                    on_chunk(&delta);
+                    full_content.push_str(&delta);
+                }
+            }
+        }
+        if !pending.trim().is_empty() {
+            if let Some(delta) = sse::parse_openai_sse_delta(&pending) {
+                on_chunk(&delta);
+                full_content.push_str(&delta);
+            }
+        }
+
+        Ok(LlmResponse {
+            content: full_content,
+            model: model_name,
+            tokens_used: 0,
+            duration_ms: start.elapsed().as_millis() as u64,
+        })
+    }
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -218,20 +332,60 @@ impl LlmProvider for OpenAiCompatible {
 // ════════════════════════════════════════════════════════════════════════
 
 const CLAUDE_MESSAGES_URL: &str = "https://api.anthropic.com/v1/messages";
+const GEMINI_API_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
 #[derive(Debug, Clone)]
 pub struct ClaudeProvider {
     api_key: String,
+    base_url: String,
     client: reqwest::Client,
 }
 
 impl ClaudeProvider {
     pub fn new(api_key: impl Into<String>) -> Self {
+        Self::with_base_url(api_key, CLAUDE_MESSAGES_URL)
+    }
+
+    pub fn with_base_url(api_key: impl Into<String>, base_url: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
+            base_url: base_url.into(),
             client: sielmi_core::http::shared_http_client().clone(),
         }
     }
+}
+
+pub(crate) fn build_claude_body(req: &LlmRequest, default_model: &str) -> serde_json::Value {
+    let user_content = if req.images_base64.is_empty() {
+        serde_json::json!(req.user)
+    } else {
+        let mut blocks = Vec::with_capacity(req.images_base64.len() + 1);
+        for b64 in &req.images_base64 {
+            blocks.push(serde_json::json!({
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": b64,
+                },
+            }));
+        }
+        blocks.push(serde_json::json!({
+            "type": "text",
+            "text": req.user,
+        }));
+        serde_json::json!(blocks)
+    };
+
+    serde_json::json!({
+        "model": req.model.clone().unwrap_or_else(|| default_model.to_string()),
+        "system": req.system,
+        "messages": [
+            { "role": "user", "content": user_content },
+        ],
+        "max_tokens": req.max_tokens.unwrap_or(4096),
+        "temperature": req.temperature.unwrap_or(0.7),
+    })
 }
 
 #[async_trait]
@@ -246,29 +400,24 @@ impl LlmProvider for ClaudeProvider {
 
     async fn chat(&self, req: &LlmRequest) -> SielmiResult<LlmResponse> {
         let start = std::time::Instant::now();
+        let body = build_claude_body(req, self.default_model());
+        let _ = sielmi_core::http::validate_endpoint_url(&self.base_url, true)?;
 
-        let body = serde_json::json!({
-            "model": req.model.clone().unwrap_or_else(|| self.default_model().to_string()),
-            "system": req.system,
-            "messages": [
-                { "role": "user", "content": req.user },
-            ],
-            "max_tokens": req.max_tokens.unwrap_or(4096),
-            "temperature": req.temperature.unwrap_or(0.7),
-        });
-
-        let resp = self
-            .client
-            .post(CLAUDE_MESSAGES_URL)
-            .header("x-api-key", &self.api_key)
-            .header("anthropic-version", "2023-06-01")
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| SielmiError::Llm {
-                provider: LlmProviderKind::Claude,
-                message: format!("request send failed: {e}"),
-            })?;
+        let resp = sielmi_core::http::send_with_retry(
+            || {
+                self.client
+                    .post(&self.base_url)
+                    .header("x-api-key", &self.api_key)
+                    .header("anthropic-version", "2023-06-01")
+                    .json(&body)
+            },
+            2,
+        )
+        .await
+        .map_err(|e| SielmiError::Llm {
+            provider: LlmProviderKind::Claude,
+            message: format!("request send failed: {e}"),
+        })?;
 
         let status = resp.status();
         if !status.is_success() {
@@ -337,16 +486,51 @@ impl LlmProvider for ClaudeProvider {
 #[derive(Debug, Clone)]
 pub struct GeminiProvider {
     api_key: String,
+    base_url: String,
     client: reqwest::Client,
 }
 
 impl GeminiProvider {
     pub fn new(api_key: impl Into<String>) -> Self {
+        Self::with_base_url(api_key, GEMINI_API_BASE_URL)
+    }
+
+    pub fn with_base_url(api_key: impl Into<String>, base_url: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
+            base_url: base_url.into(),
             client: sielmi_core::http::shared_http_client().clone(),
         }
     }
+}
+
+pub(crate) fn build_gemini_body(req: &LlmRequest) -> serde_json::Value {
+    let mut parts = Vec::with_capacity(req.images_base64.len() + 1);
+    for b64 in &req.images_base64 {
+        parts.push(serde_json::json!({
+            "inline_data": {
+                "mime_type": "image/jpeg",
+                "data": b64,
+            },
+        }));
+    }
+    parts.push(serde_json::json!({ "text": req.user }));
+
+    serde_json::json!({
+        "systemInstruction": {
+            "parts": [{ "text": req.system }],
+        },
+        "contents": [
+            {
+                "role": "user",
+                "parts": parts,
+            },
+        ],
+        "generationConfig": {
+            "maxOutputTokens": req.max_tokens.unwrap_or(4096),
+            "temperature": req.temperature.unwrap_or(0.7),
+        },
+    })
 }
 
 #[async_trait]
@@ -366,39 +550,26 @@ impl LlmProvider for GeminiProvider {
             .model
             .clone()
             .unwrap_or_else(|| self.default_model().to_string());
-        // 使用 streamGenerateContent=false 切到非流式
-        let url = format!(
-            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
-            model = model,
-            key = self.api_key,
-        );
+        let base = self.base_url.trim_end_matches('/');
+        let url = format!("{base}/models/{model}:generateContent");
+        let _ = sielmi_core::http::validate_endpoint_url(&url, true)?;
 
-        let body = serde_json::json!({
-            "systemInstruction": {
-                "parts": [{ "text": req.system }],
-            },
-            "contents": [
-                {
-                    "role": "user",
-                    "parts": [{ "text": req.user }],
-                },
-            ],
-            "generationConfig": {
-                "maxOutputTokens": req.max_tokens.unwrap_or(4096),
-                "temperature": req.temperature.unwrap_or(0.7),
-            },
-        });
+        let body = build_gemini_body(req);
 
-        let resp = self
-            .client
-            .post(&url)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| SielmiError::Llm {
-                provider: LlmProviderKind::Gemini,
-                message: format!("request send failed: {e}"),
-            })?;
+        let resp = sielmi_core::http::send_with_retry(
+            || {
+                self.client
+                    .post(&url)
+                    .header("x-goog-api-key", &self.api_key)
+                    .json(&body)
+            },
+            2,
+        )
+        .await
+        .map_err(|e| SielmiError::Llm {
+            provider: LlmProviderKind::Gemini,
+            message: format!("request send failed: {e}"),
+        })?;
 
         let status = resp.status();
         if !status.is_success() {
@@ -843,5 +1014,35 @@ mod tests {
 
         assert_ne!(compute_cache_key(&base), compute_cache_key(&diff_img));
         assert_ne!(compute_cache_key(&base), compute_cache_key(&diff_temp));
+    }
+
+    #[test]
+    fn claude_and_gemini_bodies_preserve_multimodal_images() {
+        let req = LlmRequest {
+            system: "director".into(),
+            user: "describe keyframes".into(),
+            model: None,
+            max_tokens: Some(1024),
+            temperature: Some(0.5),
+            stream: false,
+            images_base64: vec!["BASE64_FRAME_1".into(), "BASE64_FRAME_2".into()],
+        };
+
+        let claude_body = build_claude_body(&req, "claude-sonnet-5-5");
+        let claude_blocks = claude_body["messages"][0]["content"]
+            .as_array()
+            .expect("claude multimodal content array");
+        assert_eq!(claude_blocks.len(), 3);
+        assert_eq!(claude_blocks[0]["type"], "image");
+        assert_eq!(claude_blocks[0]["source"]["data"], "BASE64_FRAME_1");
+        assert_eq!(claude_blocks[2]["type"], "text");
+
+        let gemini_body = build_gemini_body(&req);
+        let gemini_parts = gemini_body["contents"][0]["parts"]
+            .as_array()
+            .expect("gemini multimodal parts array");
+        assert_eq!(gemini_parts.len(), 3);
+        assert_eq!(gemini_parts[0]["inline_data"]["data"], "BASE64_FRAME_1");
+        assert_eq!(gemini_parts[2]["text"], "describe keyframes");
     }
 }

@@ -14,17 +14,16 @@
 import { useEffect } from "react";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { appIpc, isTauri, listen } from "@sielmi/ipc";
 import { useUiStore } from "@sielmi/core";
 import { routeTree } from "./routes/-tree.gen";
 
-// ── TanStack Query 客户端（Gate 0 占位，无缓存策略）───────────────────
+// ── TanStack Query 客户端（本地 Tauri IPC 不应盲目自动重试）───────────
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000, // 30s 占位
-      retry: 1,
+      staleTime: 30_000,
+      retry: false,
     },
   },
 });
@@ -46,11 +45,12 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) return;
     const rafId = requestAnimationFrame(() => {
-      void invoke("app_ready").catch(() => {
+      void appIpc.ready().catch(() => {
         // 浏览器预览或测试环境忽略
       });
     });
 
+    let disposed = false;
     let unlisten: (() => void) | undefined;
     void listen<string>("menu://action", (event) => {
       const payload = event.payload;
@@ -67,10 +67,15 @@ export default function App() {
         );
       }
     }).then((fn) => {
-      unlisten = fn;
+      if (disposed) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       unlisten?.();
     };

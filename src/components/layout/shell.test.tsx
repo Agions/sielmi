@@ -8,6 +8,7 @@ import { AppShell } from "./shell";
 vi.mock("@tanstack/react-router", () => ({
   Outlet: () => <div data-testid="mock-outlet">Workspace Outlet</div>,
   useRouterState: () => ({ location: { pathname: "/prod" } }),
+  useLocation: () => ({ pathname: "/prod" }),
   useNavigate: () => vi.fn(),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
@@ -133,7 +134,7 @@ describe("AppShell", () => {
     await waitFor(() => {
       expect(useUiStore.getState().firstRunWizardOpen).toBe(true);
       expect(
-        screen.getByText("欢迎使用 sielmi 剧枢 Studio"),
+        screen.getByText("欢迎使用 sielmi 叙 Studio"),
       ).toBeInTheDocument();
     });
   });

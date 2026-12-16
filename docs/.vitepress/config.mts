@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: 'sielmi (剧枢) 架构与开发文档',
+  title: 'sielmi (叙) 架构与开发文档',
   description: '工业级 Rust Native + Multi-Agent 短剧 AI 叙事与视频工程自动化生产桌面引擎',
   lang: 'zh-CN',
   base: '/sielmi/',
@@ -11,7 +11,7 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', href: '/sielmi/favicon.ico' }],
     ['meta', { name: 'theme-color', content: '#F5C842' }],
-    ['meta', { name: 'keywords', content: 'sielmi, 剧枢, AI视频解说, Multi-Agent, Tauri 2, Rust, FFmpeg, 剪映草稿, 多平台母带定制' }]
+    ['meta', { name: 'keywords', content: 'sielmi, 叙, AI视频解说, Multi-Agent, Tauri 2, Rust, FFmpeg, 剪映草稿, 多平台母带定制' }]
   ],
 
   themeConfig: {
@@ -26,7 +26,7 @@ export default defineConfig({
       { text: '🔌 IPC 契约字典', link: '/api/cmd', activeMatch: '/api/' },
       { text: '🛠️ DevOps 与交付', link: '/devops/dev', activeMatch: '/devops/' },
       {
-        text: 'v1.3.0',
+        text: 'v1.4.0',
         items: [
           { text: 'Changelog 更新日志', link: 'https://github.com/Agions/sielmi/releases' },
           { text: 'GitHub 源码仓库', link: 'https://github.com/Agions/sielmi' },

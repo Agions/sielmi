@@ -1,6 +1,6 @@
 # 跨平台构建打包与持续交付指南 (Build & Release)
 
-本文档面向运维工程师与发行负责人，详细说明如何打包编译 **sielmi (剧枢)** 生产环境的跨平台桌面客户端安装包以及部署静态架构文档站点。
+本文档面向运维工程师与发行负责人，详细说明如何打包编译 **sielmi (叙)** 生产环境的跨平台桌面客户端安装包以及部署静态架构文档站点。
 
 ---
 
@@ -63,7 +63,7 @@ sequenceDiagram
     participant Release as GitHub Releases 分发中心
     participant Client as 终端客户端 (sielmi-update)
 
-    Developer->>Git: git tag v1.3.0 && git push origin v1.3.0
+    Developer->>Git: git tag v1.4.0 && git push origin v1.4.0
     Git->>CI: 触发 release.yml 流水线
     CI->>CI: 跨架构交叉编译 + 签名公钥加签 (Ed25519)
     CI->>Release: 上传 .dmg, .msi, latest.json 与 SHA-256 校验和

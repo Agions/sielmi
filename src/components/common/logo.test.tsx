@@ -11,11 +11,11 @@ describe("SielmiLogo", () => {
     expect(emblem).toHaveAttribute("height", "40");
   });
 
-  it("渲染横版 sielmi 剧枢中英双标形态 (horizontal)", () => {
+  it("渲染横版 sielmi 叙中英双标形态 (horizontal)", () => {
     render(<SielmiLogo variant="horizontal" size={36} />);
-    const logo = screen.getByLabelText("sielmi 剧枢 Logo");
+    const logo = screen.getByLabelText("sielmi 叙 Logo");
     expect(logo).toBeInTheDocument();
     expect(screen.getByText("sielmi")).toBeInTheDocument();
-    expect(screen.getByText("剧枢")).toBeInTheDocument();
+    expect(screen.getByText("叙")).toBeInTheDocument();
   });
 });

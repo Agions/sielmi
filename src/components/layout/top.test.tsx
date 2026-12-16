@@ -39,13 +39,15 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@hooks/query", () => ({
   useTauriQuery: () => ({
-    data: "1.3.0",
+    data: "1.4.0",
     isError: false,
     isLoading: false,
   }),
 }));
 
 vi.mock("@sielmi/ipc", () => ({
+  isTauri: () => mockIsTauri(),
+  getCurrentWindow: () => mockWin,
   themeIpc: {
     setLocale: vi.fn().mockResolvedValue(true),
   },
@@ -63,7 +65,7 @@ describe("TopBar", () => {
     render(<TopBar />);
 
     expect(screen.getByText("sielmi")).toBeInTheDocument();
-    expect(screen.getByText(/v1\.3\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/v1\.4\.0/)).toBeInTheDocument();
     expect(screen.getByText("已连接")).toBeInTheDocument();
   });
 

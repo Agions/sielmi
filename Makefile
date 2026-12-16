@@ -17,7 +17,7 @@
 # ── 版本号（单一真相来源：package.json）──────────────────
 VERSION := $(shell node -p "require('./package.json').version" 2>/dev/null)
 ifeq ($(VERSION),)
-  VERSION := 1.3.0
+  VERSION := 1.4.0
 endif
 
 # ── 颜色输出 ───────────────────────────────────────────────────────

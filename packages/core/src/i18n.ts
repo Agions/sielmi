@@ -38,7 +38,7 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     "action.enter": "进入制作工作台 →",
 
     // 首页 Dashboard
-    "home.welcome_title": "sielmi 剧枢 · 电影级 AI 视频叙事与解说工作室",
+    "home.welcome_title": "sielmi 叙 · 电影级 AI 视频叙事与解说工作室",
     "home.welcome_subtitle":
       "打造下一部爆款电影级短剧与影视解说作品 · Rust Native 多智能体协作引擎",
     "home.recent_title": "最近视频解说工程",
@@ -95,7 +95,7 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
 
     // 帮助中心
     "help.title": "帮助中心与教程指南",
-    "help.subtitle": "获取 7 步 AI 叙事工作流教程、快捷键指南与常见问题解答",
+    "help.subtitle": "获取 4 大创作工坊、6-Agent 协同教程、快捷键指南与常见问题解答",
     "help.search_placeholder": "🔎 搜索主题 (标题/关键词/正文)...",
     "help.all_cat": "全部",
     "help.guide": "教程",

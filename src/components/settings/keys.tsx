@@ -9,28 +9,12 @@ import { Card } from "@sielmi/ui";
 
 export function KeybindingsSection() {
   const SHORTCUTS = [
-    { key: "Space", desc: "时间轴播放 / 暂停切换", scope: "制作台 / 监看台" },
-    { key: "⌘ / Ctrl + Z", desc: "事务级撤销 (Undo)", scope: "全局" },
-    { key: "⇧ + ⌘ / Ctrl + Z", desc: "事务级重做 (Redo)", scope: "全局" },
-    {
-      key: "⌘ / Ctrl + S",
-      desc: "保存当前工程快照至本地 SQLite",
-      scope: "全局",
-    },
+    { key: "Space", desc: "监看台播放 / 暂停切换", scope: "创作工作台" },
+    { key: "⌘ / Ctrl + S", desc: "立即保存当前工程或设置", scope: "工作台 / 设置" },
+    { key: "⌘ / Ctrl + Z", desc: "事务级撤销 (Undo)", scope: "创作工作台" },
+    { key: "⇧ + ⌘ / Ctrl + Z", desc: "事务级重做 (Redo)", scope: "创作工作台" },
     { key: "⌘ / Ctrl + K", desc: "唤起全局智能命令面板", scope: "全局" },
-    { key: "← / →", desc: "时间轴微调步进 0.2 秒", scope: "制作台" },
-    { key: "Shift + ← / →", desc: "时间轴快进/快退 1.0 秒", scope: "制作台" },
-    { key: "Home / End", desc: "直接定位到时间轴头/尾", scope: "制作台" },
-    { key: "I", desc: "设定选区入点 (Mark In)", scope: "制作台" },
-    { key: "O", desc: "设定选区出点 (Mark Out)", scope: "制作台" },
-    {
-      key: "Esc",
-      desc: "清除 Mark 选区 / 取消片段选中 / 关闭模态弹窗",
-      scope: "全局",
-    },
-    { key: "M", desc: "静音/显示所选轨道", scope: "制作台" },
-    { key: "S", desc: "独奏/独显所选轨道", scope: "制作台" },
-    { key: "L", desc: "锁定/解锁轨道", scope: "制作台" },
+    { key: "Esc", desc: "关闭当前弹窗或命令面板", scope: "全局" },
   ];
 
   return (
@@ -40,7 +24,7 @@ export function KeybindingsSection() {
           全局生产力快捷键字典
         </h3>
         <p className="text-[11px] text-text-secondary">
-          提高剪辑推演与调色台操作效率的原生快捷键映射
+          当前已实装并生效的原生快捷键映射（所见即所得）
         </p>
       </div>
 
@@ -58,7 +42,7 @@ export function KeybindingsSection() {
                 {item.scope}
               </div>
             </div>
-            <kbd className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-xs font-bold text-gold shadow-inner">
+            <kbd className="rounded-lg border border-border-strong bg-surface px-2.5 py-1 font-mono text-xs font-bold text-gold shadow-inner">
               {item.key}
             </kbd>
           </div>

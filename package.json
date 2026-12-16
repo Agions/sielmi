@@ -1,9 +1,9 @@
 {
   "name": "sielmi",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
-  "description": "sielmi (剧枢) · 电影级多智能体影视叙事与智能解说创作平台 (Tauri 2 + Rust + React 19)",
+  "description": "sielmi (叙) · 电影级多智能体影视叙事与智能解说创作平台 (Tauri 2 + Rust + React 19)",
   "scripts": {
     "gen:ipc": "node scripts/gen-ipc.mjs",
     "gen:ipc:check": "node scripts/gen-ipc.mjs --check",

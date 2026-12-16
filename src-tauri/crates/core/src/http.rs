@@ -124,6 +124,43 @@ pub fn validate_endpoint_url(
     Ok(parsed)
 }
 
+/// 异步 DNS 解析后二次校验端点 URL，阻断 DNS Rebinding 绕过 SSRF 防护
+pub async fn validate_endpoint_url_resolved(
+    raw_url: &str,
+    allow_private_lan: bool,
+) -> Result<reqwest::Url, SielmiError> {
+    let parsed = validate_endpoint_url(raw_url, allow_private_lan)?;
+    let Some(host) = parsed.host_str() else {
+        return Err(SielmiError::InvalidInput("端点 URL 缺少主机名".into()));
+    };
+    let port = parsed.port_or_known_default().unwrap_or(443);
+
+    // 若为域名，异步解析 A/AAAA 记录并逐一核验目标 IP
+    if host
+        .trim_matches(|c| c == '[' || c == ']')
+        .parse::<IpAddr>()
+        .is_err()
+    {
+        if let Ok(addrs) = tokio::net::lookup_host((host, port)).await {
+            for addr in addrs {
+                let ip_str = addr.ip().to_string();
+                if is_blocked_metadata_or_unspecified(&ip_str) {
+                    return Err(SielmiError::InvalidInput(format!(
+                        "安全策略已拦截解析至高危地址的域名: {host} -> {ip_str}"
+                    )));
+                }
+                if !allow_private_lan && is_private_or_loopback_host(&ip_str) {
+                    return Err(SielmiError::InvalidInput(format!(
+                        "安全策略已拦截解析至内网地址的域名: {host} -> {ip_str}"
+                    )));
+                }
+            }
+        }
+    }
+
+    Ok(parsed)
+}
+
 /// 带指数退避与 429 `Retry-After` 感知的异步 HTTP 重试发送器
 pub async fn send_with_retry<F>(
     mut build_req: F,

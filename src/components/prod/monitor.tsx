@@ -17,8 +17,8 @@
  */
 
 import { memo, useRef, useEffect, useMemo, useState } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { assetsIpc } from "@sielmi/ipc";
+import { assetsIpc, convertFileSrc } from "@sielmi/ipc";
+import { playbackClock } from "@sielmi/core";
 import { formatTime } from "@sielmi/utils";
 import { toast } from "sonner";
 import {
@@ -99,6 +99,16 @@ export const CinemaMonitor = memo(function CinemaMonitor({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const bgmRef = useRef<HTMLAudioElement | null>(null);
+  const timecodeRef = useRef<HTMLSpanElement | null>(null);
+
+  // 订阅高频播放时钟总线，直接驱动时间码 DOM，脱离 React 渲染树
+  useEffect(() => {
+    return playbackClock.subscribe((nextTime) => {
+      if (timecodeRef.current) {
+        timecodeRef.current.textContent = `${formatTime(nextTime)} / ${formatTime(duration)}`;
+      }
+    });
+  }, [duration]);
 
   // 构图比例与短剧安全区状态
   const [aspectRatio, setAspectRatio] = useState<AspectRatioKind>("9:16");
@@ -199,8 +209,11 @@ export const CinemaMonitor = memo(function CinemaMonitor({
     if (voice && Math.abs(voice.currentTime - currentTime) > 0.4) {
       voice.currentTime = currentTime;
     }
-    if (bgm && Math.abs(bgm.currentTime - currentTime) > 0.4) {
-      bgm.currentTime = currentTime % (bgm.duration || 1);
+    if (bgm && Number.isFinite(bgm.duration) && bgm.duration > 0) {
+      const targetBgmTime = currentTime % bgm.duration;
+      if (Math.abs(bgm.currentTime - targetBgmTime) > 0.4) {
+        bgm.currentTime = targetBgmTime;
+      }
     }
   }, [currentTime]);
 
@@ -211,6 +224,9 @@ export const CinemaMonitor = memo(function CinemaMonitor({
     }
     if (voiceRef.current) {
       voiceRef.current.playbackRate = playbackRate;
+    }
+    if (bgmRef.current) {
+      bgmRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate]);
 
@@ -272,12 +288,12 @@ export const CinemaMonitor = memo(function CinemaMonitor({
   const getContainerRatioStyle = () => {
     switch (aspectRatio) {
       case "16:9":
-        return "h-[210px] w-[373px] max-w-full";
+        return "w-full max-w-[640px] max-h-[clamp(240px,38vh,380px)] aspect-video";
       case "1:1":
-        return "h-[210px] w-[210px]";
+        return "h-[clamp(250px,38vh,390px)] aspect-square";
       case "9:16":
       default:
-        return "h-[210px] w-[118px] sm:w-[130px]";
+        return "h-[clamp(270px,42vh,440px)] aspect-[9/16]";
     }
   };
 
@@ -289,7 +305,7 @@ export const CinemaMonitor = memo(function CinemaMonitor({
         : "1080×1080";
 
   return (
-    <div className="studio-panel relative flex flex-col items-center justify-center rounded-2xl p-3 min-h-[270px] max-h-[310px]">
+    <div className="studio-panel relative flex flex-col items-center justify-center rounded-2xl p-3 pt-10 min-h-[340px] h-[clamp(350px,50vh,520px)]">
       {/* 顶部工具栏: 构图比例切换器 + 短剧安全区开关 */}
       <div className="absolute top-2.5 left-3 flex items-center gap-1.5 z-20">
         <div className="flex items-center rounded-lg bg-surface-elevated/95 border border-border p-0.5 text-[9px] font-mono backdrop-blur-md shadow-[var(--studio-inset-highlight)]">
@@ -474,9 +490,12 @@ export const CinemaMonitor = memo(function CinemaMonitor({
               </div>
             )}
 
-            {/* 实时 60fps 花字字幕叠层 (Subtitle Overlay) */}
+            {/* 实时 60fps 花字字幕叠层 (Subtitle Overlay，隔离浅色主题文本覆写) */}
             {activeSubtitle && (
-              <div className="absolute bottom-5 inset-x-2 flex items-center justify-center text-center pointer-events-none z-10 animate-fade-in">
+              <div
+                data-video-overlay="true"
+                className="absolute bottom-5 inset-x-2 flex items-center justify-center text-center pointer-events-none z-10 animate-fade-in"
+              >
                 <span className={getSubtitleClass(subtitleStyle)}>
                   {activeSubtitle.text}
                 </span>
@@ -555,7 +574,10 @@ export const CinemaMonitor = memo(function CinemaMonitor({
           {isPlaying ? <IconPause size={12} /> : <IconPlay size={12} />}
         </button>
 
-        <span className="font-mono text-[11px] text-text-secondary tabular-nums">
+        <span
+          ref={timecodeRef}
+          className="font-mono text-[11px] text-text-secondary tabular-nums"
+        >
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
 

@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, type DependencyList } from "react";
-import { listen, type Event, type UnlistenFn } from "@tauri-apps/api/event";
+import { listen, type TauriEvent as Event, type UnlistenFn } from "@sielmi/ipc";
 
 export type TauriEventHandler<T = unknown> = (event: Event<T>) => void;
 

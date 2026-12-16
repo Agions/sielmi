@@ -8,11 +8,13 @@
  */
 
 import { lazy, Suspense, useEffect } from "react";
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { ErrorBoundary } from "@sielmi/ui";
 import { Sidebar } from "./side";
 import { TopBar } from "./top";
 import { NAVIGATE_EVENT } from "../../utils/toast";
 import {
+  getEffectiveTheme,
   useThemeStore,
   useSettingsStore,
   useUiStore,
@@ -29,6 +31,7 @@ const FirstRunWizard = lazy(() =>
 
 export function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const theme = useThemeStore((s) => s.theme);
   const commandPaletteOpen = useUiStore((s) => s.commandPaletteOpen);
   const firstRunWizardOpen = useUiStore((s) => s.firstRunWizardOpen);
@@ -88,16 +91,19 @@ export function AppShell() {
     })();
   }, []);
 
-  // 同步主题到 <html data-theme="...">
+  // 同步主题到 <html data-theme="..."> 并实时监听系统外观切换
   useEffect(() => {
     const root = document.documentElement;
-    const effective =
-      theme === "system"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : theme;
-    root.dataset.theme = effective;
+    const apply = () => {
+      root.dataset.theme = getEffectiveTheme(theme);
+    };
+    apply();
+    if (theme !== "system" || typeof window === "undefined" || !window.matchMedia) {
+      return;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener?.("change", apply);
+    return () => mq.removeEventListener?.("change", apply);
   }, [theme]);
 
   return (
@@ -113,7 +119,9 @@ export function AppShell() {
       <div className="flex flex-1 min-h-0 flex-col-reverse md:flex-row overflow-hidden">
         <Sidebar />
         <main className="flex-1 min-h-0 overflow-y-auto scroll-touch">
-          <Outlet />
+          <ErrorBoundary resetKeys={[location.pathname]}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
       {/* 全局 ⌘K 命令面板 (按需懒加载) */}

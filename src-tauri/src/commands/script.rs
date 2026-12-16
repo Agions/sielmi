@@ -194,18 +194,20 @@ pub async fn script_generate(
         model: final_model,
         max_tokens: Some(2048),
         temperature: Some(0.7),
-        stream: false,
+        stream: true,
         images_base64,
     };
 
-    let resp = generator.chat(&req).await?;
+    let app_stream = app.clone();
+    let resp = generator
+        .chat_stream(&req, &move |delta| {
+            let _ = app_stream.emit("script:token", delta);
+        })
+        .await?;
 
     let text = resp.content;
     let word_count = text.chars().count();
     let estimated_duration_sec = (word_count as u32 / 4).max(10); // 约4字/秒
-
-    // 流式广播完整生成结果
-    let _ = app.emit("script:token", &text);
 
     // 提取 Hook 文本（优先匹配 [HOOK ...] 标记，若无则提取开头第 1 句高光设问）
     let hook_text = if let Some(pos) = text.find("[HOOK") {

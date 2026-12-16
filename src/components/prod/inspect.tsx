@@ -62,6 +62,93 @@ interface ProductionInspectorProps {
   onGenerateScript: () => Promise<void>;
 }
 
+const ConnectedScriptPanel = memo(function ConnectedScriptPanel({
+  onGenerateScript,
+  blackboard,
+  mediaPath,
+}: {
+  onGenerateScript: () => Promise<void>;
+  blackboard?: Blackboard | null;
+  mediaPath: string | null;
+}) {
+  const llmProvider = useWorkshopStore((s) => s.llmProvider);
+  const setLlmProvider = useWorkshopStore((s) => s.setLlmProvider);
+  const scriptStyle = useWorkshopStore((s) => s.scriptStyle);
+  const setScriptStyle = useWorkshopStore((s) => s.setScriptStyle);
+  const userPrompt = useWorkshopStore((s) => s.userPrompt);
+  const setUserPrompt = useWorkshopStore((s) => s.setUserPrompt);
+  const scriptText = useWorkshopStore((s) => s.scriptText);
+  const setScriptText = useWorkshopStore((s) => s.setScriptText);
+  const isGeneratingScript = useWorkshopStore((s) => s.isGeneratingScript);
+  const markDirty = useWorkshopStore((s) => s.markDirty);
+
+  return (
+    <ScriptStudioPanel
+      llmProvider={llmProvider}
+      onLlmProviderChange={setLlmProvider}
+      scriptStyle={scriptStyle}
+      onScriptStyleChange={setScriptStyle}
+      userPrompt={userPrompt}
+      onUserPromptChange={setUserPrompt}
+      scriptText={scriptText}
+      onScriptTextChange={(text) => {
+        setScriptText(text);
+        markDirty("voiceDirty", Boolean(useWorkshopStore.getState().voiceAudioPath));
+        markDirty("exportDirty", true);
+      }}
+      isGeneratingScript={isGeneratingScript}
+      onGenerateScript={onGenerateScript}
+      blackboard={blackboard}
+      mediaPath={mediaPath}
+    />
+  );
+});
+
+const ConnectedVoicePanel = memo(function ConnectedVoicePanel() {
+  const voiceEngine = useWorkshopStore((s) => s.voiceEngine);
+  const setVoiceEngine = useWorkshopStore((s) => s.setVoiceEngine);
+  const scriptText = useWorkshopStore((s) => s.scriptText);
+  const setVoiceAudioPath = useWorkshopStore((s) => s.setVoiceAudioPath);
+
+  return (
+    <VoiceStudioPanel
+      voiceEngine={voiceEngine}
+      onVoiceEngineChange={setVoiceEngine}
+      scriptText={scriptText}
+      onAudioGenerated={setVoiceAudioPath}
+    />
+  );
+});
+
+const ConnectedExportPanel = memo(function ConnectedExportPanel({
+  currentProject,
+}: {
+  currentProject: ProjectRecord | null;
+}) {
+  const antiDupZoom = useWorkshopStore((s) => s.antiDupZoom);
+  const setAntiDupZoom = useWorkshopStore((s) => s.setAntiDupZoom);
+  const enableAmbientBlur = useWorkshopStore((s) => s.enableAmbientBlur);
+  const setEnableAmbientBlur = useWorkshopStore((s) => s.setEnableAmbientBlur);
+  const voiceAudioPath = useWorkshopStore((s) => s.voiceAudioPath);
+  const voiceDuration = useWorkshopStore((s) => s.voiceDuration);
+  const subtitleSegments = useWorkshopStore((s) => s.subtitleSegments);
+  const sceneCuts = useWorkshopStore((s) => s.sceneCuts);
+
+  return (
+    <ExportStudioPanel
+      currentProject={currentProject}
+      antiDupZoom={antiDupZoom}
+      onAntiDupZoomChange={setAntiDupZoom}
+      enableAmbientBlur={enableAmbientBlur}
+      onEnableAmbientBlurChange={setEnableAmbientBlur}
+      voiceAudioPath={voiceAudioPath}
+      voiceDuration={voiceDuration}
+      subtitles={subtitleSegments}
+      sceneCuts={sceneCuts}
+    />
+  );
+});
+
 export const ProductionInspector = memo(function ProductionInspector({
   currentProject,
   currentStepIndex,
@@ -79,34 +166,10 @@ export const ProductionInspector = memo(function ProductionInspector({
   const locale = useSettingsStore((s) => s.locale);
   const isEn = locale === "en-US";
 
+  // 仅订阅导航态，叶子工坊参数下沉至各自 Connected* 面板隔离重渲染
   const activeTab = useWorkshopStore((s) => s.activeTab);
   const setActiveTab = useWorkshopStore((s) => s.setActiveTab);
   const setActiveWorkshop = useWorkshopStore((s) => s.setActiveWorkshop);
-
-  const llmProvider = useWorkshopStore((s) => s.llmProvider);
-  const setLlmProvider = useWorkshopStore((s) => s.setLlmProvider);
-  const scriptStyle = useWorkshopStore((s) => s.scriptStyle);
-  const setScriptStyle = useWorkshopStore((s) => s.setScriptStyle);
-  const userPrompt = useWorkshopStore((s) => s.userPrompt);
-  const setUserPrompt = useWorkshopStore((s) => s.setUserPrompt);
-  const scriptText = useWorkshopStore((s) => s.scriptText);
-  const setScriptText = useWorkshopStore((s) => s.setScriptText);
-  const isGeneratingScript = useWorkshopStore((s) => s.isGeneratingScript);
-
-  const voiceEngine = useWorkshopStore((s) => s.voiceEngine);
-  const setVoiceEngine = useWorkshopStore((s) => s.setVoiceEngine);
-  const voiceAudioPath = useWorkshopStore((s) => s.voiceAudioPath);
-  const setVoiceAudioPath = useWorkshopStore((s) => s.setVoiceAudioPath);
-  const voiceDuration = useWorkshopStore((s) => s.voiceDuration);
-
-  const antiDupZoom = useWorkshopStore((s) => s.antiDupZoom);
-  const setAntiDupZoom = useWorkshopStore((s) => s.setAntiDupZoom);
-  const enableAmbientBlur = useWorkshopStore((s) => s.enableAmbientBlur);
-  const setEnableAmbientBlur = useWorkshopStore((s) => s.setEnableAmbientBlur);
-
-  const subtitleSegments = useWorkshopStore((s) => s.subtitleSegments);
-  const sceneCuts = useWorkshopStore((s) => s.sceneCuts);
-  const markDirty = useWorkshopStore((s) => s.markDirty);
 
   const handleTabSwitch = (t: WorkshopTab) => {
     setIsDualDock(false);
@@ -116,26 +179,7 @@ export const ProductionInspector = memo(function ProductionInspector({
     else if (t === "export") setActiveWorkshop("export");
   };
 
-  const renderScriptPanel = () => (
-    <ScriptStudioPanel
-      llmProvider={llmProvider}
-      onLlmProviderChange={setLlmProvider}
-      scriptStyle={scriptStyle}
-      onScriptStyleChange={setScriptStyle}
-      userPrompt={userPrompt}
-      onUserPromptChange={setUserPrompt}
-      scriptText={scriptText}
-      onScriptTextChange={(text) => {
-        setScriptText(text);
-        markDirty("voiceDirty", Boolean(voiceAudioPath));
-        markDirty("exportDirty", true);
-      }}
-      isGeneratingScript={isGeneratingScript}
-      onGenerateScript={onGenerateScript}
-      blackboard={blackboard}
-      mediaPath={currentProject?.project.media_files[0]?.path ?? null}
-    />
-  );
+  const mediaPath = currentProject?.project.media_files[0]?.path ?? null;
 
   return (
     <aside className="flex h-full flex-col border-l border-border bg-surface p-3.5 gap-3 overflow-y-auto">
@@ -222,7 +266,13 @@ export const ProductionInspector = memo(function ProductionInspector({
               </span>
               <span className="text-[10px] text-text-muted font-mono">Panel 1</span>
             </div>
-            <Suspense fallback={null}>{renderScriptPanel()}</Suspense>
+            <Suspense fallback={null}>
+              <ConnectedScriptPanel
+                onGenerateScript={onGenerateScript}
+                blackboard={blackboard}
+                mediaPath={mediaPath}
+              />
+            </Suspense>
           </div>
 
           <div className="rounded-xl border border-gold/30 bg-surface-elevated/45 p-2.5 space-y-2 shadow-[var(--studio-inset-highlight)]">
@@ -234,12 +284,7 @@ export const ProductionInspector = memo(function ProductionInspector({
               <span className="text-[10px] text-text-muted font-mono">Panel 2</span>
             </div>
             <Suspense fallback={null}>
-              <VoiceStudioPanel
-                voiceEngine={voiceEngine}
-                onVoiceEngineChange={setVoiceEngine}
-                scriptText={scriptText}
-                onAudioGenerated={setVoiceAudioPath}
-              />
+              <ConnectedVoicePanel />
             </Suspense>
           </div>
         </div>
@@ -261,31 +306,20 @@ export const ProductionInspector = memo(function ProductionInspector({
           )}
 
           {/* Tab 1: AI 独白剧本工坊 */}
-          {activeTab === "script" && renderScriptPanel()}
-
-          {/* Tab 2: 人声克隆与 TTS */}
-          {activeTab === "voice" && (
-            <VoiceStudioPanel
-              voiceEngine={voiceEngine}
-              onVoiceEngineChange={setVoiceEngine}
-              scriptText={scriptText}
-              onAudioGenerated={setVoiceAudioPath}
+          {activeTab === "script" && (
+            <ConnectedScriptPanel
+              onGenerateScript={onGenerateScript}
+              blackboard={blackboard}
+              mediaPath={mediaPath}
             />
           )}
 
+          {/* Tab 2: 人声克隆与 TTS */}
+          {activeTab === "voice" && <ConnectedVoicePanel />}
+
           {/* Tab 3: 8 维消重矩阵与剪映草稿交付工坊 */}
           {activeTab === "export" && (
-            <ExportStudioPanel
-              currentProject={currentProject}
-              antiDupZoom={antiDupZoom}
-              onAntiDupZoomChange={setAntiDupZoom}
-              enableAmbientBlur={enableAmbientBlur}
-              onEnableAmbientBlurChange={setEnableAmbientBlur}
-              voiceAudioPath={voiceAudioPath}
-              voiceDuration={voiceDuration}
-              subtitles={subtitleSegments}
-              sceneCuts={sceneCuts}
-            />
+            <ConnectedExportPanel currentProject={currentProject} />
           )}
         </Suspense>
       )}

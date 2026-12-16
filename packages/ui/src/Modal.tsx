@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export interface ModalProps {
   open: boolean;
@@ -19,14 +20,27 @@ export function Modal({
   footer,
   maxWidth = "md",
 }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    if (!open) return;
+
+    const prevActive = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) {
+      if (e.key === "Escape") {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      prevActive?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -39,7 +53,7 @@ export function Modal({
     "2xl": "max-w-2xl",
   }[maxWidth];
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
@@ -49,7 +63,9 @@ export function Modal({
 
       {/* Dialog Window */}
       <div
-        className={`relative z-10 flex max-h-[90dvh] w-full flex-col ${maxWidthClass} rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[var(--studio-inset-highlight),0_24px_64px_-12px_rgba(0,0,0,0.65)] animate-fade-in`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`relative z-10 flex max-h-[90dvh] w-full flex-col ${maxWidthClass} rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[var(--studio-inset-highlight),0_24px_64px_-12px_rgba(0,0,0,0.65)] animate-fade-in outline-none`}
         role="dialog"
         aria-modal="true"
       >
@@ -105,4 +121,9 @@ export function Modal({
       </div>
     </div>
   );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(content, document.body);
+  }
+  return content;
 }

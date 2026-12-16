@@ -1,5 +1,5 @@
 /**
- * sielmi v1.3.0 · 剧枢 — 4 大工坊分阶流转与响应式创作中心 (声明式总装路由)
+ * sielmi v1.3.0 · 叙 — 4 大工坊分阶流转与响应式创作中心 (声明式总装路由)
  *
  * 工业级影视智能体创作全流程体系:
  * - W1: 素材与对白摄取工坊 (Asset Hub: 视频摄取 / 场景拆条 / 格式探测)
@@ -16,16 +16,16 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BatchImportDialog } from "@components/dialogs/import";
-import { ProductionHeader } from "@components/prod/header";
+import { ProductionHeader, type StudioFocusMode } from "@components/prod/header";
 import { ProductionLeftSidebar } from "@components/prod/side";
 import { ProductionWorkspace } from "@components/prod/work";
 import { ProductionInspector } from "@components/prod/inspect";
-import { StudioFlowGuide } from "@components/prod/guide";
 import { EngineReadinessBar } from "@components/common/ready";
 import { useSettingsStore } from "@sielmi/core";
+import { ErrorBoundary } from "@sielmi/ui";
 import { useProductionSession } from "@hooks/session";
+import { showActionableError } from "../utils/toast";
 
-type StudioFocusMode = "balanced" | "storyboard" | "inspector";
 type MobileStudioPane = "workspace" | "pipeline" | "inspector";
 
 const DEFAULT_LEFT_WIDTH = 256;
@@ -68,6 +68,7 @@ function ProductionCinemaStudio() {
   const [focusMode, setFocusMode] = useState<StudioFocusMode>("balanced");
   const [mobilePane, setMobilePane] = useState<MobileStudioPane>("workspace");
   const dragSideRef = useRef<"left" | "right" | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
   const leftColRef = useRef<HTMLDivElement>(null);
   const rightColRef = useRef<HTMLDivElement>(null);
   const pendingWidthRef = useRef<number | null>(null);
@@ -76,10 +77,13 @@ function ProductionCinemaStudio() {
   const handleMouseMove = useCallback((e: MouseEvent) => {
     const side = dragSideRef.current;
     if (!side) return;
+    const rect = splitContainerRef.current?.getBoundingClientRect();
+    const relLeft = rect ? e.clientX - rect.left : e.clientX;
+    const relRight = rect ? rect.right - e.clientX : window.innerWidth - e.clientX;
     const next =
       side === "left"
-        ? Math.min(380, Math.max(200, e.clientX))
-        : Math.min(480, Math.max(290, window.innerWidth - e.clientX));
+        ? Math.min(380, Math.max(200, relLeft))
+        : Math.min(480, Math.max(290, relRight));
     pendingWidthRef.current = next;
     if (resizeRafRef.current !== null) return;
     resizeRafRef.current = requestAnimationFrame(() => {
@@ -144,15 +148,19 @@ function ProductionCinemaStudio() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg select-none font-sans">
-      {/* ── 1. 顶部 4 大工坊分阶流转与响应式脏标记总控栏 ── */}
+      {/* ── 1. 统一单行极简电影暗房总控栏 (Unified Studio Bar · 44px) ── */}
       <ProductionHeader
         projectName={currentProject?.project?.name}
         hasUploadedVideo={hasUploadedVideo}
         onUndo={() =>
-          void undoProject().then(() => toast.info("已撤销 (Undo)"))
+          void undoProject()
+            .then(() => toast.info("已撤销 (Undo)"))
+            .catch((err) => showActionableError("撤销失败", err))
         }
         onRedo={() =>
-          void redoProject().then(() => toast.info("已重做 (Redo)"))
+          void redoProject()
+            .then(() => toast.info("已重做 (Redo)"))
+            .catch((err) => showActionableError("重做失败", err))
         }
         onRenameProject={(nextName) =>
           void renameProject(nextName)
@@ -165,45 +173,14 @@ function ProductionCinemaStudio() {
         }
         onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
         isAgentRunning={isAgentRunning}
+        focusMode={focusMode}
+        onChangeFocusMode={applyFocusMode}
       />
 
-      {/* ── 1b. 轻量布局聚焦模式与遥测控制条（桌面端三栏视角 + 快捷键，窄屏分段切换） ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/80 px-3 py-1.5 text-[11px] text-text-muted backdrop-blur-sm lg:px-4">
-        <div className="hidden lg:flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated/80 px-2 py-0.5 font-mono text-[10px] text-text-secondary">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isAgentRunning
-                  ? "bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.7)]"
-                  : hasUploadedVideo
-                    ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]"
-                    : "bg-gold/80"
-              }`}
-            />
-            <span>
-              {isAgentRunning
-                ? isEn
-                  ? "6-Agent Running"
-                  : "6-Agent 流水线运行中"
-                : hasUploadedVideo
-                  ? isEn
-                    ? "6-Agent Ready"
-                    : "单视频 6-Agent 就绪"
-                  : isEn
-                    ? "Waiting for Video"
-                    : "等待导入原片"}
-            </span>
-          </span>
-          <span className="font-mono text-[10px] text-text-muted tabular-nums">
-            {isEn
-              ? `48kHz A/V Sync · ${currentProject?.project?.media_files?.length ?? 0} Media`
-              : `48kHz 声画磁吸 · 媒体 ${currentProject?.project?.media_files?.length ?? 0} 项`}
-          </span>
-        </div>
-
-        {/* iPhone / iPad 竖屏分段面板切换器 */}
+      {/* ── 1b. 仅移动端 (< lg) 渲染的分段面板切换器 ── */}
+      <div className="flex items-center border-b border-border bg-surface/80 px-3 py-1.5 lg:hidden">
         <div
-          className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border bg-bg p-0.5 lg:hidden"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border bg-bg p-0.5"
           role="tablist"
           aria-label={isEn ? "Mobile workspace view" : "移动端工作区视图切换"}
         >
@@ -230,51 +207,16 @@ function ProductionCinemaStudio() {
             </button>
           ))}
         </div>
-
-        <div className="ml-auto hidden lg:flex items-center gap-2.5">
-          <span className="text-[10.5px] font-medium text-text-muted">
-            {isEn ? "Layout" : "工作区视角"}
-          </span>
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 shadow-[var(--studio-inset-highlight)]">
-            {(
-              [
-                ["balanced", isEn ? "Balanced" : "三栏标准"],
-                ["storyboard", isEn ? "Storyboard" : "分镜聚焦"],
-                ["inspector", isEn ? "Voice & Export" : "配音与导出"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => applyFocusMode(mode)}
-                className={`rounded-md px-2.5 py-0.5 text-[11px] transition-all duration-150 cursor-pointer ${
-                  focusMode === mode
-                    ? "bg-surface text-gold border border-gold/35 font-semibold shadow-[var(--studio-inset-highlight)]"
-                    : "border border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-muted"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
-      {/* ── 1c. 引擎前置就绪度紧凑提醒条（全部就绪时自动隐藏） ── */}
+      {/* ── 1c. 引擎前置就绪度紧凑提醒条（全部就绪时自动隐藏，不占桌面高度） ── */}
       <EngineReadinessBar compact />
 
-      {/* ── 1d. 单主线 4 步进度与下一步唯一主动作引导条 ── */}
-      <StudioFlowGuide
-        hasUploadedVideo={hasUploadedVideo}
-        isAgentRunning={isAgentRunning}
-        hasBreakpoint={Boolean(breakpoint)}
-        onImportVideo={() => void handleDirectImportVideo()}
-        onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
-        onFocusInspector={() => setMobilePane("inspector")}
-      />
-
       {/* ── 2. 中间可拖拽三栏主体架构（< lg 自动切换单栏全宽视窗） ── */}
-      <div className="flex flex-1 min-h-0 overflow-hidden bg-bg">
+      <div
+        ref={splitContainerRef}
+        className="flex flex-1 min-h-0 overflow-hidden bg-bg"
+      >
         {/* ── 左栏: Multi-Agent 动态 DAG 机架 & 场景切片 ── */}
         <div
           ref={leftColRef}
@@ -283,13 +225,15 @@ function ProductionCinemaStudio() {
             mobilePane === "pipeline" ? "flex w-full" : "hidden"
           } h-full min-h-0 shrink-0 overflow-hidden bg-surface/35 lg:flex lg:w-[var(--left-w)]`}
         >
-          <ProductionLeftSidebar
-            currentStepIndex={currentStepIndex}
-            mediaPath={mediaPath}
-            workflowProfile={workflowProfile}
-            dagSnapshot={dagSnapshot}
-            isAgentRunning={isAgentRunning}
-          />
+          <ErrorBoundary compact resetKeys={[currentProject?.project?.id]}>
+            <ProductionLeftSidebar
+              currentStepIndex={currentStepIndex}
+              mediaPath={mediaPath}
+              workflowProfile={workflowProfile}
+              dagSnapshot={dagSnapshot}
+              isAgentRunning={isAgentRunning}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* 左分隔拖拽条（桌面端 NLE 握把） */}
@@ -310,13 +254,15 @@ function ProductionCinemaStudio() {
             mobilePane === "workspace" ? "flex w-full" : "hidden"
           } h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-bg lg:flex`}
         >
-          <ProductionWorkspace
-            hasUploadedVideo={hasUploadedVideo}
-            mediaPath={mediaPath}
-            mediaDuration={mediaDuration}
-            mediaFiles={currentProject?.project?.media_files ?? []}
-            onImportVideo={handleDirectImportVideo}
-          />
+          <ErrorBoundary compact resetKeys={[currentProject?.project?.id]}>
+            <ProductionWorkspace
+              hasUploadedVideo={hasUploadedVideo}
+              mediaPath={mediaPath}
+              mediaDuration={mediaDuration}
+              mediaFiles={currentProject?.project?.media_files ?? []}
+              onImportVideo={handleDirectImportVideo}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* 右分隔拖拽条（桌面端 NLE 握把） */}
@@ -339,19 +285,21 @@ function ProductionCinemaStudio() {
             mobilePane === "inspector" ? "flex w-full" : "hidden"
           } h-full min-h-0 shrink-0 overflow-hidden bg-surface/35 lg:flex lg:w-[var(--right-w)]`}
         >
-          <ProductionInspector
-            currentProject={currentProject}
-            currentStepIndex={currentStepIndex}
-            isAgentRunning={isAgentRunning}
-            agentAutoMode={agentAutoMode}
-            onToggleAutoMode={setAgentAutoMode}
-            onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
-            agentMessages={agentMessages}
-            breakpoint={breakpoint}
-            blackboard={blackboard}
-            onApproveBreakpoint={handleApproveBreakpoint}
-            onGenerateScript={handleScriptGenerate}
-          />
+          <ErrorBoundary compact resetKeys={[currentProject?.project?.id]}>
+            <ProductionInspector
+              currentProject={currentProject}
+              currentStepIndex={currentStepIndex}
+              isAgentRunning={isAgentRunning}
+              agentAutoMode={agentAutoMode}
+              onToggleAutoMode={setAgentAutoMode}
+              onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
+              agentMessages={agentMessages}
+              breakpoint={breakpoint}
+              blackboard={blackboard}
+              onApproveBreakpoint={handleApproveBreakpoint}
+              onGenerateScript={handleScriptGenerate}
+            />
+          </ErrorBoundary>
         </div>
       </div>
 

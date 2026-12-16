@@ -1,6 +1,6 @@
 # 全量 Tauri IPC 指令契约字典 (Commands Dictionary)
 
-本文档汇总了 **sielmi (剧枢)** 前后端通信的全部 Tauri Command，按业务领域分类整理，列出命令名、入参及返回类型。前后端类型定义由 `pnpm gen:ipc` 自动同步至 `@sielmi/ipc/src/types.gen.ts`，确保类型绝对安全与单一真相源。
+本文档汇总了 **sielmi (叙)** 前后端通信的全部 Tauri Command，按业务领域分类整理，列出命令名、入参及返回类型。前后端类型定义由 `pnpm gen:ipc` 自动同步至 `@sielmi/ipc/src/types.gen.ts`，确保类型绝对安全与单一真相源。
 
 ---
 

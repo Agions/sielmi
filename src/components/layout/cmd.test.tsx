@@ -67,7 +67,7 @@ describe("CommandPalette (⌘K)", () => {
       </QueryClientProvider>,
     );
 
-    const searchInput = screen.getByPlaceholderText(/搜索 7 步解说步骤/);
+    const searchInput = screen.getByPlaceholderText(/搜索 4 大工坊/);
     expect(searchInput).toBeInTheDocument();
 
     const homeOption = screen.getByText("首页");

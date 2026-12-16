@@ -14,7 +14,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { showActionableError } from "../utils/toast";
-import { projectIpc, scriptIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
+import {
+  isTauri,
+  listen,
+  projectIpc,
+  scriptIpc,
+  type Project,
+  type ProjectRecord,
+} from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useAgentWorkflow } from "@hooks/agent";
 import { useProject } from "@hooks/project";
@@ -28,13 +35,21 @@ import {
 
 const AUTO_SAVE_DEBOUNCE_MS = 800;
 
+// 模块级初始化互斥锁：防止 React StrictMode 双挂载或快速重渲染时重复创建空白工程
+let inflightInitProject: Promise<ProjectRecord | null> | null = null;
+
 export function useProductionSession() {
   const qc = useQueryClient();
   const setCurrentRecord = useProjectStore((s) => s.setCurrentRecord);
   const storeProject = useProjectStore((s) => s.current);
   const storePath = useProjectStore((s) => s.currentPath);
   const { importFromPaths, items: mediaItems } = useAssets();
-  const { undo: undoProject, redo: redoProject, rename: renameProject } = useProject();
+  const {
+    undo: undoProject,
+    redo: redoProject,
+    rename: renameProject,
+    save: saveProject,
+  } = useProject();
 
   const [showImport, setShowImport] = useState(false);
 
@@ -64,43 +79,54 @@ export function useProductionSession() {
     return cachedRecord ?? null;
   }, [storeProject, storePath, cachedRecord]);
 
-  const lastSavedSigRef = useRef<string>("");
-
-  // 初始化最近打开工程或空白工程
+  // 初始化最近打开工程或空白工程（带 in-flight 互斥锁与卸载守卫，防 StrictMode 重复建工程）
   useEffect(() => {
-    if (!currentProject) {
-      void projectIpc.listRecent().then(async (recents) => {
-        if (recents && recents.length > 0 && recents[0]) {
-          try {
-            const rec = await projectIpc.load(recents[0]);
-            qc.setQueryData(["current-project"], rec);
-            setCurrentRecord(rec.path, rec.project);
-            hydrateFromProject(rec.project);
-          } catch {
-            // ignore
-          }
-        } else {
-          try {
-            const blank = await projectIpc.createBlank();
-            qc.setQueryData(["current-project"], blank);
-            setCurrentRecord(blank.path, blank.project);
-            hydrateFromProject(blank.project);
-          } catch {
-            // ignore
-          }
+    if (currentProject) return;
+    let mounted = true;
+
+    const loadOrCreate = async (): Promise<ProjectRecord | null> => {
+      const recents = await projectIpc.listRecent();
+      if (recents && recents.length > 0 && recents[0]) {
+        try {
+          return await projectIpc.load(recents[0]);
+        } catch {
+          // 最近工程文件损坏或已移走时回退创建空白工程
         }
+      }
+      return await projectIpc.createBlank();
+    };
+
+    if (!inflightInitProject) {
+      inflightInitProject = loadOrCreate().finally(() => {
+        inflightInitProject = null;
       });
     }
+
+    void inflightInitProject
+      .then((rec) => {
+        if (!mounted || !rec) return;
+        qc.setQueryData(["current-project"], rec);
+        setCurrentRecord(rec.path, rec.project);
+        hydrateFromProject(rec.project);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        if (isTauri()) {
+          showActionableError("初始化创作工程失败，请重试", err);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, [currentProject, qc, setCurrentRecord, hydrateFromProject]);
 
-  // 当切换工程 ID 时回填工坊持久化状态，并记录基线签名避免冷启动误写盘
+  // 当切换工程 ID 时回填工坊持久化状态（hydrateFromProject 内部原子刷新 lastSavedSignature）
   useEffect(() => {
     const proj = currentProject?.project;
     if (!proj) return;
     if (hydratedProjectId !== proj.id) {
       hydrateFromProject(proj);
-      const syncedState = useWorkshopStore.getState().toWorkshopPersistedState();
-      lastSavedSigRef.current = `${proj.id}::${JSON.stringify(syncedState)}`;
     }
   }, [currentProject?.project, hydratedProjectId, hydrateFromProject]);
 
@@ -205,7 +231,7 @@ export function useProductionSession() {
 
       const workshopPersisted = ws.toWorkshopPersistedState();
       const fullSig = `${latestRec.project.id}::${JSON.stringify(workshopPersisted)}`;
-      if (lastSavedSigRef.current === fullSig) {
+      if (ws.lastSavedSignature === fullSig) {
         return;
       }
 
@@ -214,9 +240,10 @@ export function useProductionSession() {
         const activeRec = currentProjectRef.current;
         if (!activeRec?.path || !activeRec.project) return;
         const latestWs = useWorkshopStore.getState();
+        if (latestWs.hydratedProjectId !== activeRec.project.id) return;
         const latestPersisted = latestWs.toWorkshopPersistedState();
         const latestSig = `${activeRec.project.id}::${JSON.stringify(latestPersisted)}`;
-        if (lastSavedSigRef.current === latestSig) return;
+        if (latestWs.lastSavedSignature === latestSig) return;
 
         const cutsSecs = latestWs.sceneCuts
           .map((sc) => sc.cutSec)
@@ -246,15 +273,21 @@ export function useProductionSession() {
           },
         };
 
-        lastSavedSigRef.current = latestSig;
         setCurrentRecord(activeRec.path, nextProject);
         qc.setQueryData(["current-project"], {
           path: activeRec.path,
           project: nextProject,
         });
-        void projectIpc.save(activeRec.path, nextProject).catch(() => {
-          // 测试或离线临时路径静默忽略自动落盘错误
-        });
+        void projectIpc
+          .save(activeRec.path, nextProject)
+          .then(() => {
+            useWorkshopStore.getState().setLastSavedSignature(latestSig);
+          })
+          .catch((err) => {
+            toast.error("自动保存工程失败，请检查磁盘权限或手动保存", {
+              description: err instanceof Error ? err.message : String(err),
+            });
+          });
       }, AUTO_SAVE_DEBOUNCE_MS);
     };
 
@@ -322,7 +355,18 @@ export function useProductionSession() {
 
   const handleScriptGenerate = useCallback(async () => {
     setIsGeneratingScript(true);
+    let unlisten: (() => void) | undefined;
+    let streamedBuffer = "";
     try {
+      if (isTauri()) {
+        unlisten = await listen<string>("script:token", (ev) => {
+          const chunk = ev.payload;
+          if (!chunk || chunk.startsWith("[AI 智能体初始化")) return;
+          streamedBuffer += chunk;
+          setScriptText(streamedBuffer);
+        }).catch(() => undefined);
+      }
+
       const activeMedia = currentProject?.project?.media_files?.[0];
       const videoDuration = activeMedia?.duration_seconds || 30.0;
       const targetWords = Math.max(40, Math.round(videoDuration * 4.3));
@@ -355,6 +399,7 @@ export function useProductionSession() {
         fallbackDescription: "请在设置中心检查大模型 API 密钥或网络连通性",
       });
     } finally {
+      unlisten?.();
       setIsGeneratingScript(false);
     }
   }, [
@@ -365,29 +410,56 @@ export function useProductionSession() {
     markDirty,
   ]);
 
-  // 全局键盘快捷键: Undo (⌘Z) + Redo (⇧⌘Z)
+  // 工作台键盘快捷键: Space (播控) + ⌘S (立即保存) + ⌘Z/⇧⌘Z (撤销/重做)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement;
       const isInput =
         activeEl instanceof HTMLInputElement ||
         activeEl instanceof HTMLTextAreaElement ||
+        activeEl instanceof HTMLSelectElement ||
         activeEl?.getAttribute("contenteditable") === "true";
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void saveProject()
+          .then(() => toast.success("工程已保存至本地"))
+          .catch((err) => showActionableError("保存工程失败", err));
+        return;
+      }
+
+      if (
+        e.code === "Space" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isInput &&
+        !(activeEl instanceof HTMLButtonElement) &&
+        !(activeEl instanceof HTMLAnchorElement)
+      ) {
+        e.preventDefault();
+        usePlaybackStore.getState().togglePlay();
+        return;
+      }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         if (!isInput) {
           e.preventDefault();
           if (e.shiftKey) {
-            void redoProject().then(() => toast.info("已重做 (Redo)"));
+            void redoProject()
+              .then(() => toast.info("已重做 (Redo)"))
+              .catch((err) => showActionableError("重做失败", err));
           } else {
-            void undoProject().then(() => toast.info("已撤销 (Undo)"));
+            void undoProject()
+              .then(() => toast.info("已撤销 (Undo)"))
+              .catch((err) => showActionableError("撤销失败", err));
           }
         }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undoProject, redoProject]);
+  }, [undoProject, redoProject, saveProject]);
 
   return {
     currentProject,

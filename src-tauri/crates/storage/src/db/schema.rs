@@ -20,6 +20,23 @@ pub fn init_database(conn: &Connection) -> SqlResult<()> {
         return Ok(());
     }
 
+    conn.execute_batch("SAVEPOINT sielmi_schema_migration;")?;
+    let res = apply_schema_migration(conn);
+    match res {
+        Ok(()) => {
+            conn.execute_batch("RELEASE SAVEPOINT sielmi_schema_migration;")?;
+            Ok(())
+        }
+        Err(err) => {
+            let _ = conn.execute_batch(
+                "ROLLBACK TO SAVEPOINT sielmi_schema_migration; RELEASE SAVEPOINT sielmi_schema_migration;",
+            );
+            Err(err)
+        }
+    }
+}
+
+fn apply_schema_migration(conn: &Connection) -> SqlResult<()> {
     conn.execute_batch(
         r#"
         CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -183,43 +200,43 @@ pub fn init_database(conn: &Connection) -> SqlResult<()> {
         "#,
     )?;
 
-    // 幂等列迁移：兼容旧版无 is_keyframe / patch_json 列的数据库文件
-    let _ = conn.execute(
+    // 幂等列迁移：仅忽略 "duplicate column name"，真实 SQL/IO 错误立即透传
+    add_column_if_missing(
+        conn,
         "ALTER TABLE undo_redo_log ADD COLUMN is_keyframe INTEGER NOT NULL DEFAULT 1",
-        [],
-    );
-    let _ = conn.execute("ALTER TABLE undo_redo_log ADD COLUMN patch_json TEXT", []);
+    )?;
+    add_column_if_missing(conn, "ALTER TABLE undo_redo_log ADD COLUMN patch_json TEXT")?;
 
     // 幂等列迁移：兼容旧版无分叉树与 HITL 负载列的 agent_checkpoints 表
-    let _ = conn.execute(
+    add_column_if_missing(
+        conn,
         "ALTER TABLE agent_checkpoints ADD COLUMN checkpoint_id TEXT NOT NULL DEFAULT ''",
-        [],
-    );
-    let _ = conn.execute(
+    )?;
+    add_column_if_missing(
+        conn,
         "ALTER TABLE agent_checkpoints ADD COLUMN parent_checkpoint_id TEXT",
-        [],
-    );
-    let _ = conn.execute(
+    )?;
+    add_column_if_missing(
+        conn,
         "ALTER TABLE agent_checkpoints ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'",
-        [],
-    );
-    let _ = conn.execute(
+    )?;
+    add_column_if_missing(
+        conn,
         "ALTER TABLE agent_checkpoints ADD COLUMN interrupt_payload_json TEXT",
-        [],
-    );
-    let _ = conn.execute(
+    )?;
+    add_column_if_missing(
+        conn,
         "ALTER TABLE agent_checkpoints ADD COLUMN human_patch_json TEXT",
-        [],
-    );
-    let _ = conn.execute(
+    )?;
+    conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_agent_ckpt_id ON agent_checkpoints(checkpoint_id)",
         [],
-    );
-    let _ = conn.execute("ALTER TABLE batch_jobs ADD COLUMN locked_at TEXT", []);
-    let _ = conn.execute(
+    )?;
+    add_column_if_missing(conn, "ALTER TABLE batch_jobs ADD COLUMN locked_at TEXT")?;
+    conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_batch_jobs_status_locked ON batch_jobs(status, locked_at, created_at)",
         [],
-    );
+    )?;
 
     // P1-3: 工程分片哈希表（避免 save_project 全量 DELETE+INSERT 写放大）
     conn.execute_batch(
@@ -262,4 +279,17 @@ pub fn init_database(conn: &Connection) -> SqlResult<()> {
     conn.execute_batch(&format!("PRAGMA user_version = {CURRENT_SCHEMA_VERSION};"))?;
 
     Ok(())
+}
+
+/// 幂等加列：仅忽略 SQLite "duplicate column name" 错误，其它错误如实上抛
+fn add_column_if_missing(conn: &Connection, sql: &str) -> SqlResult<()> {
+    match conn.execute(sql, []) {
+        Ok(_) => Ok(()),
+        Err(rusqlite::Error::SqliteFailure(_, Some(ref msg)))
+            if msg.to_ascii_lowercase().contains("duplicate column name") =>
+        {
+            Ok(())
+        }
+        Err(err) => Err(err),
+    }
 }

@@ -291,10 +291,54 @@ fn validate_http_url(raw: &str) -> Result<reqwest::Url, SielmiError> {
     let url = reqwest::Url::parse(raw.trim())
         .map_err(|e| SielmiError::InvalidInput(format!("下载地址格式无效: {e}")))?;
     match url.scheme() {
-        "https" | "http" => Ok(url),
+        "https" => Ok(url),
+        "http" => {
+            let is_local = matches!(
+                url.host_str(),
+                Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+            );
+            if is_local {
+                Ok(url)
+            } else {
+                Err(SielmiError::InvalidInput(
+                    "安全策略要求工具链下载必须使用 HTTPS 协议（仅本地 localhost 镜像允许 HTTP）"
+                        .into(),
+                ))
+            }
+        }
         other => Err(SielmiError::InvalidInput(format!(
-            "仅支持 http/https 下载协议，不支持: {other}"
+            "仅支持 https 下载协议，不支持: {other}"
         ))),
+    }
+}
+
+fn format_sha256_hex(digest: &ring::digest::Digest) -> String {
+    let mut out = String::with_capacity(digest.as_ref().len() * 2);
+    for byte in digest.as_ref() {
+        use std::fmt::Write as _;
+        let _ = write!(&mut out, "{byte:02x}");
+    }
+    out
+}
+
+fn verify_sha256_hex(actual_hex: &str, expected_raw: &str) -> Result<(), SielmiError> {
+    let expected = expected_raw
+        .trim()
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(SielmiError::InvalidInput(
+            "提供的 SHA-256 校验和格式无效（应为 64 位十六进制字符串）".into(),
+        ));
+    }
+    if actual_hex.eq_ignore_ascii_case(&expected) {
+        Ok(())
+    } else {
+        Err(SielmiError::Updater(format!(
+            "下载文件 SHA-256 校验失败（可能已被篡改或传输损坏）：期望 {expected}，实际 {actual_hex}"
+        )))
     }
 }
 
@@ -302,8 +346,9 @@ async fn stream_download_to_file(
     sink: &ProgressSink<'_>,
     url: &reqwest::Url,
     dest_file: &Path,
+    expected_sha256: Option<&str>,
     cancel: &CancelToken,
-) -> Result<u64, SielmiError> {
+) -> Result<(u64, String), SielmiError> {
     if let Some(parent) = dest_file.parent() {
         tokio::fs::create_dir_all(parent)
             .await
@@ -311,7 +356,8 @@ async fn stream_download_to_file(
     }
     let part_file = dest_file.with_extension("part");
     let client = reqwest::Client::builder()
-        .user_agent("sielmi/1.3.0")
+        .user_agent("sielmi/1.4.0")
+        .connect_timeout(std::time::Duration::from_secs(30))
         .build()
         .map_err(|e| SielmiError::Updater(format!("初始化 HTTP 客户端失败: {e}")))?;
 
@@ -332,6 +378,18 @@ async fn stream_download_to_file(
         )));
     }
 
+    if let Some(ct) = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+    {
+        if ct.to_ascii_lowercase().starts_with("text/html") {
+            return Err(SielmiError::Updater(
+                "下载地址返回了 HTML 网页而非二进制归档文件，请提供直链压缩包地址".into(),
+            ));
+        }
+    }
+
     let total = resp.content_length();
     let mut file = tokio::fs::File::create(&part_file)
         .await
@@ -339,6 +397,7 @@ async fn stream_download_to_file(
     let mut stream = resp.bytes_stream();
     let mut downloaded: u64 = 0;
     let mut last_reported_mb: u64 = 0;
+    let mut hasher = ring::digest::Context::new(&ring::digest::SHA256);
 
     sink.send(
         "downloading",
@@ -372,6 +431,7 @@ async fn stream_download_to_file(
             }
         };
 
+        hasher.update(&chunk);
         file.write_all(&chunk)
             .await
             .map_err(|e| SielmiError::Io(e.to_string()))?;
@@ -394,11 +454,26 @@ async fn stream_download_to_file(
         .map_err(|e| SielmiError::Io(e.to_string()))?;
     drop(file);
 
+    let sha256_hex = format_sha256_hex(&hasher.finish());
+    if let Some(expected) = expected_sha256.filter(|s| !s.trim().is_empty()) {
+        if let Err(err) = verify_sha256_hex(&sha256_hex, expected) {
+            let _ = tokio::fs::remove_file(&part_file).await;
+            return Err(err);
+        }
+    }
+    tracing::info!(
+        component = sink.component.key(),
+        bytes = downloaded,
+        sha256 = %sha256_hex,
+        verified = expected_sha256.is_some_and(|s| !s.trim().is_empty()),
+        "toolchain download completed"
+    );
+
     tokio::fs::rename(&part_file, dest_file)
         .await
         .map_err(|e| SielmiError::Io(format!("重命名下载文件失败: {e}")))?;
 
-    Ok(downloaded)
+    Ok((downloaded, sha256_hex))
 }
 
 async fn extract_archive(archive_path: &Path, stage_dir: &Path) -> Result<(), SielmiError> {
@@ -538,6 +613,7 @@ async fn finalize_executable(src: &Path, dest: &Path) -> Result<(), SielmiError>
 struct BundleInstallSpec<'a> {
     component: ToolchainComponent,
     url: &'a reqwest::Url,
+    expected_sha256: Option<&'a str>,
     bin_dir: &'a Path,
     archive_file: &'a Path,
     stage_dir: &'a Path,
@@ -549,7 +625,14 @@ async fn install_binary_bundle(
     spec: BundleInstallSpec<'_>,
     cancel: &CancelToken,
 ) -> Result<Vec<PathBuf>, SielmiError> {
-    stream_download_to_file(sink, spec.url, spec.archive_file, cancel).await?;
+    stream_download_to_file(
+        sink,
+        spec.url,
+        spec.archive_file,
+        spec.expected_sha256,
+        cancel,
+    )
+    .await?;
     sink.send("extracting", 0, None, "正在解压并校验二进制...");
 
     extract_archive(spec.archive_file, spec.stage_dir).await?;
@@ -596,6 +679,7 @@ pub async fn toolchain_download(
     state: State<'_, ToolchainState>,
     component: ToolchainComponent,
     custom_url: Option<String>,
+    expected_sha256: Option<String>,
     on_progress: tauri::ipc::Channel<ToolchainProgressEvent>,
 ) -> Result<ToolchainStatus, SielmiError> {
     let key = component.key().to_string();
@@ -618,7 +702,14 @@ pub async fn toolchain_download(
         channel: &on_progress,
     };
 
-    let result = run_download_install(&sink, &app_ctx, custom_url.as_deref(), &cancel).await;
+    let result = run_download_install(
+        &sink,
+        &app_ctx,
+        custom_url.as_deref(),
+        expected_sha256.as_deref(),
+        &cancel,
+    )
+    .await;
 
     state.active.lock().await.remove(&key);
 
@@ -634,6 +725,7 @@ async fn run_download_install(
     sink: &ProgressSink<'_>,
     app_ctx: &AppContext,
     custom_url: Option<&str>,
+    expected_sha256: Option<&str>,
     cancel: &CancelToken,
 ) -> Result<(), SielmiError> {
     let app = sink.app;
@@ -665,6 +757,7 @@ async fn run_download_install(
                 BundleInstallSpec {
                     component,
                     url: &url,
+                    expected_sha256,
                     bin_dir: &bin_dir,
                     archive_file: &dl_dir.join(ext),
                     stage_dir: &stage_dir.join("ffmpeg"),
@@ -689,6 +782,7 @@ async fn run_download_install(
                     BundleInstallSpec {
                         component,
                         url: &ffprobe_url,
+                        expected_sha256: None,
                         bin_dir: &bin_dir,
                         archive_file: &dl_dir.join("ffprobe.zip"),
                         stage_dir: &stage_dir.join("ffprobe"),
@@ -722,6 +816,7 @@ async fn run_download_install(
                 BundleInstallSpec {
                     component,
                     url: &url,
+                    expected_sha256,
                     bin_dir: &bin_dir,
                     archive_file: &dl_dir.join(ext),
                     stage_dir: &stage_dir.join("whisper"),
@@ -747,7 +842,7 @@ async fn run_download_install(
                 .unwrap_or("ggml-base.bin")
                 .to_string();
             let dest = model_dir.join(&file_name);
-            stream_download_to_file(sink, &url, &dest, cancel).await?;
+            stream_download_to_file(sink, &url, &dest, expected_sha256, cancel).await?;
             if let Ok(svc) = app_ctx.service::<ConfigService>().await {
                 let mut snap = svc.snapshot().await;
                 snap.asr_whisper_model_path = Some(dest.to_string_lossy().into_owned());
@@ -824,6 +919,18 @@ mod tests {
             assert!(validate_http_url(url).is_ok(), "invalid url for {comp:?}");
         }
         assert!(validate_http_url("file:///etc/passwd").is_err());
+        assert!(validate_http_url("http://evil.example.com/ffmpeg.zip").is_err());
+        assert!(validate_http_url("http://127.0.0.1:8080/ffmpeg.zip").is_ok());
+    }
+
+    #[test]
+    fn test_sha256_verification_accepts_match_and_rejects_tamper() {
+        let digest = ring::digest::digest(&ring::digest::SHA256, b"sielmi-binary-payload");
+        let hex = format_sha256_hex(&digest);
+        assert!(verify_sha256_hex(&hex, &hex).is_ok());
+        assert!(verify_sha256_hex(&hex, &format!("{}  ffmpeg.zip", hex.to_uppercase())).is_ok());
+        assert!(verify_sha256_hex(&hex, &"0".repeat(64)).is_err());
+        assert!(verify_sha256_hex(&hex, "not-a-valid-hex").is_err());
     }
 
     #[test]

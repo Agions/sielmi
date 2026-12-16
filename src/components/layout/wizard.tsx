@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Modal } from "@sielmi/ui";
-import { useSettingsStore, useUiStore } from "@sielmi/core";
+import { DEFAULT_CONFIG_SNAPSHOT, useSettingsStore, useUiStore } from "@sielmi/core";
 import {
   settingsIpc,
   type ConfigSnapshot,
@@ -36,29 +36,10 @@ const WIZARD_STEPS = [
 ] as const;
 
 const FALLBACK_CONFIG: ConfigSnapshot = {
-  theme: "dark",
-  language: "zh-CN",
+  ...DEFAULT_CONFIG_SNAPSHOT,
   llm_provider: "deepseek",
-  auto_update: true,
   first_run: false,
-  llm_api_key: null,
-  llm_base_url: null,
   llm_model: "deepseek-v4-pro",
-  tts_provider: "edge",
-  tts_api_key: null,
-  tts_base_url: null,
-  tts_voice: null,
-  tts_model: null,
-  tts_ref_audio_path: null,
-  tts_prompt_text: null,
-  agent_model_matrix: null,
-  asr_provider: "auto",
-  asr_whisper_cli_path: null,
-  asr_whisper_model_path: null,
-  asr_api_base_url: null,
-  asr_api_model: null,
-  asr_api_key: null,
-  asr_language: "zh",
 };
 
 export function FirstRunWizard() {
@@ -170,7 +151,7 @@ export function FirstRunWizard() {
       maxWidth="2xl"
       title={
         <div className="flex items-center gap-2.5">
-          <span>欢迎使用 sielmi 剧枢 Studio</span>
+          <span>欢迎使用 sielmi 叙 Studio</span>
           <Badge variant="gold" size="sm">
             首次初始化
           </Badge>

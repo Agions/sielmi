@@ -14,6 +14,33 @@ import type {
   TtsProviderKind,
 } from "@sielmi/ipc";
 
+/** 全局默认配置快照（单一真相源，供 Settings 与 FirstRunWizard 共享，防止字段漂移） */
+export const DEFAULT_CONFIG_SNAPSHOT: ConfigSnapshot = {
+  theme: "dark",
+  language: "zh-CN",
+  llm_provider: "open-ai",
+  auto_update: true,
+  first_run: true,
+  llm_api_key: null,
+  llm_base_url: null,
+  llm_model: null,
+  tts_provider: "edge",
+  tts_api_key: null,
+  tts_base_url: null,
+  tts_voice: null,
+  tts_model: null,
+  tts_ref_audio_path: null,
+  tts_prompt_text: null,
+  agent_model_matrix: null,
+  asr_provider: "auto",
+  asr_whisper_cli_path: null,
+  asr_whisper_model_path: null,
+  asr_api_base_url: null,
+  asr_api_model: null,
+  asr_api_key: null,
+  asr_language: "zh",
+};
+
 export interface SettingsState {
   locale: string;
   llmDefaultProvider: LlmProviderKind;

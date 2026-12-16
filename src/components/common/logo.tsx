@@ -1,5 +1,5 @@
 /**
- * sielmi (剧枢) · 统一品牌识别视觉组件
+ * sielmi (叙) · 统一品牌识别视觉组件
  * - 电影级琥珀黑金美学体系
  * - 结合戏剧透镜 (Drama Lens)、时间轴中枢 (Timeline Axis) 与高能 Play 核心棱镜
  *
@@ -35,7 +35,7 @@ export const SielmiLogo: React.FC<SielmiLogoProps> = ({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={`select-none ${className}`}
-        aria-label="sielmi 剧枢 Logo"
+        aria-label="sielmi 叙 Logo"
       >
         <defs>
           <linearGradient id="hzGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -125,7 +125,7 @@ export const SielmiLogo: React.FC<SielmiLogoProps> = ({
             <rect
               x="0"
               y="0"
-              width="76"
+              width="46"
               height="34"
               rx="10"
               fill="#F59E0B"
@@ -134,7 +134,7 @@ export const SielmiLogo: React.FC<SielmiLogoProps> = ({
               strokeWidth="1.2"
             />
             <text
-              x="38"
+              x="23"
               y="24"
               fontFamily="sans-serif"
               fontSize="19"
@@ -142,7 +142,7 @@ export const SielmiLogo: React.FC<SielmiLogoProps> = ({
               fill="#FDE047"
               textAnchor="middle"
             >
-              剧枢
+              叙
             </text>
           </g>
           <line

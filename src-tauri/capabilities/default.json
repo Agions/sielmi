@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window (sielmi v1.3.0)",
+  "description": "Capability for the main window (sielmi v1.4.0)",
   "windows": [
     "main"
   ],

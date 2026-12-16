@@ -680,6 +680,7 @@ export interface IpcContracts {
     args: {
       component: ToolchainComponent;
       customUrl: string | null;
+      expectedSha256: string | null;
       onProgress: Channel<ToolchainProgressEvent>;
     };
     result: ToolchainStatus;

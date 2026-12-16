@@ -6,16 +6,33 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::time::Instant;
 
 use rusqlite::{Connection, Result as SqlResult};
 use sielmi_core::error::SielmiError;
 
 use crate::db::init_database;
 
-/// 进程级 SQLite 连接池（按规范化 DB 文件路径缓存长连接）
-#[derive(Debug, Clone, Default)]
+/// 默认最大常驻 SQLite 句柄数（超出时自动按 LRU 淘汰空闲连接，防止多工程切换 FD 泄漏）
+const DEFAULT_MAX_CONNECTIONS: usize = 32;
+
+#[derive(Debug)]
+struct PoolEntry {
+    conn: Arc<Mutex<Connection>>,
+    last_used: Instant,
+}
+
+/// 进程级 SQLite 连接池（按规范化 DB 文件路径缓存长连接，支持容量上限与空闲 LRU 回收）
+#[derive(Debug, Clone)]
 pub struct DbPool {
-    conns: Arc<RwLock<HashMap<PathBuf, Arc<Mutex<Connection>>>>>,
+    conns: Arc<RwLock<HashMap<PathBuf, PoolEntry>>>,
+    max_connections: usize,
+}
+
+impl Default for DbPool {
+    fn default() -> Self {
+        Self::with_max_connections(DEFAULT_MAX_CONNECTIONS)
+    }
 }
 
 impl DbPool {
@@ -28,6 +45,14 @@ impl DbPool {
     /// 创建独立连接池实例（适用于隔离测试）
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 创建指定最大句柄上限的连接池实例
+    pub fn with_max_connections(max_connections: usize) -> Self {
+        Self {
+            conns: Arc::new(RwLock::new(HashMap::new())),
+            max_connections: max_connections.max(1),
+        }
     }
 
     /// 规范化数据库路径，防止相对路径/符号链接造成重复句柄与锁分裂
@@ -59,8 +84,8 @@ impl DbPool {
         let key = Self::normalize_path(db_path);
 
         if let Ok(guard) = self.conns.read() {
-            if let Some(conn) = guard.get(&key) {
-                return Ok(Arc::clone(conn));
+            if let Some(entry) = guard.get(&key) {
+                return Ok(Arc::clone(&entry.conn));
             }
         }
 
@@ -70,14 +95,39 @@ impl DbPool {
             .map_err(|_| rusqlite::Error::InvalidQuery)?;
 
         // Double-checked locking
-        if let Some(conn) = guard.get(&key) {
-            return Ok(Arc::clone(conn));
+        if let Some(entry) = guard.get_mut(&key) {
+            entry.last_used = Instant::now();
+            return Ok(Arc::clone(&entry.conn));
+        }
+
+        // 容量上限淘汰：优先驱逐当前无活跃借用 (strong_count == 1) 的最久未使用连接
+        if guard.len() >= self.max_connections {
+            let idle_oldest = guard
+                .iter()
+                .filter(|(_, e)| Arc::strong_count(&e.conn) == 1)
+                .min_by_key(|(_, e)| e.last_used)
+                .map(|(k, _)| k.clone());
+            let victim = idle_oldest.or_else(|| {
+                guard
+                    .iter()
+                    .min_by_key(|(_, e)| e.last_used)
+                    .map(|(k, _)| k.clone())
+            });
+            if let Some(v) = victim {
+                guard.remove(&v);
+            }
         }
 
         let conn = Connection::open(&key)?;
         init_database(&conn)?;
         let handle = Arc::new(Mutex::new(conn));
-        guard.insert(key, Arc::clone(&handle));
+        guard.insert(
+            key,
+            PoolEntry {
+                conn: Arc::clone(&handle),
+                last_used: Instant::now(),
+            },
+        );
         Ok(handle)
     }
 
@@ -316,6 +366,26 @@ mod tests {
         assert!(extra.is_none());
 
         pool.evict(&db_path);
+        let _ = std::fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn test_db_pool_evicts_lru_when_exceeding_max_connections() {
+        let tmp_dir = std::env::temp_dir().join(format!(
+            "sielmi_pool_lru_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let pool = DbPool::with_max_connections(2);
+        for i in 0..5 {
+            let p = tmp_dir.join(format!("proj_{i}.db"));
+            let _ = pool.connection(&p).expect("open db");
+            assert!(pool.len() <= 2);
+        }
+        assert_eq!(pool.len(), 2);
+        pool.evict_prefix(&tmp_dir);
         let _ = std::fs::remove_dir_all(&tmp_dir);
     }
 }

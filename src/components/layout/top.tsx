@@ -9,11 +9,9 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { isTauri } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTauriQuery } from "@hooks/query";
-import { useUiStore, useSettingsStore, useThemeStore, t } from "@sielmi/core";
-import { themeIpc } from "@sielmi/ipc";
+import { getEffectiveTheme, useUiStore, useSettingsStore, useThemeStore, t } from "@sielmi/core";
+import { getCurrentWindow, isTauri, themeIpc } from "@sielmi/ipc";
 import {
   IconMoon,
   IconSearch,
@@ -35,7 +33,7 @@ export function TopBar() {
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggle);
   const connected = !isError && Boolean(version);
-  const isLight = theme === "light";
+  const isLight = getEffectiveTheme(theme) === "light";
   const inTauri = isTauri();
   const isMac =
     typeof navigator !== "undefined" &&
@@ -113,7 +111,7 @@ export function TopBar() {
         <Link
           to="/"
           className="group flex items-center gap-2 rounded-lg py-0.5 transition-opacity hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
-          title="sielmi 剧枢"
+          title="sielmi 叙"
         >
           <SielmiLogo
             size={22}
@@ -124,7 +122,7 @@ export function TopBar() {
               sielmi
             </span>
             <span className="hidden xs:inline-flex items-center rounded-md border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tracking-wider text-text-muted tabular-nums sm:inline-flex">
-              {locale === "en-US" ? "Studio" : "剧枢"} · v{version ?? "1.3.0"}
+              {locale === "en-US" ? "Studio" : "叙"} · v{version ?? "1.4.0"}
             </span>
           </div>
         </Link>

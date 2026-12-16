@@ -201,7 +201,7 @@ function HomePage() {
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-text-secondary">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-                    <span className="font-mono text-gold">v1.3.0 Studio</span>
+                    <span className="font-mono text-gold">v1.4.0 Studio</span>
                     <span className="text-border-strong">·</span>
                     <span>
                       {isEn
@@ -211,7 +211,7 @@ function HomePage() {
                   </div>
 
                   <h1 className="text-xl sm:text-2xl font-black tracking-tight text-text-primary flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span>{isEn ? "sielmi" : "sielmi 剧枢"}</span>
+                    <span>{isEn ? "sielmi" : "sielmi 叙"}</span>
                     <span className="text-gradient-gold">
                       {isEn ? "AI Film Studio" : "AI 影视创作工作台"}
                     </span>

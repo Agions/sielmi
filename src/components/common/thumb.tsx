@@ -4,12 +4,11 @@
  * 将 @sielmi/ui 的纯展示型 ThumbnailImage 组件绑定到应用的 useAssets().thumbnail
  */
 
-import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   ThumbnailImage as PureThumbnailImage,
   type ThumbnailImageProps as PureProps,
 } from "@sielmi/ui";
-import { assetsIpc } from "@sielmi/ipc";
+import { assetsIpc, convertFileSrc } from "@sielmi/ipc";
 
 const defaultFetchThumbnail: NonNullable<PureProps["fetchThumbnail"]> = (
   path,

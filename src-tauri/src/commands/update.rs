@@ -36,7 +36,7 @@ pub async fn update_check(state: State<'_, AppContext>) -> Result<UpdateInfo, Si
 }
 
 /// 下载 latest binary 到本地。返回文件路径。
-/// 进度通过 `updater:event` 事件实时推送。
+/// 实时进度通过 `updater:progress` / `updater:event` 事件推送。
 #[tauri::command]
 pub async fn update_download(
     app: AppHandle,
@@ -46,10 +46,22 @@ pub async fn update_download(
         .service::<sielmi_update::UpdateService>()
         .await
         .map_err(|e| SielmiError::Updater(e.to_string()))?;
-    let path = svc
+
+    // 桥接 UpdateService 广播进度到前端 Tauri 事件，下载结束立即回收转发任务
+    let mut rx = svc.subscribe();
+    let app_for_progress = app.clone();
+    let bridge_task = tokio::spawn(async move {
+        while let Ok(progress) = rx.recv().await {
+            let _ = app_for_progress.emit("updater:progress", &progress);
+        }
+    });
+
+    let download_res = svc
         .download(None)
         .await
-        .map_err(|e| SielmiError::Updater(e.to_string()))?;
+        .map_err(|e| SielmiError::Updater(e.to_string()));
+    bridge_task.abort();
+    let path = download_res?;
 
     // 额外 emit 一个 phase=ready 事件(给 listen 兜底)
     let _ = app.emit("updater:event", "ready");
@@ -57,7 +69,7 @@ pub async fn update_download(
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// 执行更新安装并自动重启应用
+/// 拉起系统原生安装包执行更新（macOS .dmg/.pkg、Windows .msi/.exe、Linux AppImage）
 #[tauri::command]
 pub async fn update_install(
     app: AppHandle,
@@ -89,16 +101,14 @@ pub async fn update_install(
         }
     }
 
-    // 异步延迟 300ms 执行重启，确保当前 IPC 应答能顺利返回给前端
-    let app_clone = app.clone();
-    tokio::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-        app_clone.restart();
-    });
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_path(&path, None::<&str>)
+        .map_err(|e| SielmiError::Updater(format!("拉起系统安装器失败，请手动打开 {path}: {e}")))?;
 
     Ok(UpdateInstallResult {
         downloaded_path: path,
-        note: "更新已就绪，正在重新启动应用...".into(),
+        note: "已拉起系统更新安装器，请按向导完成升级并重启应用".into(),
     })
 }
 

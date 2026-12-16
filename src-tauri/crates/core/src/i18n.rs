@@ -52,7 +52,7 @@ impl Translator {
     pub fn with_backend_defaults() -> Self {
         let t = Self::new(Locale::ZhCn);
         let mut zh = HashMap::new();
-        zh.insert("app.name".into(), "剧枢 · sielmi".into());
+        zh.insert("app.name".into(), "叙 · sielmi".into());
         zh.insert("common.success".into(), "操作成功".into());
         zh.insert("common.failed".into(), "操作失败".into());
         zh.insert("export.completed".into(), "视频工程导出完成".into());

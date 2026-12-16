@@ -402,7 +402,7 @@ export function CommandPalette() {
               autoFocus
               value={search}
               onValueChange={setSearch}
-              placeholder="搜索 7 步解说步骤、工程、系统动作或全域命令..."
+              placeholder="搜索 4 大工坊、工程、系统动作或全域命令..."
               className="flex-1 bg-transparent text-sm font-medium text-text-primary placeholder-text-muted outline-none"
             />
             <kbd

@@ -73,7 +73,7 @@ function NavRailButton({
       type="button"
       onClick={onClick}
       title={title}
-      id={`sidebar-nav-${item.hint.toLowerCase()}`}
+      id={`sidebar-nav-${item.to === "/" ? "home" : item.to.replace(/^\//, "")}`}
       aria-current={active ? "page" : undefined}
       className={`group relative flex flex-1 md:flex-none md:w-full flex-col items-center justify-center rounded-xl py-1.5 md:py-2 px-1 cursor-pointer transition-all duration-150 ${
         active

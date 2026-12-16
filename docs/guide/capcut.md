@@ -1,6 +1,6 @@
 # 剪映 PC 端原生工程草稿 (.draft) 导出技术指南
 
-sielmi (剧枢) 的核心工业级优势之一在于支持 **零转码直出剪映 PC 端 (CapCut / JianYing Pro) 原生工程草稿**。
+sielmi (叙) 的核心工业级优势之一在于支持 **零转码直出剪映 PC 端 (CapCut / JianYing Pro) 原生工程草稿**。
 
 传统 AI 视频生产流水线通常需要耗费数分钟至数十分钟对视频进行全帧 GPU/CPU 渲染与重新编码。创作者一旦需要微调某句台词、调色或替换局部镜头，往往必须推倒重来。sielmi 打破这一痛点，直接在二进制与工程 DSL 层面构建剪映草稿，实现毫秒级工程导出与无缝后期精修。
 
@@ -79,7 +79,7 @@ com.lveditor.draft/
 2. 系统底层将自动探测宿主机操作系统中的剪映草稿默认存储路径：
    - **macOS**：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/`
    - **Windows**：`C:\Users\<用户名>\AppData\Local\JianyingPro\User Data\Projects\com.lveditor.draft\`
-3. 输入草稿命名（如 `【剧枢解说】绝地反击_EP01`），点击 **「立即创建」**。
+3. 输入草稿命名（如 `【叙解说】绝地反击_EP01`），点击 **「立即创建」**。
 
 ### 第三步：剪映唤醒与二次包装
 

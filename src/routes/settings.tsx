@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { settingsIpc, type ConfigSnapshot } from "@sielmi/ipc";
-import { useSettingsStore, t } from "@sielmi/core";
+import { DEFAULT_CONFIG_SNAPSHOT, useSettingsStore, t } from "@sielmi/core";
 import {
   Button,
   IconCpu,
@@ -57,29 +57,7 @@ export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
 
-const DEFAULT_SNAPSHOT: ConfigSnapshot = {
-  theme: "dark",
-  language: "zh-CN",
-  llm_provider: "open-ai",
-  auto_update: true,
-  first_run: true,
-  llm_api_key: null,
-  llm_base_url: null,
-  llm_model: null,
-  tts_provider: "edge",
-  tts_api_key: null,
-  tts_base_url: null,
-  tts_voice: null,
-  tts_ref_audio_path: null,
-  tts_prompt_text: null,
-  asr_provider: "auto",
-  asr_whisper_cli_path: null,
-  asr_whisper_model_path: null,
-  asr_api_base_url: null,
-  asr_api_model: null,
-  asr_api_key: null,
-  asr_language: "zh",
-};
+const DEFAULT_SNAPSHOT: ConfigSnapshot = DEFAULT_CONFIG_SNAPSHOT;
 
 type SettingsTabId = "llm" | "tts" | "asr" | "compute" | "env" | "keys";
 

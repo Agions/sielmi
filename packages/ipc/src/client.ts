@@ -7,13 +7,25 @@
  * - 错误统一: 异常 JSON 反序列化为 SielmiError
  */
 
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type Event as TauriEvent, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { asSielmiError, SielmiClientError } from "./errors";
 import type {
   CommandArgs,
   CommandResultOf,
   IpcCommand,
 } from "./types.gen";
+
+/** 统一导出桌面端运行时原语（禁止 src/ 业务层直接 import @tauri-apps/api/*） */
+export {
+  convertFileSrc,
+  getCurrentWindow,
+  isTauri,
+  listen,
+  type TauriEvent,
+  type UnlistenFn,
+};
 
 /** 构造 Tauri v2 流式进度 Channel（唯一对 @tauri-apps/api/core 的封装入口） */
 export function createIpcChannel<T>(
@@ -33,7 +45,7 @@ export function createIpcChannel<T>(
 export function createThrottledIpcChannel<T>(
   onBatch: (payloads: T[]) => void,
   intervalMs = 32,
-): { channel: Channel<T>; flush: () => void; dispose: () => void } {
+): { channel: Channel<T>; flush: () => void; dispose: (flushPending?: boolean) => void } {
   let queue: T[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -55,8 +67,16 @@ export function createThrottledIpcChannel<T>(
     }
   });
 
-  const dispose = () => {
-    flush();
+  const dispose = (flushPending = false) => {
+    if (flushPending) {
+      flush();
+    } else {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      queue = [];
+    }
     channel.onmessage = () => {};
   };
 

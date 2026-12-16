@@ -97,7 +97,7 @@ function createBlankProject(): Project {
     name: "单视频闭环工程",
     created_at: "2026-12-04T00:00:00Z",
     updated_at: "2026-12-04T00:00:00Z",
-    version: "1.3.0",
+    version: "1.4.0",
     settings: {
       resolution: "1080x1920",
       fps: 30,

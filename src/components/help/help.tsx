@@ -207,7 +207,7 @@ export function HelpPage() {
             sielmi 影视智能体平台
           </div>
           <div className="flex items-center justify-between font-mono text-[10px]">
-            <span>v1.3.0</span>
+            <span>v1.4.0</span>
             <span>
               Author: <span className="text-gold font-semibold">Agions</span>
             </span>

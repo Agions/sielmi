@@ -16,7 +16,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AppShell } from "@components/layout/shell";
 import { ErrorBoundary } from "@sielmi/ui";
-import { useThemeStore } from "@sielmi/core";
+import { getEffectiveTheme, useThemeStore } from "@sielmi/core";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -25,13 +25,13 @@ interface RouterContext {
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
   notFoundComponent: () => (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-zinc-100">
+    <div className="flex min-h-screen items-center justify-center bg-bg text-text-primary">
       <div className="space-y-3 text-center">
-        <h1 className="bg-gradient-to-br from-blue-400 to-fuchsia-500 bg-clip-text text-5xl font-black text-transparent">
+        <h1 className="bg-gradient-to-br from-gold to-amber bg-clip-text text-5xl font-black text-transparent">
           404
         </h1>
-        <p className="text-zinc-400">页面不存在 · Page not found</p>
-        <Link to="/" className="text-blue-400 hover:underline">
+        <p className="text-text-secondary">页面不存在 · Page not found</p>
+        <Link to="/" className="text-gold hover:underline">
           返回首页
         </Link>
       </div>
@@ -41,6 +41,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   const theme = useThemeStore((s) => s.theme);
+  const effectiveTheme = getEffectiveTheme(theme);
 
   return (
     <>
@@ -49,7 +50,7 @@ function RootLayout() {
         <AppShell />
       </ErrorBoundary>
       <Toaster
-        theme={theme === "light" ? "light" : "dark"}
+        theme={effectiveTheme}
         position="bottom-center"
         closeButton
         visibleToasts={3}

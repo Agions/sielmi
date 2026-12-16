@@ -2,9 +2,9 @@
 layout: home
 
 hero:
-  name: "sielmi 文档中心"
-  text: "电影级 Multi-Agent 短剧 AI 叙事与智能解说平台"
-  tagline: 基于 Tauri 2.0 + Rust 原生微模块 (9 Crates) + React 19 / TypeScript 的原生桌面级多智能体短剧创作工作台
+  name: "sielmi (叙) 文档中心"
+  text: "电影级 Multi-Agent 短剧 AI 叙事与智能解说平台 (v1.4.0)"
+  tagline: 基于 Tauri 2.0 + Rust 原生微模块 (9 Crates) + React 19 / TypeScript 的极简电影暗房多智能体短剧创作工作台
   image:
     src: /logo.svg
     alt: sielmi Logo
@@ -27,8 +27,8 @@ features:
     title: 9 大 Rust 原生领域引擎
     details: 场景硬切检测、Scene-RAG 多模态感知、VAD 毫秒级静音断句、DualDrivenAligner 声画对齐与 BGM 侧链智能避让，全链路真实错误透传无 Mock 兜底。
   - icon: 🖥️
-    title: 原生桌面级性能与双语工作台
-    details: 零白屏 Splash 预热、全无边框居中交通灯与中文菜单栏、60fps 播放时钟解耦、Master-Detail 设置/资产中心及全站实时中英文切换 (中 | EN)。
+    title: 极简电影暗房与 60fps 渲染解耦
+    details: 单行 44px 统一总控栏、自适应大画幅 9:16 监看台、三栏独立 ErrorBoundary 隔离、playbackClock 时钟总线驱动与系统暗/亮主题实时跟随。
   - icon: ✂️
     title: 剪映 PC 端原生草稿直出
     details: 告别漫长视频重编码，直接生成剪映标准工程草稿 (.draft)，在剪映中打开即可实现 100% 无损二次精修。

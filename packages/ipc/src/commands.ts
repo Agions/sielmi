@@ -169,6 +169,7 @@ export type MasterOptions = DedupOptions;
 // ─────────────────────────────────────────────────────────────────────────
 
 export const appIpc = {
+  ready: () => callIpc("app_ready"),
   version: () => callIpc("app_version"),
   startedAt: () => callIpc("app_started_at"),
   systemInfo: (): Promise<AppSystemInfo> => callIpc("app_system_info"),
@@ -696,10 +697,12 @@ export const toolchainIpc = {
     component: ToolchainComponent,
     customUrl?: string | null,
     onProgress?: (payload: ToolchainProgressEvent) => void,
+    expectedSha256?: string | null,
   ): Promise<ToolchainStatus> =>
     callIpc("toolchain_download", {
       component,
       customUrl: customUrl ?? null,
+      expectedSha256: expectedSha256 ?? null,
       onProgress: createIpcChannel(onProgress),
     }),
   cancel: (component?: ToolchainComponent | null): Promise<boolean> =>

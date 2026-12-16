@@ -263,6 +263,88 @@ pub async fn render_video_pipeline(
     .await
 }
 
+/// 8 大主流平台标准视听母带规格预设
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlatformVideoPreset {
+    pub id: &'static str,
+    pub width: u32,
+    pub height: u32,
+    pub video_bitrate: &'static str,
+    pub max_duration_secs: Option<f64>,
+}
+
+/// 按平台标识解析标准母带分辨率、码率与时长上限（覆盖国内与出海 8 大平台）
+pub fn resolve_platform_preset(raw: &str) -> PlatformVideoPreset {
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower.contains("bilibili") || lower.contains("b站") || lower == "16:9" {
+        PlatformVideoPreset {
+            id: "bilibili",
+            width: 1920,
+            height: 1080,
+            video_bitrate: "10000k",
+            max_duration_secs: None,
+        }
+    } else if lower.contains("shorts") {
+        PlatformVideoPreset {
+            id: "youtube-shorts",
+            width: 1080,
+            height: 1920,
+            video_bitrate: "8000k",
+            max_duration_secs: Some(60.0),
+        }
+    } else if lower.contains("youtube") {
+        PlatformVideoPreset {
+            id: "youtube",
+            width: 1920,
+            height: 1080,
+            video_bitrate: "12000k",
+            max_duration_secs: None,
+        }
+    } else if lower.contains("xiaohongshu") || lower.contains("red") || lower.contains("小红书")
+    {
+        PlatformVideoPreset {
+            id: "xiaohongshu",
+            width: 1080,
+            height: 1440,
+            video_bitrate: "6000k",
+            max_duration_secs: None,
+        }
+    } else if lower.contains("kuaishou") || lower.contains("快手") {
+        PlatformVideoPreset {
+            id: "kuaishou",
+            width: 1080,
+            height: 1920,
+            video_bitrate: "6000k",
+            max_duration_secs: None,
+        }
+    } else if lower.contains("wechat") || lower.contains("channels") || lower.contains("视频号")
+    {
+        PlatformVideoPreset {
+            id: "wechat-channels",
+            width: 1080,
+            height: 1920,
+            video_bitrate: "6000k",
+            max_duration_secs: None,
+        }
+    } else if lower.contains("tiktok") {
+        PlatformVideoPreset {
+            id: "tiktok",
+            width: 1080,
+            height: 1920,
+            video_bitrate: "8000k",
+            max_duration_secs: None,
+        }
+    } else {
+        PlatformVideoPreset {
+            id: "douyin",
+            width: 1080,
+            height: 1920,
+            video_bitrate: "8000k",
+            max_duration_secs: None,
+        }
+    }
+}
+
 /// 复用预探测 `Ffmpeg` / `FfmpegProbe` / `HardwareEncoderConfig` 的可取消压制内核（消除批量裂变重复探测）
 #[allow(clippy::too_many_arguments)]
 pub async fn render_video_pipeline_with_context(
@@ -286,17 +368,20 @@ pub async fn render_video_pipeline_with_context(
 ) -> SielmiResult<(f64, u64)> {
     let total_duration = probe.duration_seconds.max(1.0);
 
-    // 1. 目标分辨率与版式判断 (youtube-shorts 强制 9:16 竖屏)
-    let preset = platform_preset.unwrap_or("douyin");
-    let is_landscape = preset.to_lowercase().contains("bilibili")
-        || preset.to_lowercase().contains("16:9")
-        || (preset.to_lowercase().contains("youtube") && !preset.to_lowercase().contains("shorts"));
-
-    let (tw, th): (u32, u32) = if is_landscape {
-        (1920, 1080)
-    } else {
-        (1080, 1920)
-    };
+    // 1. 解析 8 大平台标准母带预设（画幅、码率、时长上限校验）
+    let preset_spec = resolve_platform_preset(platform_preset.unwrap_or("douyin"));
+    if let Some(max_dur) = preset_spec.max_duration_secs {
+        if total_duration > max_dur + 0.5 {
+            tracing::warn!(
+                preset = preset_spec.id,
+                duration = total_duration,
+                max_duration = max_dur,
+                "视频时长超过平台建议上限"
+            );
+        }
+    }
+    let (tw, th): (u32, u32) = (preset_spec.width, preset_spec.height);
+    let is_landscape = tw > th;
 
     if let Some(parent) = output_file.parent() {
         let _ = tokio::fs::create_dir_all(parent).await;
@@ -765,5 +850,35 @@ mod tests {
         // 在不存在的 binary 下应平滑兜底为 libx264
         assert_eq!(cfg.codec, "libx264");
         assert!(cfg.args.contains(&"-crf".to_string()));
+    }
+
+    #[test]
+    fn test_resolve_all_8_platform_presets() {
+        let douyin = resolve_platform_preset("douyin");
+        assert_eq!((douyin.width, douyin.height), (1080, 1920));
+        assert_eq!(douyin.video_bitrate, "8000k");
+
+        let xhs = resolve_platform_preset("xiaohongshu");
+        assert_eq!((xhs.width, xhs.height), (1080, 1440));
+
+        let bili = resolve_platform_preset("bilibili");
+        assert_eq!((bili.width, bili.height), (1920, 1080));
+
+        let yt = resolve_platform_preset("youtube");
+        assert_eq!((yt.width, yt.height), (1920, 1080));
+        assert_eq!(yt.max_duration_secs, None);
+
+        let shorts = resolve_platform_preset("youtube-shorts");
+        assert_eq!((shorts.width, shorts.height), (1080, 1920));
+        assert_eq!(shorts.max_duration_secs, Some(60.0));
+
+        let ks = resolve_platform_preset("kuaishou");
+        assert_eq!(ks.video_bitrate, "6000k");
+
+        let wx = resolve_platform_preset("wechat_channels");
+        assert_eq!(wx.id, "wechat-channels");
+
+        let tt = resolve_platform_preset("tiktok");
+        assert_eq!(tt.id, "tiktok");
     }
 }

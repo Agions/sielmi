@@ -1,11 +1,12 @@
 {
   "name": "@sielmi/core",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
     "@sielmi/ipc": "workspace:*",
+    "@sielmi/utils": "workspace:*",
     "zustand": "^5.0.0"
   }
 }

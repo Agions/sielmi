@@ -2,13 +2,13 @@
 
 <div align="center">
 
-<img src="docs/public/branding/hlogo.svg" width="680" alt="sielmi 剧枢 电影级多智能体影视叙事与智能解说平台" style="border-radius: 16px; box-shadow: 0 0 32px rgba(245,200,66,0.2);" />
+<img src="docs/public/branding/hlogo.svg" width="680" alt="sielmi 叙 电影级多智能体影视叙事与智能解说平台" style="border-radius: 16px; box-shadow: 0 0 32px rgba(245,200,66,0.2);" />
 
-# 🎬 sielmi (剧枢)
+# 🎬 sielmi (叙)
 
 > **电影级多智能体影视叙事与智能解说创作平台 · 原生桌面体验 · 6 大智能体编导群 · 4 步工坊向导 · 5 轨毫秒级剪辑 · 剪映/CapCut 草稿深度互通 · 8 大平台合规母带分发**
 
-[![Version](https://img.shields.io/badge/Version-v1.3.0-F5C842?style=flat-square&logo=git&logoColor=1A1A20)](https://github.com/Agions/sielmi/releases)
+[![Version](https://img.shields.io/badge/Version-v1.4.0-F5C842?style=flat-square&logo=git&logoColor=1A1A20)](https://github.com/Agions/sielmi/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-v2.0-7C3AED?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-F97316?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![React](https://img.shields.io/badge/React-19.0-06B6D4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
@@ -27,7 +27,7 @@
 
 ## 🎬 核心定位与设计理念
 
-**sielmi（剧枢）** 是一款基于 **Rust Native 多智能体架构 (`StateGraph` + `Blackboard`) + Tauri 2 + React 19** 深度研发的电影级桌面端 AI 视频叙事与智能解说创作平台。
+**sielmi（叙）** 是一款基于 **Rust Native 多智能体架构 (`StateGraph` + `Blackboard`) + Tauri 2 + React 19** 深度研发的电影级桌面端 AI 视频叙事与智能解说创作平台。
 
 专为微短剧二次创作、影视解说、高光混剪及故事化自媒体创作者打造。通过 **三栏一体化专业集成工作台 (Integrated Cinema Studio)**、**4 大沉浸式创作工坊** 与 **6 大多智能体团队协作体系 (Multi-Agent Team)**，一键完成素材多模态抽帧、黄金 3 秒 Hook 构思、第一人称高潮独白撰写、多引擎语音合成、5 轨毫秒级声画对齐、剪映工程草稿（`.draft`）原生交付与多平台标准母带压制。
 
@@ -39,25 +39,26 @@
 
 | 工坊 1: 控制台仪表盘 (Home Dashboard) | 工坊 2: 项目与资产中心 (Asset Hub) |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/public/branding/home.jpg" width="460" alt="sielmi 控制台仪表盘" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/asset.jpg" width="460" alt="sielmi 项目与资产中心" style="border-radius: 8px; border: 1px solid #27272A;" /> |
+| <img src="docs/public/branding/home.jpg" width="460" alt="sielmi 叙 v1.4.0 控制台仪表盘" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/asset.jpg" width="460" alt="sielmi 叙 v1.4.0 项目与资产中心" style="border-radius: 8px; border: 1px solid #27272A;" /> |
 
-| 工坊 3: 剧本研磨工坊 (Script Studio) | 工坊 4: 三栏创作工作台 (Cinema Studio) |
+| 工坊 3: 剧本研磨工坊 (Script Studio · SSE 流式) | 工坊 4: 极简电影暗房三栏工作台 (Cinema Studio) |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/public/branding/script.jpg" width="460" alt="sielmi 剧本研磨工坊" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/work.jpg" width="460" alt="sielmi 三栏创作工作台" style="border-radius: 8px; border: 1px solid #27272A;" /> |
+| <img src="docs/public/branding/script.jpg" width="460" alt="sielmi 叙 v1.4.0 剧本研磨工坊" style="border-radius: 8px; border: 1px solid #27272A;" /> | <img src="docs/public/branding/work.jpg" width="460" alt="sielmi 叙 v1.4.0 极简电影暗房三栏创作工作台" style="border-radius: 8px; border: 1px solid #27272A;" /> |
 
 </div>
 
 ---
 
-## ✨ 原生桌面体验与工作台升级 (Native Studio Experience)
+## ✨ 原生桌面体验与 v1.4.0 架构升级 (Native Studio Experience)
 
-- **零白屏冷启动与无边框原生壳**：静态 `Splash` 启动窗预热 + Rust 异步非阻塞初始化（`app_ready` 握手切换）+ 全无边框窗口（macOS 自绘垂直居中交通灯 / Windows & Linux 原生控件）+ 中文 macOS 顶部菜单栏（支持 `⌘N`、`⌘O`、`⌘S`、`⌘E`、`⌘K`、`⌘1~3`、`⌘,` 联动）。
-- **60fps 渲染解耦与背压流控**：`PlaybackClockBus` 高频播放时钟脱离 React 渲染树、三栏拖拽缩放采用 `rAF` + CSS 变量零重渲染、`createThrottledIpcChannel` 32ms 流式事件合并防卡顿。
-- **专业化工作台与全站双语**：
-  - **工作台 (`/`)**：Bento 双栏布局，置顶「最近创作工程」并支持防误触二次确认删除。
-  - **Agent 创作 (`/prod`)**：支持工程名原地点击重命名、导入多集自动进入聚合编排视图、全链路真实错误透传（零 Mock 假数据兜底）。
-  - **项目与资产中心 (`/assets`)** & **设置中心 (`/settings`)**：Master-Detail 左右分栏，设置页支持脏状态检测与 `⌘S` 快捷保存。
-  - **全站实时中英双语 (`中 | EN`)**：顶栏分段胶囊一键切换简体中文与英文界面。
+- **极简电影暗房工作台 (`/prod`)**：合并顶部冗余控制条为单行 44px `Unified Studio Bar`（内置三栏视角切换与 W1–W4 唯一阶段导航），自适应放大 9:16/16:9 主监看台，支持三栏独立 `ErrorBoundary` 容错隔离与零跳变相对坐标拖拽。
+- **零白屏冷启动与无边框原生壳**：静态 `Splash` 启动窗预热 + Rust 异步非阻塞初始化（`app_ready` 握手切换）+ 全无边框窗口（macOS 自绘垂直居中交通灯 / Windows & Linux 原生控件）+ 原生中文菜单栏与 `Space` 播控、`⌘S` 即时保存、`⌘Z/⇧⌘Z` 事务级撤销重做、`⌘K` 全局命令面板联动。
+- **60fps 渲染解耦与零空闲耗电**：`PlaybackClockBus` 高频播放时钟直接驱动时间码 DOM 脱离 React 渲染树、音频频谱 Canvas 暂停即停零空转、右栏检视器叶子面板独立订阅隔离重渲染。
+- **全链路真实闭环与安全加固**：
+  - **LLM SSE 真流式 + 全模态**：支持 OpenAI 兼容协议逐字流式上屏，补齐 Claude/Gemini 视觉关键帧输入与指数退避重试。
+  - **真实 VAD & 8 大平台预设**：移除 VAD 静默假数据回退（含尾段提取与间隔合并），Rust 后端落地抖音/快手/小红书 3:4/视频号/B站/TikTok/YouTube/Shorts 8 大平台标准画幅与码率规格表。
+  - **纵深安全与双端稳定性**：`assetProtocol` 严锁媒体工程目录隔离凭证金库、密钥文件原子 `0600` 创建、工具链下载强制 HTTPS + SHA-256 校验、FFmpeg/Whisper 超时强杀与有界环形缓冲、SQLite `SAVEPOINT` 事务迁移与 `DbPool` LRU 句柄回收。
+  - **WCAG AA 对比度与系统主题实时跟随**：暗/亮双主题文本对比度达标，浅色模式隔离视频暗底字幕保护，自动监听 OS 外观切换并支持全站中英双语 (`中 | EN`)。
 
 ---
 
@@ -102,7 +103,7 @@ graph TD
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                      sielmi (剧枢) 全链路创作工坊                           │
+│                      sielmi (叙) 全链路创作工坊                           │
 ├───────────────────┬───────────────────┬───────────────────┬─────────────────┤
 │ 1. 素材拆条工坊    │ 2. 剧本研磨工坊    │ 3. 剪辑合成工作台  │ 4. 母带交付中心 │
 │   (Asset Hub)     │  (Script Studio)  │    (Workspace)    │  (Export Hub)   │

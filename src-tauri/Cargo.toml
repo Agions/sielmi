@@ -23,7 +23,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.3.0"
+version = "1.4.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
@@ -88,8 +88,8 @@ dead_code = "warn"
 
 [package]
 name = "sielmi"
-version = "1.3.0"
-description = "sielmi v1.3.0 · 剧枢 — 电影级多智能体影视叙事与智能解说平台 (Tauri 2 + Rust)"
+version = "1.4.0"
+description = "sielmi v1.4.0 · 叙 — 电影级多智能体影视叙事与智能解说平台 (Tauri 2 + Rust)"
 authors = ["Agions"]
 edition = "2021"
 rust-version = "1.85"
@@ -118,6 +118,7 @@ uuid = { workspace = true }
 base64 = { workspace = true }
 dirs = { workspace = true }
 reqwest = { workspace = true }
+ring = { workspace = true }
 futures = { workspace = true }
 
 # ── sielmi 工作流 crates ──

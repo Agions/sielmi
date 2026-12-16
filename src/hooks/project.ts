@@ -140,9 +140,26 @@ export function useProject(): UseProjectReturn {
       setLoading(true);
       setError(null);
       try {
-        await projectIpc.save(path, current);
+        const ws = useWorkshopStore.getState();
+        const toSave: Project =
+          ws?.hydratedProjectId === current.id && ws?.toWorkshopPersistedState
+            ? {
+                ...current,
+                settings: {
+                  ...current.settings,
+                  workshop: ws.toWorkshopPersistedState(),
+                },
+              }
+            : current;
+        await projectIpc.save(path, toSave);
+        if (ws?.hydratedProjectId === toSave.id && ws?.setLastSavedSignature && ws?.toWorkshopPersistedState) {
+          ws.setLastSavedSignature(
+            `${toSave.id}::${JSON.stringify(ws.toWorkshopPersistedState())}`,
+          );
+        }
+        setCurrent(toSave);
         setCurrentPath(path);
-        syncCurrentToCache(current, path);
+        syncCurrentToCache(toSave, path);
       } catch (e) {
         setError(e);
         throw e;
@@ -173,15 +190,28 @@ export function useProject(): UseProjectReturn {
         return;
       }
       if (active.name === trimmed) return;
+      const ws = useWorkshopStore.getState();
       const updated: Project = {
         ...active,
         name: trimmed,
         updated_at: new Date().toISOString(),
+        settings:
+          ws?.hydratedProjectId === active.id && ws?.toWorkshopPersistedState
+            ? {
+                ...active.settings,
+                workshop: ws.toWorkshopPersistedState(),
+              }
+            : active.settings,
       };
       setCurrent(updated);
       syncCurrentToCache(updated, activePath);
       if (activePath) {
         await projectIpc.save(activePath, updated);
+        if (ws?.hydratedProjectId === updated.id && ws?.setLastSavedSignature && ws?.toWorkshopPersistedState) {
+          ws.setLastSavedSignature(
+            `${updated.id}::${JSON.stringify(ws.toWorkshopPersistedState())}`,
+          );
+        }
       }
     },
     [createBlank, current, currentPath, qc, setCurrent, syncCurrentToCache],

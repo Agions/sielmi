@@ -167,6 +167,19 @@ impl BatchWorkerState {
     }
 }
 
+/// RAII 租约与调度唤醒守卫：即使任务 panic 也确保中止心跳任务并立刻唤醒下一等待任务
+struct LeaseAndNotifyGuard {
+    lease_handle: tokio::task::AbortHandle,
+    worker_state: BatchWorkerState,
+}
+
+impl Drop for LeaseAndNotifyGuard {
+    fn drop(&mut self) {
+        self.lease_handle.abort();
+        self.worker_state.notify_new_job();
+    }
+}
+
 /// 处理已原子认领的单个任务：心跳续租 + 执行真实算子 + 落盘结果 + 广播状态事件
 pub async fn process_claimed_job(
     app: tauri::AppHandle,
@@ -197,13 +210,20 @@ pub async fn process_claimed_job(
             }
         }
     });
+    let _lease_guard = LeaseAndNotifyGuard {
+        lease_handle: lease_task.abort_handle(),
+        worker_state: worker_state.clone(),
+    };
 
     let id_progress = job_id.clone();
-    let _ = DbPool::global()
+    if let Err(e) = DbPool::global()
         .exec(db_path.clone(), move |conn| {
             update_batch_job_progress(conn, &id_progress, 15.0)
         })
-        .await;
+        .await
+    {
+        tracing::warn!(job_id = %job_id, error = %e, "更新批处理任务进度失败");
+    }
 
     let exec_res = execute_batch_job(&app, &job, &cancel).await;
     lease_task.abort();
@@ -212,19 +232,25 @@ pub async fn process_claimed_job(
     match exec_res {
         Ok(result_json) => {
             let id = job_id.clone();
-            let _ = DbPool::global()
+            if let Err(e) = DbPool::global()
                 .exec(db_path.clone(), move |conn| {
                     complete_batch_job(conn, &id, &result_json)
                 })
-                .await;
+                .await
+            {
+                tracing::error!(job_id = %job_id, error = %e, "持久化批处理完成状态失败");
+            }
         }
         Err(err) => {
             if !cancel.is_cancelled() {
                 let id = job_id.clone();
                 let msg = err.to_string();
-                let _ = DbPool::global()
+                if let Err(e) = DbPool::global()
                     .exec(db_path.clone(), move |conn| fail_batch_job(conn, &id, &msg))
-                    .await;
+                    .await
+                {
+                    tracing::error!(job_id = %job_id, error = %e, "持久化批处理失败状态失败");
+                }
             }
         }
     }
@@ -284,7 +310,13 @@ pub async fn execute_batch_job(
             let video_path = crate::path_guard::ensure_readable_file(Path::new(&video_str))?;
             let ffmpeg = Ffmpeg::discover()?;
             let probe = ffmpeg.probe_cancellable(&video_path, cancel).await?;
-            let cuts = ffmpeg.detect_scenes(&video_path, threshold).await?;
+            let cuts = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => {
+                    return Err(SielmiError::Pipeline("场景分析任务已取消".into()));
+                }
+                res = ffmpeg.detect_scenes(&video_path, threshold) => res?,
+            };
             Ok(serde_json::json!({
                 "videoPath": video_str,
                 "totalCuts": cuts.len(),
@@ -328,7 +360,13 @@ pub async fn execute_batch_job(
                 stream: false,
                 images_base64: Vec::new(),
             };
-            let resp = provider.chat(&req).await?;
+            let resp = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => {
+                    return Err(SielmiError::Pipeline("LLM 剧本任务已取消".into()));
+                }
+                res = provider.chat(&req) => res?,
+            };
             serde_json::to_string(&resp)
                 .map_err(|e| SielmiError::Other(format!("序列化剧本结果失败: {e}")))
         }
@@ -349,14 +387,19 @@ pub async fn execute_batch_job(
                 .await
                 .ok_or_else(|| SielmiError::Pipeline("TTS 任务已取消".into()))?;
             let (tts_engine, _, _) = sielmi_voice::from_config(&config, voice.as_deref());
-            let outcome = tts_engine
-                .synthesize(&TtsRequest {
-                    text,
-                    voice,
-                    rate_percent,
-                    output_path: out_path.clone(),
-                })
-                .await?;
+            let tts_req = TtsRequest {
+                text,
+                voice,
+                rate_percent,
+                output_path: out_path.clone(),
+            };
+            let outcome = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => {
+                    return Err(SielmiError::Pipeline("TTS 配音任务已取消".into()));
+                }
+                res = tts_engine.synthesize(&tts_req) => res?,
+            };
             Ok(serde_json::json!({
                 "outputPath": out_path.to_string_lossy(),
                 "format": outcome.format,
