@@ -318,7 +318,7 @@ impl CredentialVault {
             }
             use std::os::unix::fs::PermissionsExt;
             let _ = std::fs::set_permissions(&kf, std::fs::Permissions::from_mode(0o600));
-            return true;
+            true
         }
         #[cfg(not(unix))]
         {

@@ -1885,6 +1885,15 @@ export interface HardwareEncoderConfig {
   args: string[];
 }
 
+// Rust 端 PlatformVideoPreset (pub struct)
+export interface PlatformVideoPreset {
+  id: string;
+  width: number;
+  height: number;
+  video_bitrate: string;
+  max_duration_secs?: number | null;
+}
+
 // Rust 端 TensionPoint (pub struct, rename_all = "camelCase")
 export interface TensionPoint {
   timestampSec: number;

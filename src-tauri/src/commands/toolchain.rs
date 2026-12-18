@@ -323,7 +323,6 @@ fn format_sha256_hex(digest: &ring::digest::Digest) -> String {
 
 fn verify_sha256_hex(actual_hex: &str, expected_raw: &str) -> Result<(), SielmiError> {
     let expected = expected_raw
-        .trim()
         .split_whitespace()
         .next()
         .unwrap_or_default()
