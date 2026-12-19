@@ -38,7 +38,7 @@ export const WORKFLOW_PROFILES: {
   {
     id: "standard_drama",
     name: "微短剧精剪",
-    badge: "9节点",
+    badge: "10节点",
     Icon: IconClapper,
     desc: "全模态深度解析 + 编剧自反思 + 48kHz配音 + 5轨对齐吸附 + 终审质检",
   },

@@ -10,6 +10,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
+  assetsIpc,
   exportIpc,
   type DedupIntensity,
   type DedupOptions,
@@ -143,6 +144,7 @@ export function useExportController({
         if (!selected) return;
         const path = Array.isArray(selected) ? selected[0] : selected;
         if (!path) return;
+        await assetsIpc.authorizePath(path).catch(() => {});
         if (kind === "ambient") {
           setAmbientPath(path);
           toast.success(
