@@ -1,42 +1,28 @@
 /**
  * sielmi v1.4.0 · useProductionSession
  *
- * 核心生产工作台会话领域 Hook:
- * - 工程生命周期自动管理 (最近打开工程 / 空白工程自初始化)
- * - Project.settings.workshop <-> useWorkshopStore 双向 SSOT 同步 (加载回填 + 800ms 防抖自动落盘)
- * - 5 轨 SSOT 标准时间轴响应式固化 (deriveStandardTimeline)
- * - Multi-Agent 编排与人机决策中断点审批驱动
- * - 全局快捷键 (⌘Z / ⇧⌘Z 撤销重做)
+ * 核心生产工作台会话领域 Hook：
+ * - 工程初始化、水合与防抖落盘抽离至 `session/useProjectLifecycle.ts`
+ * - 全局工作台快捷键抽离至 `session/useSessionShortcuts.ts`
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { showActionableError } from "../utils/toast";
-import {
-  isTauri,
-  listen,
-  projectIpc,
-  scriptIpc,
-  type Project,
-  type ProjectRecord,
-} from "@sielmi/ipc";
+import { isTauri, listen, scriptIpc, type ProjectRecord } from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useAgentWorkflow } from "@hooks/agent";
 import { useProject } from "@hooks/project";
 import {
+  usePlaybackStore,
   useProjectStore,
   useWorkshopStore,
-  usePlaybackStore,
-  deriveStandardTimeline,
   type WorkshopSceneCut,
 } from "@sielmi/core";
-
-const AUTO_SAVE_DEBOUNCE_MS = 800;
-
-// 模块级初始化互斥锁：防止 React StrictMode 双挂载或快速重渲染时重复创建空白工程
-let inflightInitProject: Promise<ProjectRecord | null> | null = null;
+import { useProjectLifecycle } from "./session/useProjectLifecycle";
+import { useSessionShortcuts } from "./session/useSessionShortcuts";
 
 export function useProductionSession() {
   const qc = useQueryClient();
@@ -53,7 +39,6 @@ export function useProductionSession() {
 
   const [showImport, setShowImport] = useState(false);
 
-  // 工坊领域 Store 状态（仅订阅 UI 渲染所需的少量字段，其余自动保存字段通过 store.subscribe 非响应式监听）
   const hydratedProjectId = useWorkshopStore((s) => s.hydratedProjectId);
   const hydrateFromProject = useWorkshopStore((s) => s.hydrateFromProject);
   const setActiveWorkshop = useWorkshopStore((s) => s.setActiveWorkshop);
@@ -70,7 +55,6 @@ export function useProductionSession() {
   const resetAllDirty = useWorkshopStore((s) => s.resetAllDirty);
   const workflowProfile = useWorkshopStore((s) => s.workflowProfile);
 
-  // 真实工程数据同步
   const cachedRecord = qc.getQueryData<ProjectRecord>(["current-project"]);
   const currentProject: ProjectRecord | null = useMemo(() => {
     if (storeProject && storePath) {
@@ -79,58 +63,20 @@ export function useProductionSession() {
     return cachedRecord ?? null;
   }, [storeProject, storePath, cachedRecord]);
 
-  // 初始化最近打开工程或空白工程（带 in-flight 互斥锁与卸载守卫，防 StrictMode 重复建工程）
-  useEffect(() => {
-    if (currentProject) return;
-    let mounted = true;
+  useProjectLifecycle({
+    qc,
+    currentProject,
+    hydratedProjectId,
+    setCurrentRecord,
+    hydrateFromProject,
+  });
 
-    const loadOrCreate = async (): Promise<ProjectRecord | null> => {
-      const recents = await projectIpc.listRecent();
-      if (recents && recents.length > 0 && recents[0]) {
-        try {
-          return await projectIpc.load(recents[0]);
-        } catch {
-          // 最近工程文件损坏或已移走时回退创建空白工程
-        }
-      }
-      return await projectIpc.createBlank();
-    };
+  useSessionShortcuts({
+    saveProject,
+    undoProject,
+    redoProject,
+  });
 
-    if (!inflightInitProject) {
-      inflightInitProject = loadOrCreate().finally(() => {
-        inflightInitProject = null;
-      });
-    }
-
-    void inflightInitProject
-      .then((rec) => {
-        if (!mounted || !rec) return;
-        qc.setQueryData(["current-project"], rec);
-        setCurrentRecord(rec.path, rec.project);
-        hydrateFromProject(rec.project);
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        if (isTauri()) {
-          showActionableError("初始化创作工程失败，请重试", err);
-        }
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [currentProject, qc, setCurrentRecord, hydrateFromProject]);
-
-  // 当切换工程 ID 时回填工坊持久化状态（hydrateFromProject 内部原子刷新 lastSavedSignature）
-  useEffect(() => {
-    const proj = currentProject?.project;
-    if (!proj) return;
-    if (hydratedProjectId !== proj.id) {
-      hydrateFromProject(proj);
-    }
-  }, [currentProject?.project, hydratedProjectId, hydrateFromProject]);
-
-  // 提取主视频路径与时长
   const mediaPath = useMemo(() => {
     if (
       currentProject?.project?.media_files &&
@@ -159,7 +105,6 @@ export function useProductionSession() {
     }
   }, [mediaDuration]);
 
-  // Multi-Agent 智能体编排工作流
   const {
     isAgentRunning,
     agentAutoMode,
@@ -211,95 +156,6 @@ export function useProductionSession() {
     },
   });
 
-  // 工坊状态防抖 800ms 自动落盘至 .sielmi/project.db（使用 store.subscribe 避免每次击键/拖动触发 /prod 整树重渲染）
-  const currentProjectRef = useRef(currentProject);
-  currentProjectRef.current = currentProject;
-
-  useEffect(() => {
-    const rec = currentProject;
-    if (!rec?.path || !rec.project || hydratedProjectId !== rec.project.id) {
-      return;
-    }
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const scheduleSaveIfDirty = () => {
-      const latestRec = currentProjectRef.current;
-      if (!latestRec?.path || !latestRec.project) return;
-      const ws = useWorkshopStore.getState();
-      if (ws.hydratedProjectId !== latestRec.project.id) return;
-
-      const workshopPersisted = ws.toWorkshopPersistedState();
-      const fullSig = `${latestRec.project.id}::${JSON.stringify(workshopPersisted)}`;
-      if (ws.lastSavedSignature === fullSig) {
-        return;
-      }
-
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        const activeRec = currentProjectRef.current;
-        if (!activeRec?.path || !activeRec.project) return;
-        const latestWs = useWorkshopStore.getState();
-        if (latestWs.hydratedProjectId !== activeRec.project.id) return;
-        const latestPersisted = latestWs.toWorkshopPersistedState();
-        const latestSig = `${activeRec.project.id}::${JSON.stringify(latestPersisted)}`;
-        if (latestWs.lastSavedSignature === latestSig) return;
-
-        const cutsSecs = latestWs.sceneCuts
-          .map((sc) => sc.cutSec)
-          .filter((n): n is number => typeof n === "number");
-        const activeMedia = activeRec.project.media_files?.[0];
-        const vidDur = activeMedia?.duration_seconds ?? 60.0;
-        const stdTimeline = deriveStandardTimeline({
-          videoPath: activeMedia?.path,
-          videoDuration: vidDur,
-          sceneCuts: cutsSecs,
-          voicePath: latestWs.voiceAudioPath,
-          voiceDuration: latestWs.voiceDuration,
-          subtitles: latestWs.subtitleSegments,
-          bgmPath: latestWs.bgmPath,
-          ambientPath: latestWs.ambientPath,
-        });
-
-        const nextProject: Project = {
-          ...activeRec.project,
-          timeline:
-            stdTimeline.tracks.some((t) => t.clips.length > 0)
-              ? stdTimeline
-              : activeRec.project.timeline,
-          settings: {
-            ...activeRec.project.settings,
-            workshop: latestPersisted,
-          },
-        };
-
-        setCurrentRecord(activeRec.path, nextProject);
-        qc.setQueryData(["current-project"], {
-          path: activeRec.path,
-          project: nextProject,
-        });
-        void projectIpc
-          .save(activeRec.path, nextProject)
-          .then(() => {
-            useWorkshopStore.getState().setLastSavedSignature(latestSig);
-          })
-          .catch((err) => {
-            toast.error("自动保存工程失败，请检查磁盘权限或手动保存", {
-              description: err instanceof Error ? err.message : String(err),
-            });
-          });
-      }, AUTO_SAVE_DEBOUNCE_MS);
-    };
-
-    scheduleSaveIfDirty();
-    const unsubscribe = useWorkshopStore.subscribe(scheduleSaveIfDirty);
-
-    return () => {
-      unsubscribe();
-      if (timer) clearTimeout(timer);
-    };
-  }, [currentProject?.path, currentProject?.project?.id, hydratedProjectId, setCurrentRecord, qc]);
-
   const handleStartMultiAgent = useCallback(
     async (auto: boolean = true) => {
       if (!currentProject?.project) return;
@@ -311,7 +167,6 @@ export function useProductionSession() {
     [currentProject, startWorkflow, setActiveWorkshop, setActiveTab],
   );
 
-  // 导入本地视频素材
   const handleDirectImportVideo = useCallback(async () => {
     try {
       const selected = await openDialog({
@@ -409,57 +264,6 @@ export function useProductionSession() {
     setScriptText,
     markDirty,
   ]);
-
-  // 工作台键盘快捷键: Space (播控) + ⌘S (立即保存) + ⌘Z/⇧⌘Z (撤销/重做)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      const isInput =
-        activeEl instanceof HTMLInputElement ||
-        activeEl instanceof HTMLTextAreaElement ||
-        activeEl instanceof HTMLSelectElement ||
-        activeEl?.getAttribute("contenteditable") === "true";
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        void saveProject()
-          .then(() => toast.success("工程已保存至本地"))
-          .catch((err) => showActionableError("保存工程失败", err));
-        return;
-      }
-
-      if (
-        e.code === "Space" &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !isInput &&
-        !(activeEl instanceof HTMLButtonElement) &&
-        !(activeEl instanceof HTMLAnchorElement)
-      ) {
-        e.preventDefault();
-        usePlaybackStore.getState().togglePlay();
-        return;
-      }
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-        if (!isInput) {
-          e.preventDefault();
-          if (e.shiftKey) {
-            void redoProject()
-              .then(() => toast.info("已重做 (Redo)"))
-              .catch((err) => showActionableError("重做失败", err));
-          } else {
-            void undoProject()
-              .then(() => toast.info("已撤销 (Undo)"))
-              .catch((err) => showActionableError("撤销失败", err));
-          }
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undoProject, redoProject, saveProject]);
 
   return {
     currentProject,

@@ -5,7 +5,22 @@ All notable changes to the sielmi project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-12-16
+## [Unreleased]
+
+### Security
+- Enforce Whisper executable allowlist and path validation in `settings_test_asr` via `path_guard::ensure_allowed_executable`.
+- Narrow static `assetProtocol.scope` in `tauri.conf.json` to `$APPCACHE/**` and `$APPDATA/projects/**`, relying on dynamic `assets_authorize_path` authorization for external media.
+- Suppress Windows PowerShell console flashes in `CredentialVault` DPAPI calls using `-WindowStyle Hidden` and `CREATE_NO_WINDOW` while preserving `unsafe_code = "forbid"`.
+
+### Refactored
+- Unify `Translator` and `HelpRegistry` into `AppContext.services` (`ServiceContainer`) alongside domain services; keep `.manage()` scoped to Tauri runtime/scheduler states.
+- Eliminate `DagOrchestrator` dual state (`Vec<DagNode>` / `sync_nodes_view()`) so snapshots derive directly from `StateGraph`; extract workflow profile builders into `crates/agent/src/profiles.rs`.
+- Extract toolchain probing, streaming download, SHA-256 verification, and archive installation from `commands/toolchain.rs` into `sielmi_core::toolchain`.
+- Decouple `sielmi-detect` from `sielmi-subtitle` and `sielmi-storage` from `sielmi-detect`.
+- Split `WorkshopStore` (`packages/core/src/stores/shop.ts`) into modular Zustand slices and decompose `src/hooks/export.ts`, `src/hooks/agent.ts`, and `src/hooks/session.ts`.
+- Add `verifyHandlerCoverage` to `scripts/gen-ipc.mjs` to ensure every command registered in `lib.rs` is covered by `IpcContracts`.
+
+## [1.4.0] - 2026-12-18
 
 ### 🎬 品牌升级与全栈五维架构加固（sielmi 叙）
 

@@ -770,49 +770,6 @@ export interface SubtitleGenerateResult {
   items: SubtitleItem[];
 }
 
-// Rust 端 ToolEntryStatus (pub struct, rename_all = "camelCase")
-export interface ToolEntryStatus {
-  ready: boolean;
-  managed: boolean;
-  path?: string | null;
-  version?: string | null;
-  sizeBytes?: number | null;
-}
-
-// Rust 端 ToolchainUrls (pub struct, rename_all = "camelCase")
-export interface ToolchainUrls {
-  ffmpeg: string;
-  whisperCli: string;
-  whisperModel: string;
-}
-
-// Rust 端 ToolchainStatus (pub struct, rename_all = "camelCase")
-export interface ToolchainStatus {
-  platform: string;
-  toolsDir: string;
-  ffmpeg: ToolEntryStatus;
-  ffprobe: ToolEntryStatus;
-  whisperCli: ToolEntryStatus;
-  whisperModel: ToolEntryStatus;
-  recommendedUrls: ToolchainUrls;
-}
-
-// Rust 端 ToolchainProgressEvent (pub struct, rename_all = "camelCase")
-export interface ToolchainProgressEvent {
-  component: ToolchainComponent;
-  phase: string;
-  downloadedBytes: number;
-  totalBytes?: number | null;
-  percent?: number | null;
-  message: string;
-}
-
-// Rust 端 ToolchainComponent (pub enum, rename_all = "snake_case")
-export type ToolchainComponent =
-  | "ffmpeg"
-  | "whisper_cli"
-  | "whisper_model";
-
 // Rust 端 UpdateInstallResult (pub struct, rename_all = "camelCase")
 export interface UpdateInstallResult {
   downloadedPath: string;
@@ -1524,6 +1481,49 @@ export interface AgentModelMatrix {
   qualityReviewer?: AgentModelOverride | null;
   director?: AgentModelOverride | null;
 }
+
+// Rust 端 ToolEntryStatus (pub struct, rename_all = "camelCase")
+export interface ToolEntryStatus {
+  ready: boolean;
+  managed: boolean;
+  path?: string | null;
+  version?: string | null;
+  sizeBytes?: number | null;
+}
+
+// Rust 端 ToolchainUrls (pub struct, rename_all = "camelCase")
+export interface ToolchainUrls {
+  ffmpeg: string;
+  whisperCli: string;
+  whisperModel: string;
+}
+
+// Rust 端 ToolchainStatus (pub struct, rename_all = "camelCase")
+export interface ToolchainStatus {
+  platform: string;
+  toolsDir: string;
+  ffmpeg: ToolEntryStatus;
+  ffprobe: ToolEntryStatus;
+  whisperCli: ToolEntryStatus;
+  whisperModel: ToolEntryStatus;
+  recommendedUrls: ToolchainUrls;
+}
+
+// Rust 端 ToolchainProgressEvent (pub struct, rename_all = "camelCase")
+export interface ToolchainProgressEvent {
+  component: ToolchainComponent;
+  phase: string;
+  downloadedBytes: number;
+  totalBytes?: number | null;
+  percent?: number | null;
+  message: string;
+}
+
+// Rust 端 ToolchainComponent (pub enum, rename_all = "snake_case")
+export type ToolchainComponent =
+  | "ffmpeg"
+  | "whisper_cli"
+  | "whisper_model";
 
 // Rust 端 InterleavedTimelineBlock (pub struct, rename_all = "camelCase")
 export interface InterleavedTimelineBlock {

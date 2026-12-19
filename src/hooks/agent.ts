@@ -1,64 +1,35 @@
 /**
  * sielmi v1.1.0 · useAgentWorkflow
  *
- * 6-Agent 多智能体协同流水线核心调度 Hook:
- * - 集中管理 Agent 运行状态、步骤推进、断点协同 (HITL) 与实时消息日志
- * - 彻底清除 Mock 假数据，每步通过 agentIpc.getContext() 流式抽取真实生成产物
- * - 流式驱动镜头切片、独白剧本、TTS 配音音频文件与毫秒级字幕对齐
- * - 支持组件卸载自动防护
+ * 6-Agent 多智能体协同流水线核心调度 Hook：
+ * - 事件流与黑板产物分发抽离至 `agent/blackboard.ts`
+ * - 检查点回退与 EDL 局部重算抽离至 `agent/useCheckpointActions.ts`
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   agentIpc,
-  type AgentCheckpointRecord,
   type AgentMessage,
-  type BreakpointRequest,
-  type EdlOp,
-  type QualityReport,
-  type DagSnapshot,
   type Blackboard,
+  type BreakpointRequest,
+  type DagSnapshot,
   type Project,
+  type QualityReport,
   type WorkflowProfile,
 } from "@sielmi/ipc";
 import { useProjectStore } from "@sielmi/core";
-import { formatTime, getErrorMessage } from "@sielmi/utils";
+import { getErrorMessage } from "@sielmi/utils";
 import { useTauriEvent } from "./event";
 import { toast } from "sonner";
 import { showActionableError } from "../utils/toast";
+import {
+  dispatchBlackboardArtifacts,
+  type AgentStreamEvent,
+  type UseAgentWorkflowOptions,
+} from "./agent/blackboard";
+import { useCheckpointActions } from "./agent/useCheckpointActions";
 
-type AgentStreamEvent =
-  | { type: "step_started"; data?: { step_idx?: number } }
-  | { type: "breakpoint_required"; data?: BreakpointRequest | null }
-  | { type: "breakpoint_resolved"; data?: unknown }
-  | { type: "dag_progress"; data?: { snapshot?: DagSnapshot } }
-  | {
-      type: "critique_loop_triggered";
-      data?: { round?: number; max_rounds?: number; current_score?: number };
-    }
-  | { type: "workflow_completed"; data?: unknown }
-  | { type: "quality_gate_evaluated"; data?: QualityReport }
-  | { type: "error"; data?: { message?: string } };
-
-export interface UseAgentWorkflowOptions {
-  onStepChange?: (stepIndex: number) => void;
-  onWorkflowComplete?: () => void;
-  onSceneCutsGenerated?: (
-    cuts: {
-      id: number;
-      time: string;
-      tag: string;
-      emotion: string;
-      cutSec?: number;
-    }[],
-  ) => void;
-  onScriptGenerated?: (script: string) => void;
-  onVoiceGenerated?: (audioPath: string, duration: number) => void;
-  onSubtitlesGenerated?: (
-    subtitles: { id: string; text: string; start: number; duration: number }[],
-  ) => void;
-  onQualityEvaluated?: (report: QualityReport) => void;
-}
+export type { UseAgentWorkflowOptions };
 
 export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
   const [isAgentRunning, setIsAgentRunning] = useState(false);
@@ -85,66 +56,10 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     };
   }, []);
 
-  const applyBlackboard = useCallback(
-    (bb: Blackboard) => {
-      setBlackboard(bb);
-
-      // 视觉分镜产物
-      if (bb.visualBrief && bb.visualBrief.sceneCutsSec.length > 0) {
-        let prevTime = 0;
-        const sceneItems = bb.visualBrief.sceneCutsSec.map(
-          (cut: number, idx: number) => {
-            const timeStr = `${formatTime(prevTime)} - ${formatTime(cut)}`;
-            prevTime = cut;
-            const tag =
-              idx === 0
-                ? "开篇悬念镜头"
-                : idx === 1
-                  ? "角色冲突爆发"
-                  : idx === 2
-                    ? "反转高潮段落"
-                    : "下集留白钩子";
-            const emotion = idx % 2 === 0 ? "高能" : "紧张";
-            return { id: idx + 1, time: timeStr, tag, emotion, cutSec: cut };
-          },
-        );
-        optionsRef.current?.onSceneCutsGenerated?.(sceneItems);
-      }
-
-      // 剧本产物
-      if (bb.scriptVersions && bb.scriptVersions.length > 0) {
-        const activeScript =
-          bb.scriptVersions[bb.activeScriptIndex] ||
-          bb.scriptVersions[bb.scriptVersions.length - 1];
-        if (activeScript?.text) {
-          optionsRef.current?.onScriptGenerated?.(activeScript.text);
-        }
-      }
-
-      // 配音产物
-      if (bb.voiceArtifact) {
-        optionsRef.current?.onVoiceGenerated?.(
-          bb.voiceArtifact.audioPath,
-          bb.voiceArtifact.durationSeconds,
-        );
-      }
-
-      // 终审质检报告
-      if (bb.qualityReport) {
-        const qr: QualityReport = {
-          hookScore: bb.qualityReport.hookScore,
-          syncToleranceMs: bb.qualityReport.syncToleranceMs,
-          pacingScore: bb.qualityReport.pacingScore,
-          compliancePassed: bb.qualityReport.compliancePassed,
-          overallScore: bb.qualityReport.overallScore,
-          suggestions: bb.qualityReport.suggestions,
-        };
-        setQualityReport(qr);
-        optionsRef.current?.onQualityEvaluated?.(qr);
-      }
-    },
-    [],
-  );
+  const applyBlackboard = useCallback((bb: Blackboard) => {
+    setBlackboard(bb);
+    dispatchBlackboardArtifacts(bb, optionsRef, setQualityReport);
+  }, []);
 
   const syncBlackboardArtifacts = useCallback(async () => {
     try {
@@ -158,7 +73,6 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     }
   }, [applyBlackboard, currentProjectId]);
 
-  // 合并同步上下文与黑板产物：单次 getContext() 即可同时拿到 messages + blackboard，避免重复 IPC 往返
   const syncContextAndBlackboard = useCallback(async () => {
     try {
       const ctx = currentProjectId
@@ -172,7 +86,6 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     }
   }, [applyBlackboard, currentProjectId, syncBlackboardArtifacts]);
 
-  // 监听 Tauri 后端推送的实时 Agent 事件
   useTauriEvent<AgentStreamEvent>("agent://event", (e) => {
     if (!isMountedRef.current) return;
     const payload = e.payload;
@@ -188,7 +101,6 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
       setIsAgentRunning(false);
       void syncContextAndBlackboard();
     } else if (payload.type === "dag_progress") {
-      // 快照已随事件载荷直接下发，无需额外触发高负载 getContext/getBlackboard 轮询
       if (payload.data?.snapshot) {
         setDagSnapshot(payload.data.snapshot);
       }
@@ -316,25 +228,6 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     [currentProjectId, syncBlackboardArtifacts],
   );
 
-  const rollbackScript = useCallback(
-    async (version: number) => {
-      try {
-        const ok = currentProjectId
-          ? await agentIpc.rollbackScript(version, currentProjectId)
-          : await agentIpc.rollbackScript(version);
-        if (ok) {
-          await syncBlackboardArtifacts();
-          toast.success(`已成功回退至剧本版本 v${version}`);
-        } else {
-          toast.error(`回退版本失败: 未找到版本 v${version}`);
-        }
-      } catch (e: unknown) {
-        toast.error(`版本回退异常: ${getErrorMessage(e)}`);
-      }
-    },
-    [currentProjectId, syncBlackboardArtifacts],
-  );
-
   const resumeDagBreakpoint = useCallback(
     async (action: string, feedback?: string) => {
       const approved =
@@ -376,68 +269,12 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     [currentProjectId],
   );
 
-  const applyEdlPatch = useCallback(
-    async (ops: EdlOp[]) => {
-      try {
-        const applied = currentProjectId
-          ? await agentIpc.applyEdlPatch(ops, currentProjectId)
-          : await agentIpc.applyEdlPatch(ops);
-        if (applied > 0) {
-          await syncBlackboardArtifacts();
-          const snap = currentProjectId
-            ? await agentIpc.getDagSnapshot(currentProjectId)
-            : await agentIpc.getDagSnapshot();
-          if (snap) setDagSnapshot(snap);
-          toast.success(
-            `已应用 ${applied} 项剪辑修正，下游装配节点已标记局部重算`,
-          );
-        }
-        return applied;
-      } catch (e: unknown) {
-        toast.error(`应用剪辑修正失败: ${getErrorMessage(e)}`);
-        return 0;
-      }
-    },
-    [currentProjectId, syncBlackboardArtifacts],
-  );
-
-  const listCheckpoints = useCallback(
-    async (sessionId: string): Promise<AgentCheckpointRecord[]> => {
-      try {
-        return await agentIpc.listCheckpoints(
-          sessionId,
-          currentProjectId ?? null,
-          currentBundlePath ?? null,
-        );
-      } catch (e: unknown) {
-        toast.error(`读取检查点历史失败: ${getErrorMessage(e)}`);
-        return [];
-      }
-    },
-    [currentBundlePath, currentProjectId],
-  );
-
-  const rollbackToCheckpoint = useCallback(
-    async (checkpointId: string, humanPatchJson?: string | null) => {
-      try {
-        const forked = await agentIpc.rollbackToCheckpoint(
-          checkpointId,
-          humanPatchJson ?? null,
-          currentProjectId ?? null,
-          currentBundlePath ?? null,
-        );
-        if (forked) {
-          await syncBlackboardArtifacts();
-          toast.success(`已回退并分叉至检查点 ${checkpointId}`);
-        }
-        return forked;
-      } catch (e: unknown) {
-        toast.error(`检查点回退异常: ${getErrorMessage(e)}`);
-        return null;
-      }
-    },
-    [currentBundlePath, currentProjectId, syncBlackboardArtifacts],
-  );
+  const checkpointActions = useCheckpointActions({
+    currentProjectId,
+    currentBundlePath,
+    syncBlackboardArtifacts,
+    setDagSnapshot,
+  });
 
   const resetWorkflow = useCallback(() => {
     setIsAgentRunning(false);
@@ -463,12 +300,9 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     runDagWorkflow: startWorkflow,
     approveBreakpoint,
     resumeDagBreakpoint,
-    rollbackScript,
     pauseWorkflow,
     setHitlGate,
-    applyEdlPatch,
-    listCheckpoints,
-    rollbackToCheckpoint,
+    ...checkpointActions,
     resetWorkflow,
   };
 }

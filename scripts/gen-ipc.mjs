@@ -91,6 +91,7 @@ const SKIP_TYPES = new Set([
   "AppContextBuilder",
   "ServiceContainer", // 服务容器 (runtime-only)
   "Ffmpeg", // helper struct,只用于调用 ffmpeg 二进制
+  "ToolchainInstallOutcome", // internal toolchain install result, not exposed over IPC
   "LlmRequest",
   "LlmResponse",
   "OpenAiCompatible",
@@ -684,6 +685,7 @@ function main() {
 
   if (wantCommands) {
     const block = genCommands();
+    verifyHandlerCoverage(block);
     patched = patchMarker(
       patched,
       "/* >>> gen-ipc start */",
@@ -719,6 +721,25 @@ function main() {
 
   writeFileSync(TYPES_FILE, patched, "utf8");
   console.log(`[gen-ipc] OK - 已更新 ${TYPES_FILE}`);
+}
+
+function verifyHandlerCoverage(generatedCommandsBlock) {
+  const libRsPath = resolve(HERE, "../src-tauri/src/lib.rs");
+  const libSrc = readFileSync(libRsPath, "utf8");
+  const handlerMatch = libSrc.match(/tauri::generate_handler!\[([\s\S]*?)\]/);
+  if (!handlerMatch) return;
+  const registered = [...handlerMatch[1].matchAll(/commands::[a-z0-9_]+::([a-z0-9_]+)/g)].map(
+    (m) => m[1],
+  );
+  const missing = registered.filter(
+    (name) => !generatedCommandsBlock.includes(`  ${name}: {`),
+  );
+  if (missing.length > 0) {
+    console.error(
+      `[gen-ipc] FAIL - lib.rs generate_handler! 中的以下命令未被 gen-ipc 覆盖: ${missing.join(", ")}`,
+    );
+    process.exit(1);
+  }
 }
 
 function firstDiffIndex(a, b) {

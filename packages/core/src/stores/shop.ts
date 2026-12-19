@@ -1,190 +1,48 @@
 /**
  * sielmi v1.4.0 · 影视解说创作四大工坊领域状态 Store (WorkshopStore)
  *
- * 统一收敛 (SSOT):
- * - W1: 素材拆条与 Scene-RAG 镜头切片
- * - W2: 剧本策划、提示词、文案与留存张力波形
- * - W3: 声画时空对齐、配音与混音配置 (BGM / 环境声 / Ducking)
- * - W4: 8 维消重矩阵、花字风格与剪映原生草稿交付参数
+ * 统一收敛 (SSOT) 并按工坊域拆分为模块化 Slice：
+ * - W1: `createAssetsSlice`   — 素材拆条与 Scene-RAG 镜头切片
+ * - W2: `createScriptSlice`   — 剧本策划、提示词与文案状态
+ * - W3: `createTimelineSlice` — 声画时空对齐、配音与混音配置
+ * - W4: `createExportSlice`   — 8 维消重矩阵与花字/遮罩参数
  * - 与 Rust Project.settings.workshop 双向映射 (hydrateFromProject / toWorkshopPersistedState)
  */
 
 import { create } from "zustand";
-import type {
-  AlignmentPlan,
-  DedupIntensity,
-  Project,
-  SceneVisualFeature,
-  SubtitleMaskMode,
-  WorkflowProfile,
-  WorkshopPersistedState,
-} from "@sielmi/ipc";
+import {
+  createAssetsSlice,
+  createExportSlice,
+  createScriptSlice,
+  createTimelineSlice,
+} from "./workshop/slices";
+import {
+  clampOrDefault,
+  initialDirtyState,
+  VALID_DEDUP_INTENSITY,
+  VALID_MASK_MODES,
+  VALID_PROFILES,
+  VALID_SCRIPT_STYLES,
+  VALID_SUB_STYLES,
+  type WorkshopState,
+} from "./workshop/types";
 
-export type WorkshopKind = "assets" | "script" | "timeline" | "export";
-export type WorkshopTab = "agent" | "script" | "voice" | "export";
-export type ScriptStyleKind = "immersive" | "critic" | "story" | "roast";
-export type SubtitleStyleKind =
-  | "cinema_amber"
-  | "yellow_black"
-  | "retro_red"
-  | "minimal_white";
+export type {
+  DirtyState,
+  ScriptStyleKind,
+  SubtitleSegment,
+  SubtitleStyleKind,
+  WorkshopAssetsSlice,
+  WorkshopExportSlice,
+  WorkshopKind,
+  WorkshopSceneCut,
+  WorkshopScriptSlice,
+  WorkshopState,
+  WorkshopTab,
+  WorkshopTimelineSlice,
+} from "./workshop/types";
 
-export interface DirtyState {
-  scenesDirty: boolean;
-  scriptDirty: boolean;
-  voiceDirty: boolean;
-  timelineDirty: boolean;
-  exportDirty: boolean;
-}
-
-export interface WorkshopSceneCut {
-  id: number;
-  time: string;
-  tag: string;
-  emotion: string;
-  cutSec?: number;
-  conflictScore?: number;
-  motionIntensity?: number;
-  visualSummary?: string;
-  rawFeature?: SceneVisualFeature;
-}
-
-export interface SubtitleSegment {
-  id: string;
-  text: string;
-  start: number;
-  duration: number;
-}
-
-export interface WorkshopState {
-  hydratedProjectId: string | null;
-  /** 最近一次已落盘或水合/撤销恢复的工坊快照签名，防 Undo 后自动保存覆盖 Redo 栈 */
-  lastSavedSignature: string;
-
-  // 工坊导航
-  activeWorkshop: WorkshopKind;
-  activeTab: WorkshopTab;
-  workflowProfile: WorkflowProfile;
-
-  // W1 素材与切片
-  sceneCuts: WorkshopSceneCut[];
-  subtitleSegments: SubtitleSegment[];
-
-  // W2 剧本
-  llmProvider: string;
-  scriptStyle: ScriptStyleKind;
-  userPrompt: string;
-  scriptText: string;
-  isGeneratingScript: boolean;
-
-  // W3 配音与声画对齐
-  voiceEngine: string;
-  voiceAudioPath: string | null;
-  voiceDuration: number;
-  bgmPath: string | null;
-  bgmVolume: number;
-  ambientPath: string | null;
-  ambientVolume: number;
-  enableAudioDucking: boolean;
-  bgmDuckingLevel: number;
-  subtitleStyle: SubtitleStyleKind;
-  alignmentPlan: AlignmentPlan | null;
-  isAligning: boolean;
-
-  // W4 矩阵交付与消重
-  antiDupZoom: number;
-  enableAmbientBlur: boolean;
-  dedupIntensity: DedupIntensity;
-  subtitleMaskMode: SubtitleMaskMode;
-
-  // 脏标记追踪
-  dirtyState: DirtyState;
-
-  // Actions
-  setActiveWorkshop: (w: WorkshopKind) => void;
-  setActiveTab: (t: WorkshopTab) => void;
-  setWorkflowProfile: (profile: WorkflowProfile) => void;
-  setSceneCuts: (cuts: WorkshopSceneCut[]) => void;
-  setSubtitleSegments: (subs: SubtitleSegment[]) => void;
-  setLlmProvider: (provider: string) => void;
-  setScriptStyle: (style: ScriptStyleKind) => void;
-  setUserPrompt: (prompt: string) => void;
-  setScriptText: (text: string) => void;
-  setIsGeneratingScript: (generating: boolean) => void;
-  setVoiceEngine: (engine: string) => void;
-  setVoiceAudioPath: (path: string | null) => void;
-  setVoiceDuration: (duration: number) => void;
-  setBgmPath: (path: string | null) => void;
-  setBgmVolume: (vol: number) => void;
-  setAmbientPath: (path: string | null) => void;
-  setAmbientVolume: (vol: number) => void;
-  setEnableAudioDucking: (enabled: boolean) => void;
-  setBgmDuckingLevel: (level: number) => void;
-  setSubtitleStyle: (style: SubtitleStyleKind) => void;
-  setAlignmentPlan: (plan: AlignmentPlan | null) => void;
-  setIsAligning: (aligning: boolean) => void;
-  setAntiDupZoom: (zoom: number) => void;
-  setEnableAmbientBlur: (enabled: boolean) => void;
-  setDedupIntensity: (intensity: DedupIntensity) => void;
-  setSubtitleMaskMode: (mode: SubtitleMaskMode) => void;
-  setDirtyState: (updater: (prev: DirtyState) => DirtyState) => void;
-  markDirty: (key: keyof DirtyState, value?: boolean) => void;
-  resetAllDirty: () => void;
-  resetProjectState: () => void;
-  setLastSavedSignature: (sig: string) => void;
-  hydrateFromProject: (project: Project | null) => void;
-  toWorkshopPersistedState: () => WorkshopPersistedState;
-}
-
-const initialDirtyState: DirtyState = {
-  scenesDirty: false,
-  scriptDirty: false,
-  voiceDirty: false,
-  timelineDirty: false,
-  exportDirty: false,
-};
-
-const VALID_PROFILES: WorkflowProfile[] = [
-  "standard_drama",
-  "fast_commentary",
-  "pure_broll_montage",
-];
-const VALID_SCRIPT_STYLES: ScriptStyleKind[] = [
-  "immersive",
-  "critic",
-  "story",
-  "roast",
-];
-const VALID_SUB_STYLES: SubtitleStyleKind[] = [
-  "cinema_amber",
-  "yellow_black",
-  "retro_red",
-  "minimal_white",
-];
-const VALID_DEDUP_INTENSITY: DedupIntensity[] = [
-  "mild",
-  "standard",
-  "aggressive",
-  "custom",
-];
-const VALID_MASK_MODES: SubtitleMaskMode[] = [
-  "none",
-  "blur-box",
-  "crop-bottom",
-  "gradient-bar",
-];
-
-function clampOrDefault<T extends string>(
-  raw: string | undefined | null,
-  allowed: readonly T[],
-  fallback: T,
-): T {
-  return raw && (allowed as readonly string[]).includes(raw)
-    ? (raw as T)
-    : fallback;
-}
-
-export const useWorkshopStore = create<WorkshopState>((set, get) => ({
+export const useWorkshopStore = create<WorkshopState>((set, get, api) => ({
   hydratedProjectId: null,
   lastSavedSignature: "",
 
@@ -192,61 +50,16 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
   activeTab: "agent",
   workflowProfile: "standard_drama",
 
-  sceneCuts: [],
-  subtitleSegments: [],
-
-  llmProvider: "qwen",
-  scriptStyle: "immersive",
-  userPrompt: "",
-  scriptText: "",
-  isGeneratingScript: false,
-
-  voiceEngine: "edge",
-  voiceAudioPath: null,
-  voiceDuration: 0,
-  bgmPath: null,
-  bgmVolume: 0.6,
-  ambientPath: null,
-  ambientVolume: 0.35,
-  enableAudioDucking: true,
-  bgmDuckingLevel: 0.18,
-  subtitleStyle: "cinema_amber",
-  alignmentPlan: null,
-  isAligning: false,
-
-  antiDupZoom: 1.03,
-  enableAmbientBlur: true,
-  dedupIntensity: "standard",
-  subtitleMaskMode: "none",
+  ...createAssetsSlice(set, get, api),
+  ...createScriptSlice(set, get, api),
+  ...createTimelineSlice(set, get, api),
+  ...createExportSlice(set, get, api),
 
   dirtyState: initialDirtyState,
 
   setActiveWorkshop: (activeWorkshop) => set({ activeWorkshop }),
   setActiveTab: (activeTab) => set({ activeTab }),
   setWorkflowProfile: (workflowProfile) => set({ workflowProfile }),
-  setSceneCuts: (sceneCuts) => set({ sceneCuts }),
-  setSubtitleSegments: (subtitleSegments) => set({ subtitleSegments }),
-  setLlmProvider: (llmProvider) => set({ llmProvider }),
-  setScriptStyle: (scriptStyle) => set({ scriptStyle }),
-  setUserPrompt: (userPrompt) => set({ userPrompt }),
-  setScriptText: (scriptText) => set({ scriptText }),
-  setIsGeneratingScript: (isGeneratingScript) => set({ isGeneratingScript }),
-  setVoiceEngine: (voiceEngine) => set({ voiceEngine }),
-  setVoiceAudioPath: (voiceAudioPath) => set({ voiceAudioPath }),
-  setVoiceDuration: (voiceDuration) => set({ voiceDuration }),
-  setBgmPath: (bgmPath) => set({ bgmPath }),
-  setBgmVolume: (bgmVolume) => set({ bgmVolume }),
-  setAmbientPath: (ambientPath) => set({ ambientPath }),
-  setAmbientVolume: (ambientVolume) => set({ ambientVolume }),
-  setEnableAudioDucking: (enableAudioDucking) => set({ enableAudioDucking }),
-  setBgmDuckingLevel: (bgmDuckingLevel) => set({ bgmDuckingLevel }),
-  setSubtitleStyle: (subtitleStyle) => set({ subtitleStyle }),
-  setAlignmentPlan: (alignmentPlan) => set({ alignmentPlan }),
-  setIsAligning: (isAligning) => set({ isAligning }),
-  setAntiDupZoom: (antiDupZoom) => set({ antiDupZoom }),
-  setEnableAmbientBlur: (enableAmbientBlur) => set({ enableAmbientBlur }),
-  setDedupIntensity: (dedupIntensity) => set({ dedupIntensity }),
-  setSubtitleMaskMode: (subtitleMaskMode) => set({ subtitleMaskMode }),
   setDirtyState: (updater) =>
     set((state) => ({ dirtyState: updater(state.dirtyState) })),
   markDirty: (key, value = true) =>
