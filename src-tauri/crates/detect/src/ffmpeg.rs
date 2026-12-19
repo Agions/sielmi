@@ -91,6 +91,48 @@ impl Ffmpeg {
         supported
     }
 
+    /// 抽取首帧缩略图 (1 秒处防黑屏，受 `MediaScheduler(ResourceSlot::Ffmpeg)` 背压保护)
+    pub async fn extract_thumbnail(
+        &self,
+        input: &Path,
+        output: &Path,
+        width: u32,
+        cancel: &CancelToken,
+    ) -> SielmiResult<()> {
+        let _permit = MediaScheduler::global()
+            .acquire_cancellable(ResourceSlot::Ffmpeg, cancel)
+            .await
+            .ok_or_else(|| SielmiError::Ffmpeg("缩略图生成任务已取消".into()))?;
+
+        let w_str = width.to_string();
+        let mut cmd = tokio::process::Command::new(&self.ffmpeg_bin);
+        cmd.arg("-ss")
+            .arg("1")
+            .arg("-i")
+            .arg(input)
+            .arg("-vframes")
+            .arg("1")
+            .arg("-vf")
+            .arg(format!("scale={w_str}:-1"))
+            .arg("-y")
+            .arg(output);
+
+        let status = cancel
+            .run_command(&mut cmd)
+            .await
+            .map_err(|e| SielmiError::Io(e.to_string()))?
+            .ok_or_else(|| SielmiError::Ffmpeg("缩略图生成任务已取消".into()))?;
+
+        if !status.status.success() {
+            let stderr = String::from_utf8_lossy(&status.stderr);
+            return Err(SielmiError::Ffmpeg(stderr.into_owned()));
+        }
+        let _ = tokio::fs::metadata(output)
+            .await
+            .map_err(|e| SielmiError::Io(e.to_string()))?;
+        Ok(())
+    }
+
     /// 竖屏画布: scale 适配 + pad 居中 (默认 1080x1920)
     pub async fn scale_pad_vertical(
         &self,

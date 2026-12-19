@@ -52,6 +52,13 @@ pub fn run() {
             .await;
         // 注入 AssetService
         ctx.services.register(Arc::new(AssetService::new())).await;
+        // 注入 Translator 与 HelpRegistry (纯领域服务统一收口至 ServiceContainer)
+        ctx.services
+            .register(Arc::new(Translator::with_backend_defaults()))
+            .await;
+        ctx.services
+            .register(Arc::new(HelpRegistry::with_defaults()))
+            .await;
         // 在 async 上下文里拿到注册计数 (留给 sync 入口打 log 用)
         let count = ctx.services.len().await;
         (ctx, count)
@@ -70,9 +77,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(ctx)
-        // 轻量全局状态
-        .manage(Translator::with_backend_defaults())
-        .manage(HelpRegistry::with_defaults())
+        // Tauri 运行期调度与窗口上下文状态
         .manage(commands::agent::AgentServiceState::new())
         .manage(commands::compilation::CompilationState::new())
         .manage(commands::toolchain::ToolchainState::new())

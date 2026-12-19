@@ -9,7 +9,7 @@
 //! 6. **人机协同断点 (HITL Checkpoint)**：关键交付节点向前端挂起交互并支持靶向自然语言精修
 
 use crate::context::AgentContext;
-use crate::graph::{GraphNode, StateGraph};
+use crate::graph::StateGraph;
 use crate::types::{
     AgentEventPayload, AgentRole, AgentStatus, BreakpointRequest, DagNodeInfo, DagNodeStatus,
     DagSnapshot, QualityReport, WorkflowProfile,
@@ -25,23 +25,9 @@ pub type EventEmitter = Arc<dyn Fn(AgentEventPayload) + Send + Sync>;
 /// 断点持久化回调钩子：(session_id, project_id, node_id, profile_name, blackboard_json, dag_snapshot_json)
 pub type CheckpointHook = Arc<dyn Fn(&str, &str, &str, &str, &str, &str) + Send + Sync>;
 
-/// DAG 节点实体（向后兼容视图层契约）
-#[derive(Debug, Clone)]
-pub struct DagNode {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub role: AgentRole,
-    pub dependencies: Vec<&'static str>,
-    pub status: DagNodeStatus,
-    pub is_hitl_checkpoint: bool,
-    pub duration_ms: u64,
-    pub summary: Option<String>,
-}
-
 /// DAG 调度编排器（基于 StateGraph 声明式图引擎）
 pub struct DagOrchestrator {
     pub context: Arc<RwLock<AgentContext>>,
-    pub nodes: Vec<DagNode>,
     pub graph: StateGraph<AgentContext>,
     pub event_emitter: Option<EventEmitter>,
     pub checkpoint_hook: Option<CheckpointHook>,
@@ -59,7 +45,7 @@ impl std::fmt::Debug for DagOrchestrator {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DagOrchestrator")
             .field("profile", &self.profile)
-            .field("node_count", &self.nodes.len())
+            .field("node_count", &self.graph.visible_node_count())
             .field("critique_count", &self.critique_count)
             .field("max_critique_rounds", &self.max_critique_rounds)
             .finish_non_exhaustive()
@@ -72,7 +58,7 @@ impl DagOrchestrator {
         Self::with_profile(context, WorkflowProfile::StandardDrama)
     }
 
-    fn make_node_handler(
+    pub(crate) fn make_node_handler(
         node_id: &'static str,
         deps: &Arc<std::sync::RwLock<crate::deps::AgentRuntimeDeps>>,
         cancel_holder: &Arc<std::sync::RwLock<CancelToken>>,
@@ -93,337 +79,21 @@ impl DagOrchestrator {
 
     /// 根据业务场景模板构造声明式 StateGraph 工作流
     pub fn with_profile(context: AgentContext, profile: WorkflowProfile) -> Self {
-        struct NodeSpec {
-            id: &'static str,
-            name: &'static str,
-            role: AgentRole,
-            deps: &'static [&'static str],
-            is_hitl: bool,
-            include_in_dag_nodes: bool,
-        }
-
-        const fn spec(
-            id: &'static str,
-            name: &'static str,
-            role: AgentRole,
-            deps: &'static [&'static str],
-        ) -> NodeSpec {
-            NodeSpec {
-                id,
-                name,
-                role,
-                deps,
-                is_hitl: false,
-                include_in_dag_nodes: true,
-            }
-        }
-
         let max_critique_rounds = 2;
-        let mut graph = StateGraph::<AgentContext>::new();
         let deps = Arc::new(std::sync::RwLock::new(
             crate::deps::AgentRuntimeDeps::default(),
         ));
         let cancel_token = CancelToken::new();
         let cancel_holder = Arc::new(std::sync::RwLock::new(cancel_token.clone()));
-
-        let register_specs = |graph: &mut StateGraph<AgentContext>, specs: &[NodeSpec]| {
-            let mut dag_nodes = Vec::with_capacity(specs.len());
-            for s in specs {
-                let mut node = GraphNode::new(s.id, s.name, s.role)
-                    .with_handler(Self::make_node_handler(s.id, &deps, &cancel_holder));
-                if s.is_hitl {
-                    node = node.with_hitl(true);
-                }
-                graph.add_node(node);
-                if s.include_in_dag_nodes {
-                    dag_nodes.push(DagNode {
-                        id: s.id,
-                        name: s.name,
-                        role: s.role,
-                        dependencies: s.deps.to_vec(),
-                        status: DagNodeStatus::Pending,
-                        is_hitl_checkpoint: s.is_hitl,
-                        duration_ms: 0,
-                        summary: None,
-                    });
-                }
-            }
-            dag_nodes
-        };
-
-        let nodes = match profile {
-            WorkflowProfile::StandardDrama => {
-                let specs = [
-                    spec(
-                        "director_plan",
-                        "🎬 总控导演 · 统筹策划与任务派发",
-                        AgentRole::Director,
-                        &[],
-                    ),
-                    spec(
-                        "visual_analysis",
-                        "👁️ 视觉分析师 · 场景突变硬切与关键帧萃取",
-                        AgentRole::VisualCritic,
-                        &["director_plan"],
-                    ),
-                    spec(
-                        "dialogue_probe",
-                        "🎧 音频分析师 · 原片原声对白与节奏探测",
-                        AgentRole::SoundEngineer,
-                        &["director_plan"],
-                    ),
-                    spec(
-                        "screenwriter_draft",
-                        "✍️ 金牌编剧 · 第一人称爆款解说撰写",
-                        AgentRole::Screenwriter,
-                        &["visual_analysis", "dialogue_probe"],
-                    ),
-                    spec(
-                        "critic_review",
-                        "🔍 剧本质检 · 节奏密度与黄金前3秒评审闭环",
-                        AgentRole::QualityReviewer,
-                        &["screenwriter_draft"],
-                    ),
-                    NodeSpec {
-                        is_hitl: true,
-                        ..spec(
-                            "hitl_approval",
-                            "🤝 人机协同 · 剧本精修与终版确认 (HITL)",
-                            AgentRole::Director,
-                            &["critic_review"],
-                        )
-                    },
-                    spec(
-                        "voice_synthesis",
-                        "🎙️ 配音师 · 48kHz 影视广播级人声合成",
-                        AgentRole::VoiceArtist,
-                        &["hitl_approval"],
-                    ),
-                    spec(
-                        "rough_cut_edl",
-                        "✂️ 剪辑决策师 · 声明式 EDL 选段与转场编排",
-                        AgentRole::RoughCutEditor,
-                        &["voice_synthesis"],
-                    ),
-                    spec(
-                        "timeline_compose",
-                        "🎛️ 音频调音师 · 5轨毫秒级磁吸与智能避让",
-                        AgentRole::SoundEngineer,
-                        &["rough_cut_edl"],
-                    ),
-                    spec(
-                        "quality_gate",
-                        "🛡️ 终审守门员 · 视听合规与全案质检",
-                        AgentRole::QualityReviewer,
-                        &["timeline_compose"],
-                    ),
-                ];
-                let dag_nodes = register_specs(&mut graph, &specs);
-
-                graph.add_edge("director_plan", "visual_analysis");
-                graph.add_edge("director_plan", "dialogue_probe");
-                graph.add_barrier(
-                    "screenwriter_draft",
-                    vec!["visual_analysis".into(), "dialogue_probe".into()],
-                    Some(Arc::new(|ctx: &mut AgentContext| {
-                        ctx.log_action(
-                            AgentRole::Screenwriter,
-                            "视听多模态汇聚",
-                            "已聚合视觉场景硬切切点与原片音频声学节奏，准备生成第一人称故事脚本",
-                        );
-                    })),
-                );
-                graph.add_edge("screenwriter_draft", "critic_review");
-                graph.add_conditional_edge(
-                    "critic_review",
-                    Arc::new(move |ctx: &AgentContext| {
-                        let score = ctx
-                            .memory
-                            .get("critic_score")
-                            .and_then(|s| s.parse::<f32>().ok())
-                            .unwrap_or(85.0);
-                        let critique_rounds = ctx
-                            .memory
-                            .get("critique_rounds_executed")
-                            .and_then(|s| s.parse::<u32>().ok())
-                            .unwrap_or(0);
-
-                        if score < 80.0 && critique_rounds < max_critique_rounds {
-                            "screenwriter_draft".into()
-                        } else {
-                            "hitl_approval".into()
-                        }
-                    }),
-                    vec!["screenwriter_draft".into(), "hitl_approval".into()],
-                );
-                graph.add_edge("hitl_approval", "voice_synthesis");
-                graph.add_edge("voice_synthesis", "rough_cut_edl");
-                graph.add_edge("rough_cut_edl", "timeline_compose");
-                graph.add_edge("timeline_compose", "quality_gate");
-                dag_nodes
-            }
-            WorkflowProfile::FastCommentary => {
-                let specs = [
-                    spec(
-                        "director_plan",
-                        "🎬 总控导演 · 统筹策划与任务派发",
-                        AgentRole::Director,
-                        &[],
-                    ),
-                    spec(
-                        "visual_analysis",
-                        "👁️ 视觉分析师 · 场景关键帧萃取",
-                        AgentRole::VisualCritic,
-                        &["director_plan"],
-                    ),
-                    spec(
-                        "screenwriter_draft",
-                        "✍️ 金牌编剧 · 极速解说文案撰写",
-                        AgentRole::Screenwriter,
-                        &["visual_analysis"],
-                    ),
-                    NodeSpec {
-                        is_hitl: true,
-                        ..spec(
-                            "hitl_approval",
-                            "🤝 人机协同 · 文案终审确认 (HITL)",
-                            AgentRole::Director,
-                            &["screenwriter_draft"],
-                        )
-                    },
-                    spec(
-                        "voice_synthesis",
-                        "🎙️ 配音师 · 快速独白人声合成",
-                        AgentRole::VoiceArtist,
-                        &["hitl_approval"],
-                    ),
-                    NodeSpec {
-                        include_in_dag_nodes: false,
-                        ..spec(
-                            "rough_cut_edl",
-                            "✂️ 剪辑决策师 · 声明式 EDL 选段与转场编排",
-                            AgentRole::RoughCutEditor,
-                            &["voice_synthesis"],
-                        )
-                    },
-                    spec(
-                        "timeline_compose",
-                        "🎛️ 音频调音师 · 5轨极速对齐",
-                        AgentRole::SoundEngineer,
-                        &["voice_synthesis"],
-                    ),
-                    spec(
-                        "quality_gate",
-                        "🛡️ 终审守门员 · 快速成片验收",
-                        AgentRole::QualityReviewer,
-                        &["timeline_compose"],
-                    ),
-                ];
-                let dag_nodes = register_specs(&mut graph, &specs);
-                for pair in specs.windows(2) {
-                    graph.add_edge(pair[0].id, pair[1].id);
-                }
-                dag_nodes
-            }
-            WorkflowProfile::PureBrollMontage => {
-                let specs = [
-                    spec(
-                        "director_plan",
-                        "🎬 总控导演 · 混剪统筹与节奏打点",
-                        AgentRole::Director,
-                        &[],
-                    ),
-                    spec(
-                        "visual_analysis",
-                        "👁️ 视觉分析师 · 镜头突变高能切点分析",
-                        AgentRole::VisualCritic,
-                        &["director_plan"],
-                    ),
-                    NodeSpec {
-                        include_in_dag_nodes: false,
-                        ..spec(
-                            "rough_cut_edl",
-                            "✂️ 剪辑决策师 · 声明式 EDL 选段与转场编排",
-                            AgentRole::RoughCutEditor,
-                            &[],
-                        )
-                    },
-                    spec(
-                        "timeline_compose",
-                        "🎛️ 混剪师 · 卡点转场与 BGM 动态混流",
-                        AgentRole::SoundEngineer,
-                        &["visual_analysis"],
-                    ),
-                    spec(
-                        "quality_gate",
-                        "🛡️ 终审守门员 · 视听连贯度终验",
-                        AgentRole::QualityReviewer,
-                        &["timeline_compose"],
-                    ),
-                ];
-                let dag_nodes = register_specs(&mut graph, &specs);
-                graph.add_edge("director_plan", "visual_analysis");
-                graph.add_edge("visual_analysis", "timeline_compose");
-                graph.add_edge("timeline_compose", "quality_gate");
-                dag_nodes
-            }
-            WorkflowProfile::DeterministicLinear => {
-                // P0-3: 收编原 7 步线性流水线为确定性 StateGraph Profile（顺序执行、无反思回路、无 HITL 阻塞）
-                let specs = [
-                    spec(
-                        "director_plan",
-                        "🎬 步骤 1 · 媒体校验与总控策划",
-                        AgentRole::Director,
-                        &[],
-                    ),
-                    spec(
-                        "visual_analysis",
-                        "👁️ 步骤 2 · 场景切点与视觉分析",
-                        AgentRole::VisualCritic,
-                        &["director_plan"],
-                    ),
-                    spec(
-                        "dialogue_probe",
-                        "🎧 步骤 3 · 原片 VAD 与 ASR 台词提取",
-                        AgentRole::SoundEngineer,
-                        &["visual_analysis"],
-                    ),
-                    spec(
-                        "screenwriter_draft",
-                        "✍️ 步骤 4 · 确定性解说剧本生成",
-                        AgentRole::Screenwriter,
-                        &["dialogue_probe"],
-                    ),
-                    spec(
-                        "voice_synthesis",
-                        "🎙️ 步骤 5 · 48kHz 配音合成",
-                        AgentRole::VoiceArtist,
-                        &["screenwriter_draft"],
-                    ),
-                    spec(
-                        "timeline_compose",
-                        "🎛️ 步骤 6 · 5 轨声画对齐与混流",
-                        AgentRole::SoundEngineer,
-                        &["voice_synthesis"],
-                    ),
-                    spec(
-                        "quality_gate",
-                        "🛡️ 步骤 7 · 成片合规质检与交付准备",
-                        AgentRole::QualityReviewer,
-                        &["timeline_compose"],
-                    ),
-                ];
-                let dag_nodes = register_specs(&mut graph, &specs);
-                for pair in specs.windows(2) {
-                    graph.add_edge(pair[0].id, pair[1].id);
-                }
-                dag_nodes
-            }
-        };
+        let graph = crate::profiles::build_profile_graph(
+            profile,
+            &deps,
+            &cancel_holder,
+            max_critique_rounds,
+        );
 
         Self {
             context: Arc::new(RwLock::new(context)),
-            nodes,
             graph,
             event_emitter: None,
             checkpoint_hook: None,
@@ -477,9 +147,6 @@ impl DagOrchestrator {
                 if let Some(gn) = self.graph.nodes.get_mut(node_id) {
                     gn.is_hitl_checkpoint = *enabled;
                 }
-                if let Some(dn) = self.nodes.iter_mut().find(|n| n.id == node_id) {
-                    dn.is_hitl_checkpoint = *enabled;
-                }
             }
         }
         let pending: Vec<String> = self
@@ -491,7 +158,6 @@ impl DagOrchestrator {
             for start_node in pending {
                 self.graph.invalidate_subgraph(&start_node);
             }
-            self.sync_nodes_view();
         }
     }
 
@@ -521,38 +187,32 @@ impl DagOrchestrator {
         );
     }
 
-    /// 同步 StateGraph 节点状态至对外暴露的 nodes 视图切片
-    fn sync_nodes_view(&mut self) {
-        for n in &mut self.nodes {
-            if let Some(gn) = self.graph.nodes.get(n.id) {
-                n.status = gn.status;
-                n.duration_ms = gn.duration_ms;
-                n.summary = gn.summary.clone();
-            }
-        }
-    }
-
-    /// 获取当前 DAG 状态快照
+    /// 获取当前 DAG 状态快照（直接从 StateGraph 唯一数据源派生）
     pub async fn snapshot(&self) -> DagSnapshot {
         let ctx = self.context.read().await;
-        let completed = self
-            .nodes
+        let visible_nodes: Vec<_> = self
+            .graph
+            .order
+            .iter()
+            .filter_map(|id| self.graph.nodes.get(id))
+            .filter(|n| n.visible_in_snapshot)
+            .collect();
+        let completed = visible_nodes
             .iter()
             .filter(|n| n.status == DagNodeStatus::Completed)
             .count();
 
         DagSnapshot {
             session_id: ctx.session_id.clone(),
-            total_nodes: self.nodes.len(),
+            total_nodes: visible_nodes.len(),
             completed_nodes: completed,
-            nodes: self
-                .nodes
-                .iter()
+            nodes: visible_nodes
+                .into_iter()
                 .map(|n| DagNodeInfo {
-                    id: n.id.to_string(),
-                    name: n.name.to_string(),
+                    id: n.id.clone(),
+                    name: n.name.clone(),
                     role: n.role,
-                    dependencies: n.dependencies.iter().map(|s| s.to_string()).collect(),
+                    dependencies: self.graph.node_dependencies(&n.id),
                     status: n.status,
                     duration_ms: n.duration_ms,
                     summary: n.summary.clone(),
@@ -600,7 +260,7 @@ impl DagOrchestrator {
                     ctx.status = AgentStatus::Completed;
                     if let Some(emitter) = &self.event_emitter {
                         emitter(AgentEventPayload::WorkflowCompleted {
-                            total_steps: self.nodes.len(),
+                            total_steps: self.graph.visible_node_count(),
                             duration_ms: total_timer.elapsed().as_millis() as u64,
                         });
                     }
@@ -631,7 +291,6 @@ impl DagOrchestrator {
                 if let Some(node) = self.graph.nodes.get_mut(node_id) {
                     node.status = DagNodeStatus::Running;
                 }
-                self.sync_nodes_view();
                 self.emit_progress().await;
 
                 let mut ctx = self.context.write().await;
@@ -686,7 +345,7 @@ impl DagOrchestrator {
                 }
                 if let Some(emitter) = &self.event_emitter {
                     if let Some(node) = self.graph.nodes.get(id) {
-                        let step_idx = self.nodes.iter().position(|n| n.id == id).unwrap_or(0);
+                        let step_idx = self.graph.visible_position(id);
                         emitter(AgentEventPayload::StepStarted {
                             step_idx,
                             role: node.role,
@@ -695,7 +354,6 @@ impl DagOrchestrator {
                     }
                 }
             }
-            self.sync_nodes_view();
             self.emit_progress().await;
 
             let sem = Arc::new(tokio::sync::Semaphore::new(2));
@@ -736,7 +394,7 @@ impl DagOrchestrator {
                             node.status = DagNodeStatus::Completed;
                         }
 
-                        let step_idx = self.nodes.iter().position(|n| n.id == node_id).unwrap_or(0);
+                        let step_idx = self.graph.visible_position(&node_id);
                         if let Some(emitter) = &self.event_emitter {
                             emitter(AgentEventPayload::StepCompleted {
                                 step_idx,
@@ -775,7 +433,6 @@ impl DagOrchestrator {
                         if let Some(node) = self.graph.nodes.get_mut(&node_id) {
                             node.status = DagNodeStatus::Failed;
                         }
-                        self.sync_nodes_view();
                         {
                             let mut ctx = self.context.write().await;
                             ctx.status = AgentStatus::Failed;
@@ -792,8 +449,6 @@ impl DagOrchestrator {
                     }
                 }
             }
-
-            self.sync_nodes_view();
 
             // 5. 动态条件路由边推演与局部子图失效 (Conditional Branching & Selective Invalidation)
             let mut need_loop_restart = false;
@@ -850,7 +505,6 @@ impl DagOrchestrator {
                             invalidated
                         );
 
-                        self.sync_nodes_view();
                         self.emit_progress().await;
                         need_loop_restart = true;
                         break;
@@ -878,7 +532,6 @@ impl DagOrchestrator {
             hitl_node.status = DagNodeStatus::Completed;
             hitl_node.summary = Some(format!("用户已确认: {}", action));
         }
-        self.sync_nodes_view();
 
         if let Some(fb) = feedback {
             {
@@ -889,7 +542,6 @@ impl DagOrchestrator {
 
             // 局部拓扑失效：从编剧节点起下重新推演，保留更早的抽样产物
             self.graph.invalidate_subgraph("screenwriter_draft");
-            self.sync_nodes_view();
         }
 
         if let Some(emitter) = &self.event_emitter {
@@ -910,10 +562,6 @@ impl DagOrchestrator {
     /// 动态配置任意节点的 HITL 审核门禁
     pub fn set_node_hitl_gate(&mut self, node_id: &str, enabled: bool) -> bool {
         let mut updated = false;
-        if let Some(node) = self.nodes.iter_mut().find(|n| n.id == node_id) {
-            node.is_hitl_checkpoint = enabled;
-            updated = true;
-        }
         if let Some(gn) = self.graph.nodes.get_mut(node_id) {
             gn.is_hitl_checkpoint = enabled;
             updated = true;
@@ -934,7 +582,6 @@ impl DagOrchestrator {
         };
         if applied > 0 {
             self.graph.invalidate_subgraph("timeline_compose");
-            self.sync_nodes_view();
         }
         applied
     }
@@ -1118,10 +765,7 @@ mod tests {
 
         let mut orch = DagOrchestrator::new(ctx);
         assert!(orch.set_node_hitl_gate("rough_cut_edl", true));
-        assert!(orch
-            .nodes
-            .iter()
-            .any(|n| n.id == "rough_cut_edl" && n.is_hitl_checkpoint));
+        assert!(orch.graph.nodes["rough_cut_edl"].is_hitl_checkpoint);
 
         // 模拟人工微调第一个片段的入出点
         let applied = orch
@@ -1167,9 +811,5 @@ mod tests {
         }
         orch.apply_pending_controls();
         assert!(orch.graph.nodes["rough_cut_edl"].is_hitl_checkpoint);
-        assert!(orch
-            .nodes
-            .iter()
-            .any(|n| n.id == "rough_cut_edl" && n.is_hitl_checkpoint));
     }
 }

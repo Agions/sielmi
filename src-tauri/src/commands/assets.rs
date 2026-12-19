@@ -8,11 +8,11 @@
 //! 所有命令通过 `AppContext.services` 解析 `AssetService` 单例。
 
 use sielmi_core::error::SielmiError;
-use sielmi_core::AppContext;
+use sielmi_core::{AppContext, CancelToken};
 use sielmi_detect::proxy::{
     extract_audio_peaks, generate_proxy_video, ProxyArtifact, ProxyConfig, WaveformPeaks,
 };
-use sielmi_detect::FfmpegProbe;
+use sielmi_detect::{Ffmpeg, FfmpegProbe};
 use sielmi_storage::{AssetService, ScanResult, ThumbnailResult};
 use tauri::{Manager, State};
 
@@ -45,20 +45,14 @@ pub async fn assets_scan(
 #[tauri::command]
 pub async fn assets_metadata(
     app: tauri::AppHandle,
-    state: State<'_, AppContext>,
+    _state: State<'_, AppContext>,
     path: String,
 ) -> Result<FfmpegProbe, SielmiError> {
     let canon = ensure_readable_file(std::path::Path::new(&path))?;
     allow_asset_file(&app, &canon);
 
-    let svc = state
-        .service::<AssetService>()
-        .await
-        .map_err(|e| SielmiError::Project(e.to_string()))?;
-    let canon_str = canon.to_string_lossy().into_owned();
-    svc.metadata(&canon_str)
-        .await
-        .map_err(|e| SielmiError::Project(e.to_string()))
+    let ff = Ffmpeg::discover()?;
+    ff.probe(&canon).await
 }
 
 /// 生成首帧缩略图,返回本地路径（动态授权输入素材与输出缩略图 asset 协议访问）
@@ -77,10 +71,36 @@ pub async fn assets_thumbnail(
         .await
         .map_err(|e| SielmiError::Project(e.to_string()))?;
     let canon_str = canon.to_string_lossy().into_owned();
-    let res = svc
-        .thumbnail(&canon_str, width.unwrap_or(320))
-        .await
+    let w = width.unwrap_or(320);
+    let out = svc
+        .resolve_thumbnail_cache_path(&canon_str)
         .map_err(|e| SielmiError::Project(e.to_string()))?;
+
+    let src_meta = tokio::fs::metadata(&canon)
+        .await
+        .map_err(|e| SielmiError::Io(e.to_string()))?;
+    let cache_hit = if let Ok(cache_meta) = tokio::fs::metadata(&out).await {
+        let fresh = match (cache_meta.modified(), src_meta.modified()) {
+            (Ok(cm), Ok(sm)) => cm >= sm,
+            _ => true,
+        };
+        cache_meta.len() > 0 && fresh
+    } else {
+        false
+    };
+
+    if !cache_hit {
+        let ff = Ffmpeg::discover()?;
+        ff.extract_thumbnail(&canon, &out, w, &CancelToken::new())
+            .await?;
+    }
+
+    let res = ThumbnailResult {
+        source: canon_str,
+        thumbnail_path: out.to_string_lossy().into_owned(),
+        width: w,
+        height: 0,
+    };
     allow_asset_file(&app, std::path::Path::new(&res.thumbnail_path));
     Ok(res)
 }

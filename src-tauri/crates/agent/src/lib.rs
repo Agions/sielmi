@@ -13,6 +13,7 @@ pub mod dag;
 pub mod deps;
 pub mod graph;
 pub mod nodes;
+pub mod profiles;
 pub mod types;
 
 pub use agents::*;

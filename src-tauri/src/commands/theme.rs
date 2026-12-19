@@ -3,16 +3,19 @@
 //! - i18n_get_locale: 当前后端文案语言
 //! - i18n_set_locale: 切换后端文案语言 (宽松解析 "en-US"/"en_us";成功后 emit `app:locale_changed`)
 //! - i18n_translate: 查文案 (支持 `{name}` 插值;fallback 链:当前 → zh-CN → key 原样)
+//!
+//! `Translator::with_backend_defaults()` 已统一注册至 `AppContext.services`。
 
 use std::collections::HashMap;
 
 use sielmi_core::error::SielmiError;
-use sielmi_core::Translator;
+use sielmi_core::{AppContext, Translator};
 use tauri::{AppHandle, Emitter, State};
 
 /// 当前后端文案语言 (BCP-47,如 "zh-CN")
 #[tauri::command]
-pub async fn i18n_get_locale(tr: State<'_, Translator>) -> Result<String, SielmiError> {
+pub async fn i18n_get_locale(state: State<'_, AppContext>) -> Result<String, SielmiError> {
+    let tr = state.service::<Translator>().await?;
     Ok(tr.locale().as_str().to_owned())
 }
 
@@ -20,9 +23,10 @@ pub async fn i18n_get_locale(tr: State<'_, Translator>) -> Result<String, Sielmi
 #[tauri::command]
 pub async fn i18n_set_locale(
     app: AppHandle,
-    tr: State<'_, Translator>,
+    state: State<'_, AppContext>,
     locale: String,
 ) -> Result<bool, SielmiError> {
+    let tr = state.service::<Translator>().await?;
     let ok = tr.try_set_locale(&locale);
     if ok {
         // 与前端 useLocale / theme store 联动的既有事件契约
@@ -37,10 +41,11 @@ pub async fn i18n_set_locale(
 /// 查文案。args 为 `{name}` 插值表,可缺省。
 #[tauri::command]
 pub async fn i18n_translate(
-    tr: State<'_, Translator>,
+    state: State<'_, AppContext>,
     key: String,
     args: Option<HashMap<String, String>>,
 ) -> Result<String, SielmiError> {
+    let tr = state.service::<Translator>().await?;
     let Some(args) = args else {
         return Ok(tr.t(&key));
     };

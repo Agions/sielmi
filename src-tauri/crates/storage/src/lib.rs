@@ -17,9 +17,6 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use walkdir::WalkDir;
 
-use sielmi_core::{CancelToken, MediaScheduler, ResourceSlot};
-use sielmi_detect::{Ffmpeg, FfmpegProbe};
-
 pub mod bundle;
 pub mod db;
 pub mod patch;
@@ -272,86 +269,10 @@ impl AssetService {
         })
     }
 
-    /// 提取媒体元数据
-    pub async fn metadata(&self, path: &str) -> AssetResult<FfmpegProbe> {
-        let p = Path::new(path);
-        if !p.exists() {
-            return Err(AssetError::NotFound(path.into()));
-        }
-
-        let ff = Ffmpeg::discover().map_err(|_| AssetError::FfmpegUnavailable)?;
-        ff.probe(p).await.map_err(AssetError::Core)
-    }
-
-    /// 生成缩略图 (首帧 JPEG)
-    ///
-    /// - 输出到 `<cache_dir>/thumb/<sha256(path)>.jpg`
-    /// - 用 ffmpeg 抽 `-ss 00:00:01` (1 秒处),避免黑屏
-    /// - 受 `MediaScheduler(ResourceSlot::Ffmpeg)` 并发背压保护
-    pub async fn thumbnail(&self, path: &str, width: u32) -> AssetResult<ThumbnailResult> {
-        let p = Path::new(path);
-        let src_meta = tokio::fs::metadata(p)
-            .await
-            .map_err(|_| AssetError::NotFound(path.into()))?;
-
+    /// 解析并准备缩略图缓存输出路径（`<cache_dir>/thumb/<sha256(path)>.jpg`）
+    pub fn resolve_thumbnail_cache_path(&self, path: &str) -> AssetResult<PathBuf> {
         let dir = thumb_cache_dir()?;
-        let out = dir.join(format!("{}.jpg", sha256_hex(path)));
-
-        if let Ok(cache_meta) = tokio::fs::metadata(&out).await {
-            let fresh = match (cache_meta.modified(), src_meta.modified()) {
-                (Ok(cm), Ok(sm)) => cm >= sm,
-                _ => true,
-            };
-            if cache_meta.len() > 0 && fresh {
-                return Ok(ThumbnailResult {
-                    source: path.into(),
-                    thumbnail_path: out.to_string_lossy().into_owned(),
-                    width,
-                    height: 0,
-                });
-            }
-        }
-
-        let ff = Ffmpeg::discover().map_err(|_| AssetError::FfmpegUnavailable)?;
-
-        let cancel = CancelToken::new();
-        let _permit = MediaScheduler::global()
-            .acquire_cancellable(ResourceSlot::Ffmpeg, &cancel)
-            .await
-            .ok_or_else(|| AssetError::Thumbnail("缩略图生成任务已取消".into()))?;
-
-        // ffmpeg -ss 1 -i <path> -vframes 1 -vf scale=<w>:-1 -y <out>
-        let w_str = width.to_string();
-        let mut cmd = tokio::process::Command::new(&ff.ffmpeg_bin);
-        cmd.arg("-ss")
-            .arg("1")
-            .arg("-i")
-            .arg(p)
-            .arg("-vframes")
-            .arg("1")
-            .arg("-vf")
-            .arg(format!("scale={w_str}:-1"))
-            .arg("-y")
-            .arg(&out);
-
-        let status = cancel
-            .run_command(&mut cmd)
-            .await?
-            .ok_or_else(|| AssetError::Thumbnail("缩略图生成任务已取消".into()))?;
-
-        if !status.status.success() {
-            let stderr = String::from_utf8_lossy(&status.stderr);
-            return Err(AssetError::Thumbnail(stderr.into_owned()));
-        }
-
-        // 读取生成图尺寸 (仅校验文件落盘成功)
-        let _ = tokio::fs::metadata(&out).await?;
-        Ok(ThumbnailResult {
-            source: path.into(),
-            thumbnail_path: out.to_string_lossy().into_owned(),
-            width,
-            height: 0,
-        })
+        Ok(dir.join(format!("{}.jpg", sha256_hex(path))))
     }
 
     /// 在已有 media 列表中按 substring 过滤

@@ -11,7 +11,6 @@ description = "FFmpeg 包装: 命令行调用 + 进度解析 + 探针"
 
 [dependencies]
 sielmi-core = { path = "../core" }
-sielmi-subtitle = { path = "../subtitle" }
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -34,6 +34,7 @@ pub struct GraphNode<S> {
     pub name: String,
     pub role: AgentRole,
     pub is_hitl_checkpoint: bool,
+    pub visible_in_snapshot: bool,
     pub status: DagNodeStatus,
     pub duration_ms: u64,
     pub summary: Option<String>,
@@ -48,6 +49,7 @@ impl<S> GraphNode<S> {
             name: name.into(),
             role,
             is_hitl_checkpoint: false,
+            visible_in_snapshot: true,
             status: DagNodeStatus::Pending,
             duration_ms: 0,
             summary: None,
@@ -58,6 +60,11 @@ impl<S> GraphNode<S> {
 
     pub fn with_hitl(mut self, is_hitl: bool) -> Self {
         self.is_hitl_checkpoint = is_hitl;
+        self
+    }
+
+    pub fn with_visible_in_snapshot(mut self, visible: bool) -> Self {
+        self.visible_in_snapshot = visible;
         self
     }
 
@@ -338,6 +345,51 @@ impl<S: Send + Sync + 'static> StateGraph<S> {
         self.nodes
             .values()
             .all(|n| n.status == DagNodeStatus::Completed || n.status == DagNodeStatus::Skipped)
+    }
+
+    /// 推导指定节点的上游依赖列表（由直接边与同步屏障聚合）
+    pub fn node_dependencies(&self, node_id: &str) -> Vec<String> {
+        let mut deps = Vec::new();
+        for (from, to) in &self.direct_edges {
+            if to == node_id && !deps.contains(from) {
+                deps.push(from.clone());
+            }
+        }
+        if let Some(barrier) = self.barriers.get(node_id) {
+            for dep in &barrier.required_dependencies {
+                if !deps.contains(dep) {
+                    deps.push(dep.clone());
+                }
+            }
+        }
+        deps
+    }
+
+    /// 返回节点在对外可见快照中的索引位置
+    pub fn visible_position(&self, node_id: &str) -> usize {
+        self.order
+            .iter()
+            .filter(|id| {
+                self.nodes
+                    .get(*id)
+                    .map(|n| n.visible_in_snapshot)
+                    .unwrap_or(false)
+            })
+            .position(|id| id == node_id)
+            .unwrap_or(0)
+    }
+
+    /// 返回对外可见快照中的节点总数
+    pub fn visible_node_count(&self) -> usize {
+        self.order
+            .iter()
+            .filter(|id| {
+                self.nodes
+                    .get(*id)
+                    .map(|n| n.visible_in_snapshot)
+                    .unwrap_or(false)
+            })
+            .count()
     }
 
     /// 执行节点（支持优雅降级 Fallback）

@@ -30,6 +30,7 @@ pub use ioc as container;
 pub mod logging;
 pub mod scheduler;
 pub mod services;
+pub mod toolchain;
 pub mod tools;
 
 pub use compute::{
