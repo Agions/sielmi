@@ -165,11 +165,14 @@ impl CredentialVault {
                 let dpapi_file = local_app.join("sielmi").join("vault.key.dpapi");
                 if dpapi_file.exists() {
                     if let Ok(enc_b64) = std::fs::read_to_string(&dpapi_file) {
+                        use std::os::windows::process::CommandExt;
+                        const CREATE_NO_WINDOW: u32 = 0x08000000;
                         let script = "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());\
                             $p=[System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser');\
                             [Text.Encoding]::UTF8.GetString($p)";
                         if let Ok(mut child) = std::process::Command::new("powershell")
-                            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+                            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+                            .creation_flags(CREATE_NO_WINDOW)
                             .stdin(std::process::Stdio::piped())
                             .stdout(std::process::Stdio::piped())
                             .spawn()
@@ -257,11 +260,14 @@ impl CredentialVault {
                 let dir = local_app.join("sielmi");
                 let _ = std::fs::create_dir_all(&dir);
                 let dpapi_file = dir.join("vault.key.dpapi");
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x08000000;
                 let script = "$raw=[Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd().Trim());\
                     $enc=[System.Security.Cryptography.ProtectedData]::Protect($raw,$null,'CurrentUser');\
                     [Convert]::ToBase64String($enc)";
                 if let Ok(mut child) = std::process::Command::new("powershell")
-                    .args(["-NoProfile", "-NonInteractive", "-Command", script])
+                    .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+                    .creation_flags(CREATE_NO_WINDOW)
                     .stdin(std::process::Stdio::piped())
                     .stdout(std::process::Stdio::piped())
                     .spawn()

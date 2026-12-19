@@ -113,6 +113,29 @@ pub fn ensure_readable_file(path: &Path) -> Result<PathBuf, SielmiError> {
     Ok(canon)
 }
 
+/// 校验并规范化受允许的外部可执行文件路径（拦截路径穿越、系统敏感目录及非白名单二进制名）
+pub fn ensure_allowed_executable(
+    path: &Path,
+    allowed_stems: &[&str],
+) -> Result<PathBuf, SielmiError> {
+    let canon = ensure_readable_file(path)?;
+    let stem = canon
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let allowed = allowed_stems
+        .iter()
+        .any(|s| s.eq_ignore_ascii_case(&stem));
+    if !allowed {
+        return Err(SielmiError::InvalidInput(format!(
+            "安全策略拒绝执行非白名单二进制文件: {}",
+            canon.display()
+        )));
+    }
+    Ok(canon)
+}
+
 /// 校验并规范化可读目录路径
 pub fn ensure_readable_dir(path: &Path) -> Result<PathBuf, SielmiError> {
     reject_traversal_and_control(path)?;
@@ -248,6 +271,13 @@ mod tests {
         assert!(ensure_readable_file(&vault).is_err());
         assert!(ensure_readable_file(&dir.join("missing.mp4")).is_err());
         assert!(ensure_readable_file(Path::new("../etc/passwd")).is_err());
+
+        let allowed_bin = dir.join("whisper-cli");
+        std::fs::write(&allowed_bin, b"bin").unwrap();
+        let forbidden_bin = dir.join("bash");
+        std::fs::write(&forbidden_bin, b"bin").unwrap();
+        assert!(ensure_allowed_executable(&allowed_bin, &["whisper-cli", "whisper-cpp"]).is_ok());
+        assert!(ensure_allowed_executable(&forbidden_bin, &["whisper-cli", "whisper-cpp"]).is_err());
 
         let _ = std::fs::remove_dir_all(&dir);
     }

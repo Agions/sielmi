@@ -49,11 +49,7 @@
         "enable": true,
         "scope": [
           "$APPCACHE/**",
-          "$APPDATA/projects/**",
-          "$DOWNLOAD/**",
-          "$TEMP/**",
-          "$VIDEO/**",
-          "$AUDIO/**"
+          "$APPDATA/projects/**"
         ]
       }
     }

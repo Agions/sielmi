@@ -301,22 +301,55 @@ pub async fn settings_test_asr(
     let start = std::time::Instant::now();
     match provider.as_str() {
         "whisper_cli" | "whisper.cpp" => {
-            let cli_str = whisper_cli_path
-                .filter(|s| !s.trim().is_empty())
-                .or_else(|| {
-                    sielmi_core::tools::resolve_binary("whisper-cli")
-                        .or_else(|| sielmi_core::tools::resolve_binary("whisper-cpp"))
-                        .map(|p| p.to_string_lossy().into_owned())
-                })
-                .unwrap_or_else(|| "whisper-cli".into());
-            let model_str = whisper_model_path
-                .filter(|s| !s.trim().is_empty())
-                .or_else(|| {
-                    sielmi_core::tools::resolve_default_whisper_model()
-                        .map(|p| p.to_string_lossy().into_owned())
-                })
-                .unwrap_or_default();
-            let mut cmd = tokio::process::Command::new(&cli_str);
+            const ALLOWED_WHISPER_BINS: &[&str] = &["whisper-cli", "whisper-cpp", "whisper", "main"];
+            let cli_path = if let Some(raw) = whisper_cli_path.filter(|s| !s.trim().is_empty()) {
+                let trimmed = raw.trim();
+                if trimmed.contains('/') || trimmed.contains('\\') {
+                    crate::path_guard::ensure_allowed_executable(
+                        std::path::Path::new(trimmed),
+                        ALLOWED_WHISPER_BINS,
+                    )?
+                } else {
+                    let stem = trimmed.strip_suffix(".exe").unwrap_or(trimmed);
+                    if !ALLOWED_WHISPER_BINS
+                        .iter()
+                        .any(|s| s.eq_ignore_ascii_case(stem))
+                    {
+                        return Err(SielmiError::InvalidInput(format!(
+                            "安全策略拒绝执行非白名单 Whisper 可执行文件: {trimmed}"
+                        )));
+                    }
+                    let Some(resolved) = sielmi_core::tools::resolve_binary(trimmed) else {
+                        return Ok(AsrTestResult {
+                            success: false,
+                            latency_ms: start.elapsed().as_millis() as u64,
+                            message: format!("未找到可执行文件: {trimmed}"),
+                        });
+                    };
+                    resolved
+                }
+            } else if let Some(resolved) = sielmi_core::tools::resolve_binary("whisper-cli")
+                .or_else(|| sielmi_core::tools::resolve_binary("whisper-cpp"))
+            {
+                resolved
+            } else {
+                return Ok(AsrTestResult {
+                    success: false,
+                    latency_ms: start.elapsed().as_millis() as u64,
+                    message: "未检测到 whisper-cli 或 whisper-cpp".into(),
+                });
+            };
+            let cli_str = cli_path.to_string_lossy().into_owned();
+            let model_str = if let Some(raw) = whisper_model_path.filter(|s| !s.trim().is_empty()) {
+                crate::path_guard::ensure_readable_file(std::path::Path::new(raw.trim()))?
+                    .to_string_lossy()
+                    .into_owned()
+            } else {
+                sielmi_core::tools::resolve_default_whisper_model()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            };
+            let mut cmd = tokio::process::Command::new(&cli_path);
             cmd.arg("--help");
             match cmd.output().await {
                 Ok(output) if output.status.success() || !output.stdout.is_empty() => {
