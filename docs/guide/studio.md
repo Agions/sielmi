@@ -38,7 +38,7 @@ graph TD
 
 在 **Agent Studio** 机架面板中，可根据业务场景选择三档声明式工作流模板 (`WorkflowProfile`)：
 
-- **`StandardDrama` (完整微短剧 · 9 节点)**：启用视听双分支并发探测、编剧多模态撰稿、`QualityReviewer` 自动反思闭环、HITL 断点精修、配音合成、5 轨对齐与终审门禁。
+- **`StandardDrama` (完整微短剧 · 10 节点)**：启用视听双分支并发探测、编剧多模态撰稿、`QualityReviewer` 自动反思闭环、HITL 断点精修、配音合成、声明式 EDL 编排、5 轨对齐与终审门禁。
 - **`FastCommentary` (极速影视解说 · 7 节点)**：跳过原片深度声学分段，聚焦关键帧萃取、极速文案生成、HITL 确认与 5 轨对齐。
 - **`PureBrollMontage` (纯画面高光混剪 · 4 节点)**：跳过剧本撰写与配音，聚焦镜头高能切点分析与 BGM 动态卡点混流。
 

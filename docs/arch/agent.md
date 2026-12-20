@@ -43,7 +43,7 @@ Rust 端定义了强类型的 6 大智能体角色、工作流模板与执行状
 #[serde(rename_all = "snake_case")]
 pub enum WorkflowProfile {
     #[default]
-    StandardDrama,    // 完整微短剧 (9节点：多模态分析 + 编剧 + 反思闭环 + HITL + 配音 + 5轨对齐 + 终审)
+    StandardDrama,    // 完整微短剧 (10节点：多模态分析 + 编剧 + 反思闭环 + HITL + 配音 + 粗剪EDL + 5轨对齐 + 终审)
     FastCommentary,   // 极速影视解说 (7节点：关键帧萃取 + 极速撰稿 + HITL + 配音 + 5轨对齐 + 终审)
     PureBrollMontage, // 纯画面高光混剪 (4节点：混剪统筹 + 高能切点分析 + 卡点混流 + 连贯度终验)
 }

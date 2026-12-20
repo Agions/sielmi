@@ -34,7 +34,7 @@ describe("ProductionLeftSidebar", () => {
     expect(screen.getByText(/DAG 流水线 \(1\/7\)/)).toBeInTheDocument();
     expect(screen.getByText("短剧快节奏解说文案")).toBeInTheDocument();
 
-    // 3. 微短剧精剪 (9 节点)
+    // 3. 微短剧精剪 (10 节点)
     rerender(
       <ProductionLeftSidebar
         currentStepIndex={2}
