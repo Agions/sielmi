@@ -15,9 +15,7 @@ use uuid::Uuid;
 
 use crate::error::SielmiError;
 use crate::scheduler::CancelToken;
-use crate::tools::{
-    register_tool_bin_dir, resolve_binary_origin, resolve_default_whisper_model,
-};
+use crate::tools::{register_tool_bin_dir, resolve_binary_origin, resolve_default_whisper_model};
 
 /// 可由工具链管理器托管安装的组件类别
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -736,15 +734,8 @@ pub async fn install_component(
                 .unwrap_or("ggml-base.bin")
                 .to_string();
             let dest = model_dir.join(&file_name);
-            stream_download_to_file(
-                component,
-                on_progress,
-                &url,
-                &dest,
-                expected_sha256,
-                cancel,
-            )
-            .await?;
+            stream_download_to_file(component, on_progress, &url, &dest, expected_sha256, cancel)
+                .await?;
             outcome.installed_model_path = Some(dest);
             Ok(())
         }

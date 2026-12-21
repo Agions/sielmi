@@ -301,7 +301,8 @@ pub async fn settings_test_asr(
     let start = std::time::Instant::now();
     match provider.as_str() {
         "whisper_cli" | "whisper.cpp" => {
-            const ALLOWED_WHISPER_BINS: &[&str] = &["whisper-cli", "whisper-cpp", "whisper", "main"];
+            const ALLOWED_WHISPER_BINS: &[&str] =
+                &["whisper-cli", "whisper-cpp", "whisper", "main"];
             let cli_path = if let Some(raw) = whisper_cli_path.filter(|s| !s.trim().is_empty()) {
                 let trimmed = raw.trim();
                 if trimmed.contains('/') || trimmed.contains('\\') {

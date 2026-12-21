@@ -124,9 +124,7 @@ pub fn ensure_allowed_executable(
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_lowercase();
-    let allowed = allowed_stems
-        .iter()
-        .any(|s| s.eq_ignore_ascii_case(&stem));
+    let allowed = allowed_stems.iter().any(|s| s.eq_ignore_ascii_case(&stem));
     if !allowed {
         return Err(SielmiError::InvalidInput(format!(
             "安全策略拒绝执行非白名单二进制文件: {}",
@@ -277,7 +275,9 @@ mod tests {
         let forbidden_bin = dir.join("bash");
         std::fs::write(&forbidden_bin, b"bin").unwrap();
         assert!(ensure_allowed_executable(&allowed_bin, &["whisper-cli", "whisper-cpp"]).is_ok());
-        assert!(ensure_allowed_executable(&forbidden_bin, &["whisper-cli", "whisper-cpp"]).is_err());
+        assert!(
+            ensure_allowed_executable(&forbidden_bin, &["whisper-cli", "whisper-cpp"]).is_err()
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

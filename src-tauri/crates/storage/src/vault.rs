@@ -171,7 +171,14 @@ impl CredentialVault {
                             $p=[System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser');\
                             [Text.Encoding]::UTF8.GetString($p)";
                         if let Ok(mut child) = std::process::Command::new("powershell")
-                            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+                            .args([
+                                "-NoProfile",
+                                "-NonInteractive",
+                                "-WindowStyle",
+                                "Hidden",
+                                "-Command",
+                                script,
+                            ])
                             .creation_flags(CREATE_NO_WINDOW)
                             .stdin(std::process::Stdio::piped())
                             .stdout(std::process::Stdio::piped())
@@ -266,7 +273,14 @@ impl CredentialVault {
                     $enc=[System.Security.Cryptography.ProtectedData]::Protect($raw,$null,'CurrentUser');\
                     [Convert]::ToBase64String($enc)";
                 if let Ok(mut child) = std::process::Command::new("powershell")
-                    .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+                    .args([
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-WindowStyle",
+                        "Hidden",
+                        "-Command",
+                        script,
+                    ])
                     .creation_flags(CREATE_NO_WINDOW)
                     .stdin(std::process::Stdio::piped())
                     .stdout(std::process::Stdio::piped())

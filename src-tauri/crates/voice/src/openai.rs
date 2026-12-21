@@ -58,7 +58,10 @@ impl OpenAiTtsEngine {
 
 /// 判断是否为 OpenAI Realtime 模型（需走 WebSocket `/v1/realtime`）
 pub fn is_realtime_model(model: &str) -> bool {
-    model.trim().to_ascii_lowercase().starts_with("gpt-realtime")
+    model
+        .trim()
+        .to_ascii_lowercase()
+        .starts_with("gpt-realtime")
 }
 
 /// 将 HTTP/HTTPS/WS/WSS Base URL 规范化为 Realtime WebSocket URL
@@ -75,10 +78,7 @@ pub fn realtime_ws_url(base_url: &str, model: &str) -> String {
     let endpoint = if ws_base.contains("/realtime") {
         ws_base
     } else if ws_base.ends_with("/audio/speech") {
-        format!(
-            "{}/realtime",
-            ws_base.trim_end_matches("/audio/speech")
-        )
+        format!("{}/realtime", ws_base.trim_end_matches("/audio/speech"))
     } else if ws_base.ends_with("/v1") {
         format!("{ws_base}/realtime")
     } else {
@@ -324,7 +324,10 @@ mod tests {
             "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini"
         );
         assert_eq!(
-            realtime_ws_url("http://127.0.0.1:8080/v1/audio/speech", "gpt-realtime-2.1-mini"),
+            realtime_ws_url(
+                "http://127.0.0.1:8080/v1/audio/speech",
+                "gpt-realtime-2.1-mini"
+            ),
             "ws://127.0.0.1:8080/v1/realtime?model=gpt-realtime-2.1-mini"
         );
     }
