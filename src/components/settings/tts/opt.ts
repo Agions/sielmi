@@ -35,11 +35,11 @@ export const TTS_OPTIONS: TtsMeta[] = [
     id: "open-ai",
     label: "OpenAI TTS",
     tag: "影视级原声",
-    hint: "tts-1-hd / alloy / onyx 电影级情绪声线 (需填写 OpenAI API Key)",
+    hint: "gpt-realtime-2.1-mini (Realtime API) / alloy / coral 电影级声线 (需填写 OpenAI API Key)",
     icon: "💎",
     needApiKey: true,
     defaultBaseUrl: "https://api.openai.com/v1",
-    defaultModel: "tts-1-hd",
+    defaultModel: "gpt-realtime-2.1-mini",
     defaultVoice: "alloy",
   },
   {
@@ -71,7 +71,7 @@ export const TTS_OPTIONS: TtsMeta[] = [
     icon: "⚙️",
     needApiKey: true,
     defaultBaseUrl: "https://api.openai.com/v1",
-    defaultModel: "tts-1",
+    defaultModel: "moss-tts-v1",
     defaultVoice: "alloy",
   },
 ];

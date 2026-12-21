@@ -118,7 +118,7 @@ export function TtsEngineConfigCard({
                 tts_model: e.target.value || null,
               }))
             }
-            placeholder={currentTts.defaultModel || "如 moss-tts-v1 / tts-1 / tts-1-hd"}
+            placeholder={currentTts.defaultModel || "如 gpt-realtime-2.1-mini / moss-tts-v1"}
             className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-xs font-mono text-text-primary focus:border-gold focus:outline-none"
           />
         </div>

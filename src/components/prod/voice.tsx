@@ -179,7 +179,7 @@ export const VoiceStudioPanel = memo(function VoiceStudioPanel({
               {
                 id: "open-ai",
                 label: "OpenAI TTS",
-                sub: "tts-1-hd · 影视原声",
+                sub: "gpt-realtime-2.1-mini · 影视原声",
                 Icon: IconCpu,
               },
               {

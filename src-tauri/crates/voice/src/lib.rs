@@ -140,7 +140,7 @@ pub fn from_params(params: TtsFactoryParams) -> (Box<dyn TtsEngine>, String, Str
                 voice,
             )
         }
-        "open-ai" | "openai" | "custom" => {
+        "open-ai" | "openai" => {
             let voice = non_empty(params.voice.as_deref()).unwrap_or_else(|| "alloy".into());
             (
                 TtsEngineConfig::OpenAi(OpenAiTtsOptions {
@@ -149,7 +149,24 @@ pub fn from_params(params: TtsFactoryParams) -> (Box<dyn TtsEngine>, String, Str
                         .unwrap_or_default(),
                     base_url: non_empty(params.base_url.as_deref())
                         .unwrap_or_else(|| "https://api.openai.com/v1".into()),
-                    model: non_empty(params.model.as_deref()).unwrap_or_else(|| "tts-1".into()),
+                    model: non_empty(params.model.as_deref())
+                        .unwrap_or_else(|| openai::DEFAULT_OPENAI_TTS_MODEL.into()),
+                    voice: voice.clone(),
+                }),
+                voice,
+            )
+        }
+        "custom" => {
+            let voice = non_empty(params.voice.as_deref()).unwrap_or_else(|| "alloy".into());
+            (
+                TtsEngineConfig::OpenAi(OpenAiTtsOptions {
+                    api_key: non_empty(params.api_key.as_deref())
+                        .or_else(|| non_empty(params.fallback_api_key.as_deref()))
+                        .unwrap_or_default(),
+                    base_url: non_empty(params.base_url.as_deref())
+                        .unwrap_or_else(|| "https://api.openai.com/v1".into()),
+                    model: non_empty(params.model.as_deref())
+                        .unwrap_or_else(|| "moss-tts-v1".into()),
                     voice: voice.clone(),
                 }),
                 voice,
