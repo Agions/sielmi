@@ -9,3 +9,7 @@ export * from "./stores/ui-store";
 export * from "./stores/upd";
 export * from "./stores/play";
 export * from "./stores/shop";
+export * from "./stores/session";
+export * from "./stores/save";
+export * from "./stores/guard";
+export * from "./stores/tasks";

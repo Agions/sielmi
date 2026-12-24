@@ -3,18 +3,24 @@ import { renderHook, act } from "@testing-library/react";
 import { useAgentWorkflow } from "./agent";
 import { agentIpc, type Project, type Blackboard } from "@sielmi/ipc";
 
-vi.mock("@sielmi/ipc", () => ({
-  agentIpc: {
-    start: vi.fn(),
-    step: vi.fn(),
-    runDag: vi.fn(),
-    resumeBreakpoint: vi.fn(),
-    getDagSnapshot: vi.fn(),
-    getContext: vi.fn(),
-    getBlackboard: vi.fn(),
-    rollbackScript: vi.fn(),
-  },
-}));
+vi.mock("@sielmi/ipc", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@sielmi/ipc")>();
+  return {
+    ...actual,
+    listen: vi.fn().mockResolvedValue(() => {}),
+    agentIpc: {
+      ...actual.agentIpc,
+      start: vi.fn(),
+      step: vi.fn(),
+      runDag: vi.fn(),
+      resumeBreakpoint: vi.fn(),
+      getDagSnapshot: vi.fn(),
+      getContext: vi.fn(),
+      getBlackboard: vi.fn(),
+      rollbackScript: vi.fn(),
+    },
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: {

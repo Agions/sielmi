@@ -5,10 +5,18 @@ import { useUiStore } from "@sielmi/core";
 import { settingsIpc } from "@sielmi/ipc";
 import { AppShell } from "./shell";
 
+let mockPathname = "/prod";
+let shouldOutletThrow = false;
+
 vi.mock("@tanstack/react-router", () => ({
-  Outlet: () => <div data-testid="mock-outlet">Workspace Outlet</div>,
-  useRouterState: () => ({ location: { pathname: "/prod" } }),
-  useLocation: () => ({ pathname: "/prod" }),
+  Outlet: () => {
+    if (shouldOutletThrow) {
+      throw new Error("Simulated route crash");
+    }
+    return <div data-testid="mock-outlet">Workspace Outlet</div>;
+  },
+  useRouterState: () => ({ location: { pathname: mockPathname } }),
+  useLocation: () => ({ pathname: mockPathname }),
   useNavigate: () => vi.fn(),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
@@ -34,8 +42,7 @@ vi.mock("@hooks/update", () => ({
 }));
 
 vi.mock("@sielmi/ipc", async () => {
-  const actual =
-    await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
+  const actual = await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
   return {
     ...actual,
     settingsIpc: {
@@ -89,6 +96,8 @@ vi.mock("@sielmi/ipc", async () => {
 describe("AppShell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPathname = "/prod";
+    shouldOutletThrow = false;
     useUiStore.setState({ firstRunWizardOpen: false });
   });
 
@@ -133,9 +142,36 @@ describe("AppShell", () => {
 
     await waitFor(() => {
       expect(useUiStore.getState().firstRunWizardOpen).toBe(true);
-      expect(
-        screen.getByText("欢迎使用 sielmi 叙 Studio"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("欢迎使用 sielmi 叙 Studio")).toBeInTheDocument();
     });
+  });
+
+  it("内容区抛错时保留 TopBar，且路由 pathname 变化后自动复位 ErrorBoundary", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(settingsIpc.get).mockResolvedValue(null as never);
+    shouldOutletThrow = true;
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <AppShell />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("mock-topbar")).toBeInTheDocument();
+    expect(screen.getByText("页面运行时发生异常")).toBeInTheDocument();
+
+    shouldOutletThrow = false;
+    mockPathname = "/assets";
+    rerender(
+      <QueryClientProvider client={qc}>
+        <AppShell />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("mock-outlet")).toBeInTheDocument();
+    errSpy.mockRestore();
   });
 });

@@ -437,9 +437,20 @@ pub async fn agent_start(
             .insert("llm_provider".to_string(), snap.llm_provider.to_string());
     }
 
+    let event_project_id = ctx.project.id.clone();
     let handle_clone = app_handle.clone();
     let forward_emitter: EventEmitter = Arc::new(move |payload: AgentEventPayload| {
-        let _ = handle_clone.emit("agent://event", payload);
+        if let Ok(mut val) = serde_json::to_value(&payload) {
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert(
+                    "project_id".to_string(),
+                    serde_json::Value::String(event_project_id.clone()),
+                );
+            }
+            let _ = handle_clone.emit("agent://event", val);
+        } else {
+            let _ = handle_clone.emit("agent://event", payload);
+        }
     });
 
     let sanitized = ctx.sanitized_for_ipc();
@@ -554,6 +565,25 @@ pub async fn agent_pause_workflow(
     };
     session.cancel_token.cancel();
     Ok(true)
+}
+
+/// 查询指定项目 Agent 会话的运行状态 ("running" | "paused" | "idle")
+#[tauri::command]
+pub async fn agent_session_status(
+    project_id: Option<String>,
+    state: State<'_, AgentServiceState>,
+) -> Result<String, SielmiError> {
+    let Some(session) = state.resolve_session(project_id.as_deref()).await else {
+        return Ok("idle".to_string());
+    };
+    if session.is_dag_running.load(Ordering::SeqCst) {
+        return Ok("running".to_string());
+    }
+    let ctx = session.context.read().await;
+    if matches!(ctx.status, sielmi_agent::AgentStatus::AwaitingApproval) {
+        return Ok("paused".to_string());
+    }
+    Ok("idle".to_string())
 }
 
 /// 动态配置指定 DAG 节点的 HITL 审核门禁

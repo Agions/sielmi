@@ -17,11 +17,18 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { settingsIpc, type ConfigSnapshot } from "@sielmi/ipc";
-import { DEFAULT_CONFIG_SNAPSHOT, useSettingsStore, t } from "@sielmi/core";
+import {
+  DEFAULT_CONFIG_SNAPSHOT,
+  useGuardStore,
+  useSaveRegistry,
+  useSettingsStore,
+  t,
+} from "@sielmi/core";
 import {
   Button,
   IconCpu,
@@ -35,22 +42,31 @@ import {
   Skeleton,
 } from "@sielmi/ui";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 import { LlmProvidersSection } from "@components/settings/llm";
 
 const TtsVoicesSection = lazy(() =>
-  import("@components/settings/tts").then((m) => ({ default: m.TtsVoicesSection })),
+  import("@components/settings/tts").then((m) => ({
+    default: m.TtsVoicesSection,
+  })),
 );
 const AsrSection = lazy(() =>
   import("@components/settings/asr").then((m) => ({ default: m.AsrSection })),
 );
 const ComputeNodesSection = lazy(() =>
-  import("@components/settings/compute").then((m) => ({ default: m.ComputeNodesSection })),
+  import("@components/settings/compute").then((m) => ({
+    default: m.ComputeNodesSection,
+  })),
 );
 const EnvironmentSection = lazy(() =>
-  import("@components/settings/env").then((m) => ({ default: m.EnvironmentSection })),
+  import("@components/settings/env").then((m) => ({
+    default: m.EnvironmentSection,
+  })),
 );
 const KeybindingsSection = lazy(() =>
-  import("@components/settings/keys").then((m) => ({ default: m.KeybindingsSection })),
+  import("@components/settings/keys").then((m) => ({
+    default: m.KeybindingsSection,
+  })),
 );
 
 export const Route = createFileRoute("/settings")({
@@ -92,18 +108,17 @@ function SettingsPage() {
   const isEn = locale === "en-US";
   const [activeTab, setActiveTab] = useState<SettingsTabId>("llm");
   const [form, setForm] = useState<ConfigSnapshot>(DEFAULT_SNAPSHOT);
+  const hasHydratedRef = useRef(false);
 
-  const { data: snapshot } = useQuery({
+  const {
+    data: snapshot,
+    isLoading: loadingSettings,
+    isError: settingsError,
+    refetch: refetchSettings,
+  } = useQuery({
     queryKey: ["settings-snapshot"],
     queryFn: () => settingsIpc.get(),
   });
-
-  useEffect(() => {
-    if (snapshot) {
-      setForm(snapshot);
-      useSettingsStore.getState().syncFromSnapshot(snapshot);
-    }
-  }, [snapshot]);
 
   const baseline = snapshot ?? DEFAULT_SNAPSHOT;
   const isDirty = useMemo(
@@ -111,41 +126,59 @@ function SettingsPage() {
     [form, baseline],
   );
 
+  useEffect(() => {
+    if (snapshot && (!hasHydratedRef.current || !isDirty)) {
+      hasHydratedRef.current = true;
+      setForm(snapshot);
+      useSettingsStore.getState().syncFromSnapshot(snapshot);
+    }
+  }, [snapshot, isDirty]);
+
+  useEffect(() => {
+    useGuardStore
+      .getState()
+      .setDirty("settings", isDirty ? "设置未保存" : null);
+  }, [isDirty]);
+
+  useEffect(() => {
+    return () => {
+      useGuardStore.getState().setDirty("settings", null);
+    };
+  }, []);
+
   const saveMutation = useMutation({
     mutationFn: (snap: ConfigSnapshot) => settingsIpc.set(snap),
     onSuccess: (_, variables) => {
       useSettingsStore.getState().syncFromSnapshot(variables);
+      qc.setQueryData(["settings-snapshot"], variables);
       void qc.invalidateQueries({ queryKey: ["settings-snapshot"] });
       toast.success(t("settings.saved", locale) || "设置保存成功");
     },
     onError: (e) => {
-      toast.error(t("settings.save_failed", locale) || "保存设置失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError(
+        t("settings.save_failed", locale) || "保存设置失败",
+        e,
+      );
     },
   });
 
   const handleSave = useCallback(() => {
+    if (settingsError || loadingSettings) return;
     saveMutation.mutate(form);
-  }, [form, saveMutation]);
+  }, [form, loadingSettings, saveMutation, settingsError]);
 
   const handleReset = useCallback(() => {
     setForm(baseline);
     toast.info("已还原未保存的更改");
   }, [baseline]);
 
-  // ⌘S / Ctrl+S 快捷保存
+  // ⌘S / Ctrl+S 快捷保存（接入全局保存注册表）
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        if (isDirty && !saveMutation.isPending) {
-          handleSave();
-        }
+    return useSaveRegistry.getState().register(() => {
+      if (isDirty && !saveMutation.isPending) {
+        handleSave();
       }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    });
   }, [handleSave, isDirty, saveMutation.isPending]);
 
   const navGroups: NavGroup[] = useMemo(
@@ -220,8 +253,12 @@ function SettingsPage() {
     ],
     [isEn],
   );
-  const allItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
-  const activeMeta = allItems.find((item) => item.id === activeTab) ?? allItems[0]!;
+  const allItems = useMemo(
+    () => navGroups.flatMap((g) => g.items),
+    [navGroups],
+  );
+  const activeMeta =
+    allItems.find((item) => item.id === activeTab) ?? allItems[0]!;
 
   return (
     <div className="flex h-full w-full flex-col lg:flex-row overflow-hidden bg-bg select-none">
@@ -322,15 +359,21 @@ function SettingsPage() {
           <div className="grid grid-cols-3 gap-1.5 border-t border-border-subtle pt-2 font-mono text-[10px]">
             <div className="rounded-lg bg-surface px-1.5 py-1 truncate">
               <div className="text-[9px] text-text-muted">LLM</div>
-              <div className="text-text-primary truncate">{form.llm_provider}</div>
+              <div className="text-text-primary truncate">
+                {form.llm_provider}
+              </div>
             </div>
             <div className="rounded-lg bg-surface px-1.5 py-1 truncate">
               <div className="text-[9px] text-text-muted">TTS</div>
-              <div className="text-text-primary truncate">{form.tts_provider}</div>
+              <div className="text-text-primary truncate">
+                {form.tts_provider}
+              </div>
             </div>
             <div className="rounded-lg bg-surface px-1.5 py-1 truncate">
               <div className="text-[9px] text-text-muted">ASR</div>
-              <div className="text-text-primary truncate">{form.asr_provider}</div>
+              <div className="text-text-primary truncate">
+                {form.asr_provider}
+              </div>
             </div>
           </div>
         </div>
@@ -398,6 +441,7 @@ function SettingsPage() {
               variant="primary"
               size="md"
               loading={saveMutation.isPending}
+              disabled={settingsError || loadingSettings || !isDirty}
               icon={<IconSave size={14} />}
               onClick={handleSave}
             >
@@ -420,22 +464,42 @@ function SettingsPage() {
         {/* 分区内容滚动容器 */}
         <div className="flex-1 overflow-y-auto px-6 py-6 md:px-8">
           <div className="mx-auto max-w-4xl animate-fade-in">
-            <Suspense fallback={<SettingsSectionSkeleton />}>
-              {activeTab === "llm" && (
-                <LlmProvidersSection form={form} setForm={setForm} />
-              )}
-              {activeTab === "tts" && (
-                <TtsVoicesSection form={form} setForm={setForm} />
-              )}
-              {activeTab === "asr" && (
-                <AsrSection form={form} setForm={setForm} />
-              )}
-              {activeTab === "compute" && <ComputeNodesSection />}
-              {activeTab === "env" && (
-                <EnvironmentSection form={form} setForm={setForm} />
-              )}
-              {activeTab === "keys" && <KeybindingsSection />}
-            </Suspense>
+            {settingsError ? (
+              <div className="rounded-2xl border border-red-500/35 bg-red-500/8 p-6 text-center space-y-3">
+                <h3 className="text-sm font-bold text-red-300">
+                  {isEn ? "Failed to load settings" : "读取配置失败"}
+                </h3>
+                <p className="text-xs text-text-secondary">
+                  {isEn
+                    ? "Saving is disabled to prevent overwriting your existing config with defaults."
+                    : "为防止默认配置覆盖您原有的本地设置，已暂时禁用保存。请重试加载。"}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void refetchSettings()}
+                >
+                  {isEn ? "Retry" : "重新加载"}
+                </Button>
+              </div>
+            ) : (
+              <Suspense fallback={<SettingsSectionSkeleton />}>
+                {activeTab === "llm" && (
+                  <LlmProvidersSection form={form} setForm={setForm} />
+                )}
+                {activeTab === "tts" && (
+                  <TtsVoicesSection form={form} setForm={setForm} />
+                )}
+                {activeTab === "asr" && (
+                  <AsrSection form={form} setForm={setForm} />
+                )}
+                {activeTab === "compute" && <ComputeNodesSection />}
+                {activeTab === "env" && (
+                  <EnvironmentSection form={form} setForm={setForm} />
+                )}
+                {activeTab === "keys" && <KeybindingsSection />}
+              </Suspense>
+            )}
           </div>
         </div>
       </main>

@@ -26,6 +26,7 @@ import {
 } from "@sielmi/ui";
 import { voiceIpc } from "@sielmi/ipc";
 import { CloneReferenceCard } from "./voice/clone";
+import { showActionableError } from "../../utils/toast";
 
 export interface VoiceOption {
   id: string;
@@ -145,7 +146,7 @@ export const VoiceStudioPanel = memo(function VoiceStudioPanel({
         { id: toastId },
       );
     } catch (e) {
-      toast.error(`TTS 配音合成失败: ${String(e)}`, { id: toastId });
+      showActionableError("TTS 配音合成失败", e, { id: toastId });
     } finally {
       setIsSynthesizing(false);
     }

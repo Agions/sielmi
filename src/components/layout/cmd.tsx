@@ -28,6 +28,7 @@ import {
   projectIpc,
   type MediaFile,
 } from "@sielmi/ipc";
+import { logIgnored, showActionableError } from "../../utils/toast";
 import {
   useProjectStore,
   useWorkshopStore,
@@ -75,10 +76,7 @@ export function CommandPalette() {
         toast.success("已是最新版本", { id });
       }
     } catch (e) {
-      toast.error("检查更新失败", {
-        id,
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("检查更新失败", e, { id });
     }
   };
 
@@ -129,8 +127,8 @@ export function CommandPalette() {
         try {
           const probeRes = await assetsIpc.metadata(p);
           mf = applyProbe(mf, probeRes);
-        } catch {
-          // probe 失败不阻塞导入
+        } catch (err) {
+          logIgnored("cmd:metadataProbe", err);
         }
         proj = await projectIpc.addMedia(path, proj, mf);
         added.push(mf);
@@ -142,9 +140,7 @@ export function CommandPalette() {
         description: "前往资产库或创作台查看",
       });
     } catch (e) {
-      toast.error("导入失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("导入失败", e);
     }
   };
 
@@ -159,9 +155,7 @@ export function CommandPalette() {
       toast.success(`已创建空白项目 ${rec.project.name ?? rec.path}`);
       navigateTo("/prod");
     } catch (e) {
-      toast.error("创建失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("创建失败", e);
     }
   };
 
@@ -171,9 +165,7 @@ export function CommandPalette() {
       await agentIpc.pauseWorkflow();
       toast.success("已请求暂停当前智能体流水线");
     } catch (e) {
-      toast.error("暂停失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("暂停失败", e);
     }
   };
 
@@ -322,9 +314,7 @@ export function CommandPalette() {
               toast.success(`已加载 ${full.project.name ?? base}`);
               navigateTo("/prod");
             } catch (e) {
-              toast.error("加载失败", {
-                description: e instanceof Error ? e.message : String(e),
-              });
+              showActionableError("加载失败", e);
             }
           },
         };

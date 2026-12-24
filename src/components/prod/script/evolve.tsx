@@ -12,6 +12,7 @@ import { memo, useState } from "react";
 import { toast } from "sonner";
 import { agentIpc, type Blackboard, type ScriptArtifact } from "@sielmi/ipc";
 import { Badge } from "@sielmi/ui";
+import { showActionableError } from "../../../utils/toast";
 
 interface ReflectionEvolutionCardProps {
   blackboard: Blackboard | null | undefined;
@@ -57,10 +58,10 @@ export const ReflectionEvolutionCard = memo(function ReflectionEvolutionCard({
           onRefreshBlackboard();
         }
       } else {
-        toast.error(`回滚至 v${version} 失败`);
+        showActionableError(`回滚至 v${version} 失败`);
       }
     } catch (e) {
-      toast.error(`回滚异常: ${String(e)}`);
+      showActionableError("回滚异常", e);
     } finally {
       setIsRollingBack(false);
     }

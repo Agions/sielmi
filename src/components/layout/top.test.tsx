@@ -10,6 +10,8 @@ const mockWin = {
   minimize: vi.fn().mockResolvedValue(undefined),
   toggleMaximize: vi.fn().mockResolvedValue(undefined),
   isMaximized: vi.fn().mockResolvedValue(false),
+  isFullscreen: vi.fn().mockResolvedValue(false),
+  onResized: vi.fn().mockResolvedValue(() => {}),
 };
 
 const mockIsTauri = vi.fn(() => false);
@@ -66,6 +68,12 @@ describe("TopBar", () => {
 
     expect(screen.getByText("sielmi")).toBeInTheDocument();
     expect(screen.getByText(/v1\.4\.0/)).toBeInTheDocument();
+    expect(screen.getByText("预览模式")).toBeInTheDocument();
+  });
+
+  it("在 Tauri 环境下显示已连接状态", () => {
+    mockIsTauri.mockReturnValue(true);
+    render(<TopBar />);
     expect(screen.getByText("已连接")).toBeInTheDocument();
   });
 
@@ -102,7 +110,7 @@ describe("TopBar", () => {
     });
   });
 
-  it("在 Tauri macOS 环境下渲染交通灯按钮并响应窗口控制", async () => {
+  it("在 Tauri macOS 环境下预留原生交通灯空间且不渲染手绘交通灯", async () => {
     mockIsTauri.mockReturnValue(true);
     Object.defineProperty(navigator, "platform", {
       value: "MacIntel",
@@ -110,19 +118,17 @@ describe("TopBar", () => {
     });
 
     const { container } = render(<TopBar />);
-    fireEvent.click(screen.getByLabelText("关闭窗口"));
-    fireEvent.click(screen.getByLabelText("最小化窗口"));
-    fireEvent.click(screen.getByLabelText("最大化窗口"));
+    expect(screen.queryByLabelText("关闭窗口")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("最小化窗口")).not.toBeInTheDocument();
 
     const header = container.querySelector("header");
+    expect(header?.className).toContain("pl-[78px]");
     if (header) {
       fireEvent.doubleClick(header);
     }
 
     await waitFor(() => {
-      expect(mockWin.close).toHaveBeenCalled();
-      expect(mockWin.minimize).toHaveBeenCalled();
-      expect(mockWin.toggleMaximize).toHaveBeenCalled();
+      expect(mockWin.toggleMaximize).not.toHaveBeenCalled();
     });
   });
 

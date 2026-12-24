@@ -17,6 +17,7 @@ import { useProjectStore, useSettingsStore } from "@sielmi/core";
 import { useProject } from "@hooks/project";
 import { toast } from "sonner";
 import { projectIpc } from "@sielmi/ipc";
+import { showActionableError } from "../utils/toast";
 import {
   Button,
   EmptyState,
@@ -139,9 +140,7 @@ function HomePage() {
           : "已新建工程并进入 Agent 创作",
       );
     } catch (e) {
-      toast.error("新建工程失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("新建工程失败", e);
     } finally {
       setIsCreating(false);
     }
@@ -152,9 +151,7 @@ function HomePage() {
       await open(p);
       void navigate({ to: "/prod" });
     } catch (e) {
-      toast.error("打开工程失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("打开工程失败", e);
     }
   };
 
@@ -168,9 +165,7 @@ function HomePage() {
       await qc.invalidateQueries({ queryKey: ["recent-projects"] });
       toast.success(isEn ? "Project deleted" : "已删除工程");
     } catch (e) {
-      toast.error(isEn ? "Failed to delete project" : "删除工程失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError(isEn ? "Failed to delete project" : "删除工程失败", e);
     }
   };
 

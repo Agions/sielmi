@@ -10,7 +10,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Modal } from "@sielmi/ui";
-import { DEFAULT_CONFIG_SNAPSHOT, useSettingsStore, useUiStore } from "@sielmi/core";
+import {
+  DEFAULT_CONFIG_SNAPSHOT,
+  useSettingsStore,
+  useUiStore,
+} from "@sielmi/core";
 import {
   settingsIpc,
   type ConfigSnapshot,
@@ -20,6 +24,7 @@ import { toast } from "sonner";
 import { LLM_OPTIONS } from "@components/settings/llm/opt";
 import { ToolchainManagerPanel } from "@components/settings/tools";
 import { useToolchain } from "@hooks/toolchain";
+import { showActionableError } from "../../utils/toast";
 
 const WIZARD_LLM_IDS = new Set([
   "deepseek",
@@ -50,6 +55,7 @@ export function FirstRunWizard() {
 
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [testingLlm, setTestingLlm] = useState(false);
   const [testResult, setTestResult] = useState<LlmTestResult | null>(null);
   const [form, setForm] = useState<ConfigSnapshot>(FALLBACK_CONFIG);
@@ -59,10 +65,8 @@ export function FirstRunWizard() {
     [],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    setStep(0);
-    setTestResult(null);
+  const loadInitialConfig = () => {
+    setLoadFailed(false);
     void settingsIpc
       .get()
       .then((snap) => {
@@ -75,8 +79,15 @@ export function FirstRunWizard() {
         }
       })
       .catch(() => {
-        // 测试/非 Tauri 环境保留默认值
+        setLoadFailed(true);
       });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    setStep(0);
+    setTestResult(null);
+    loadInitialConfig();
   }, [open]);
 
   const selectedLlmMeta =
@@ -96,28 +107,41 @@ export function FirstRunWizard() {
       if (res.success) {
         toast.success(`连通性测试通过 (${res.latencyMs}ms)`);
       } else {
-        toast.error(res.message);
+        showActionableError("连通性测试失败", res.message);
       }
     } catch (e) {
-      toast.error(
-        `连通性测试失败: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      showActionableError("连通性测试失败", e);
     } finally {
       setTestingLlm(false);
     }
   };
 
   const finalizeWizard = async (saveChanges: boolean) => {
+    if (loadFailed) {
+      if (!saveChanges) {
+        close();
+        return;
+      }
+      showActionableError(
+        "读取现有配置失败",
+        "为防止覆盖原有配置，请先点击重试加载配置后再完成向导。",
+        { onRetry: loadInitialConfig },
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const latest = await settingsIpc.get().catch(() => null);
+      const latest = await settingsIpc.get();
       const nextSnap: ConfigSnapshot = saveChanges
         ? {
             ...(latest ?? FALLBACK_CONFIG),
             ...form,
             first_run: false,
             llm_model:
-              form.llm_model || selectedLlmMeta?.defaultModel || "deepseek-v4-pro",
+              form.llm_model ||
+              selectedLlmMeta?.defaultModel ||
+              "deepseek-v4-pro",
           }
         : {
             ...(latest ?? form),
@@ -132,14 +156,16 @@ export function FirstRunWizard() {
       if (saveChanges) {
         toast.success("初始化向导已完成，欢迎进入 sielmi 创作工坊！");
       }
-    } catch {
-      close();
+    } catch (err) {
+      showActionableError("保存向导配置失败", err);
     } finally {
       setSaving(false);
     }
   };
 
-  const ffmpegReady = Boolean(toolchain?.ffmpeg.ready && toolchain?.ffprobe.ready);
+  const ffmpegReady = Boolean(
+    toolchain?.ffmpeg.ready && toolchain?.ffprobe.ready,
+  );
   const whisperReady = Boolean(
     toolchain?.whisperCli.ready && toolchain?.whisperModel.ready,
   );
@@ -295,7 +321,9 @@ export function FirstRunWizard() {
                       llm_model: e.target.value || null,
                     }))
                   }
-                  placeholder={selectedLlmMeta?.defaultModel ?? "deepseek-v4-pro"}
+                  placeholder={
+                    selectedLlmMeta?.defaultModel ?? "deepseek-v4-pro"
+                  }
                   className="w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-xs text-text-primary focus:border-gold focus:outline-none"
                 />
               </div>
@@ -307,7 +335,8 @@ export function FirstRunWizard() {
                   默认语音引擎：Edge-TTS（微软 48kHz · 免费免密钥）
                 </div>
                 <div className="text-[11px] text-text-secondary">
-                  随时可在工坊或设置中心切换 OpenAI TTS / MiniMax / GPT-SoVITS 声音克隆
+                  随时可在工坊或设置中心切换 OpenAI TTS / MiniMax / GPT-SoVITS
+                  声音克隆
                 </div>
               </div>
               <Button
@@ -368,7 +397,10 @@ export function FirstRunWizard() {
             </div>
             {!ffmpegReady && (
               <p className="text-[11px] text-amber-300">
-                提示：当前未检测到 FFmpeg，可在上一步点击「一键下载」或稍后在「设置 → 系统与硬件加速」安装；本地无 FFmpeg 时仅支持脚本创作，视频压制需依赖 FFmpeg。
+                提示：当前未检测到
+                FFmpeg，可在上一步点击「一键下载」或稍后在「设置 →
+                系统与硬件加速」安装；本地无 FFmpeg
+                时仅支持脚本创作，视频压制需依赖 FFmpeg。
               </p>
             )}
           </div>

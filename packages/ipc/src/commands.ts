@@ -170,6 +170,8 @@ export type MasterOptions = DedupOptions;
 
 export const appIpc = {
   ready: () => callIpc("app_ready"),
+  setBusy: (reason: string | null) => callIpc("app_set_busy", { reason }),
+  quitConfirmed: () => callIpc("app_quit_confirmed"),
   version: () => callIpc("app_version"),
   startedAt: () => callIpc("app_started_at"),
   systemInfo: (): Promise<AppSystemInfo> => callIpc("app_system_info"),
@@ -419,6 +421,8 @@ export const exportIpc = {
     callIpc("export_template_pack", { pack, outputPath }),
   importPack: (packPath: string): Promise<SielmiPack> =>
     callIpc("import_template_pack", { packPath }),
+  cancel: (jobId: string): Promise<boolean> =>
+    callIpc("export_cancel", { jobId }),
 } as const;
 
 export const detectIpc = {
@@ -580,10 +584,7 @@ export const agentIpc = {
       enabled,
       projectId: projectId ?? null,
     }),
-  applyEdlPatch: (
-    ops: EdlOp[],
-    projectId?: string | null,
-  ): Promise<number> =>
+  applyEdlPatch: (ops: EdlOp[], projectId?: string | null): Promise<number> =>
     callIpc("agent_apply_edl_patch", { ops, projectId: projectId ?? null }),
   listCheckpoints: (
     sessionId: string,
@@ -607,6 +608,8 @@ export const agentIpc = {
       projectId: projectId ?? null,
       bundlePath: bundlePath ?? null,
     }),
+  sessionStatus: (projectId?: string | null): Promise<string> =>
+    callIpc("agent_session_status", { projectId: projectId ?? null }),
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────

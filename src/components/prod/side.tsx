@@ -301,72 +301,86 @@ export const ProductionLeftSidebar = memo(function ProductionLeftSidebar({
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
-    <aside className="flex h-full flex-col border-r border-border bg-surface/95 p-3 gap-2.5 overflow-hidden">
+    <aside className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface overflow-hidden">
       {/* ── 1. DAG 拓扑节点机架 (独立滚动区，为下方切片栏保留充足空间) ── */}
-      <div className="flex flex-col min-h-0 max-h-[56%] gap-2">
-        {/* 第一行：标题与运行状态徽章 */}
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <span className="text-[11px] font-bold tracking-tight text-text-secondary tabular-nums truncate">
-            DAG 流水线 ({completedCount}/{totalCount})
-          </span>
-          <span
-            className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-tight ${
-              dagSnapshot?.inCritiqueLoop
-                ? "border-amber/40 bg-amber-muted text-amber"
-                : isAgentRunning
-                  ? "border-ai/40 bg-ai-muted text-ai"
-                  : "border-border bg-surface-elevated text-gold"
-            }`}
-          >
-            {dagSnapshot?.inCritiqueLoop
-              ? `反思自愈 #${dagSnapshot.critiqueCount}`
-              : isAgentRunning
-                ? "RUNNING"
-                : "READY"}
-          </span>
-        </div>
-
-        {/* 第二行：执行进度条 + 列表/拓扑分段开关 */}
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-bg border border-border-subtle">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-gold to-amber transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
+      <div className="flex flex-col min-h-0 max-h-[56%]">
+        {/* 顶部标题栏 + 执行进度与分段开关 */}
+        <div className="shrink-0 border-b border-border/60 bg-surface-elevated/35 px-3 pt-3 pb-2.5">
+          {/* 第一行：标题与运行状态徽章 */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold tracking-tight text-text-primary tabular-nums truncate">
+              DAG 流水线 ({completedCount}/{totalCount})
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold tracking-tight ${
+                dagSnapshot?.inCritiqueLoop
+                  ? "border-amber/40 bg-amber-muted text-amber"
+                  : isAgentRunning
+                    ? "border-ai/40 bg-ai-muted text-ai"
+                    : "border-border bg-surface text-gold"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  dagSnapshot?.inCritiqueLoop
+                    ? "bg-amber animate-pulse"
+                    : isAgentRunning
+                      ? "bg-ai animate-pulse"
+                      : "bg-gold"
+                }`}
+              />
+              <span>
+                {dagSnapshot?.inCritiqueLoop
+                  ? `反思自愈 #${dagSnapshot.critiqueCount}`
+                  : isAgentRunning
+                    ? "RUNNING"
+                    : "READY"}
+              </span>
+            </span>
           </div>
-          <div className="flex shrink-0 items-center rounded-lg bg-bg border border-border p-0.5 text-[10px] font-medium">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                viewMode === "list"
-                  ? "bg-surface-elevated text-gold font-semibold border border-gold/30"
-                  : "border border-transparent text-text-muted hover:text-text-primary"
-              }`}
-              title="列表视图"
-            >
-              列表
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("graph")}
-              className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                viewMode === "graph"
-                  ? "bg-surface-elevated text-gold font-semibold border border-gold/30"
-                  : "border border-transparent text-text-muted hover:text-text-primary"
-              }`}
-              title="动态拓扑图"
-            >
-              拓扑
-            </button>
+
+          {/* 第二行：执行进度条 + 列表/拓扑分段开关 */}
+          <div className="mt-2 flex items-center gap-2.5">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-bg/90">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-gold to-amber transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="flex shrink-0 items-center rounded-lg bg-surface-elevated/90 border border-border/80 p-0.5 text-[10px]">
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                  viewMode === "list"
+                    ? "bg-surface text-text-primary font-semibold shadow-xs"
+                    : "text-text-muted font-medium hover:text-text-primary"
+                }`}
+                title="列表视图"
+              >
+                列表
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("graph")}
+                className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                  viewMode === "graph"
+                    ? "bg-surface text-text-primary font-semibold shadow-xs"
+                    : "text-text-muted font-medium hover:text-text-primary"
+                }`}
+                title="动态拓扑图"
+              >
+                拓扑
+              </button>
+            </div>
           </div>
         </div>
 
         {/* 可滚动节点内容区 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2">
           {viewMode === "graph" ? (
-            <div className="flex flex-col gap-1 p-2 rounded-xl bg-bg border border-border">
-              <div className="flex items-center justify-between text-[10px] text-text-muted pb-1.5 border-b border-border-subtle font-mono">
+            <div className="flex flex-col gap-1 p-2.5 rounded-xl bg-surface-elevated/40 border border-border/75">
+              <div className="flex items-center justify-between text-[10px] text-text-muted pb-1.5 border-b border-border/60 font-mono">
                 <span className="text-gold font-semibold">StateGraph 拓扑</span>
                 <span>
                   {dagSnapshot?.inCritiqueLoop ? "自反思回路" : "顺序/并发流"}
@@ -391,12 +405,12 @@ export const ProductionLeftSidebar = memo(function ProductionLeftSidebar({
                       <div
                         className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-xs transition-all ${
                           isRunning
-                            ? "border-gold/60 bg-gold-muted text-gold shadow-[0_0_10px_-2px_var(--color-gold-glow)]"
+                            ? "border-gold/50 bg-gold-muted/80 text-gold shadow-[0_0_10px_-2px_var(--color-gold-glow)]"
                             : isCompleted
-                              ? "border-emerald-500/35 bg-emerald-500/8 text-emerald-400"
+                              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-500"
                               : isFailed
                                 ? "border-rose-500/40 bg-rose-500/10 text-rose-400"
-                                : "border-border bg-surface text-text-secondary"
+                                : "border-border/75 bg-surface text-text-secondary"
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -425,8 +439,8 @@ export const ProductionLeftSidebar = memo(function ProductionLeftSidebar({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-1.5">
-              {activeNodes.map((node) => {
+            <div className="flex flex-col gap-0.5">
+              {activeNodes.map((node, index) => {
                 const isRunning = node.status === "running";
                 const isCompleted = node.status === "completed";
                 const isFailed = node.status === "failed";
@@ -440,27 +454,35 @@ export const ProductionLeftSidebar = memo(function ProductionLeftSidebar({
                 return (
                   <div
                     key={node.id}
-                    className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 transition-all duration-150 ${
+                    className={`relative flex items-start gap-2.5 rounded-lg border px-2 py-1.5 transition-colors duration-150 ${
                       isRunning
-                        ? "border-gold/50 bg-gold-muted shadow-[var(--studio-inset-highlight)]"
+                        ? "border-gold/35 bg-gold-muted/75"
                         : isCompleted
-                          ? "border-emerald-500/30 bg-emerald-500/5"
+                          ? "border-transparent bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08]"
                           : isFailed
-                            ? "border-rose-500/40 bg-rose-500/10"
+                            ? "border-rose-500/35 bg-rose-500/10"
                             : isSkipped
-                              ? "border-border-subtle bg-bg/50 opacity-50"
-                              : "border-border bg-bg/85 hover:border-border-strong"
+                              ? "border-transparent opacity-50"
+                              : "border-transparent bg-transparent hover:bg-surface-elevated/60"
                     }`}
                   >
+                    {index < activeNodes.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-[19px] top-[28px] bottom-[-6px] w-px ${
+                          isCompleted ? "bg-emerald-500/40" : "bg-border/70"
+                        }`}
+                      />
+                    )}
                     <div
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
+                      className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                         isRunning
-                          ? "border-gold/40 bg-surface text-gold"
+                          ? "bg-gold-muted text-gold ring-1 ring-gold/40"
                           : isCompleted
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                            ? "bg-emerald-500/15 text-emerald-500"
                             : isFailed
-                              ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
-                              : "border-border bg-surface text-text-muted"
+                              ? "bg-rose-500/15 text-rose-400"
+                              : "bg-surface-elevated text-text-muted"
                       }`}
                     >
                       <IconComp size={12} />
@@ -510,10 +532,8 @@ export const ProductionLeftSidebar = memo(function ProductionLeftSidebar({
         </div>
       </div>
 
-      <div className="h-[1px] w-full shrink-0 bg-border" />
-
       {/* ── 2. 场景切片列表模块 (始终可见，独立滚动) ── */}
-      <div className="flex-1 min-h-[150px] flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-[160px] flex flex-col overflow-hidden border-t border-border">
         <SceneCutsList
           sceneCuts={sceneCuts}
           onSetSceneCuts={(cuts) => {

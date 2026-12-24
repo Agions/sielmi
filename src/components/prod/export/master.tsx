@@ -33,6 +33,7 @@ export interface DedupMatrixCardProps {
   fissionProgress: number;
   fissionMessage: string;
   onBatchFission: () => Promise<void>;
+  onCancelFission?: () => void;
 }
 
 export const MasteringOptionsCard = memo(function MasteringOptionsCard({
@@ -58,6 +59,7 @@ export const MasteringOptionsCard = memo(function MasteringOptionsCard({
   fissionProgress,
   fissionMessage,
   onBatchFission,
+  onCancelFission,
 }: DedupMatrixCardProps) {
   const {
     enableSpeed,
@@ -453,14 +455,24 @@ export const MasteringOptionsCard = memo(function MasteringOptionsCard({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={isFissioning || isRendering}
-            onClick={onBatchFission}
-            className="btn-gold shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
-          >
-            {isFissioning ? "母带批量压制中..." : `批量导出 ${fissionCount} 份母带`}
-          </button>
+          {isFissioning && onCancelFission ? (
+            <button
+              type="button"
+              onClick={onCancelFission}
+              className="shrink-0 whitespace-nowrap rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-[11px] font-bold text-red-400 hover:bg-red-500/20 transition-colors"
+            >
+              取消批量导出 ({fissionProgress}%)
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isFissioning || isRendering}
+              onClick={onBatchFission}
+              className="btn-gold shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {isFissioning ? "母带批量压制中..." : `批量导出 ${fissionCount} 份母带`}
+            </button>
+          )}
         </div>
       </div>
     </>

@@ -15,7 +15,6 @@ import {
 import type { QueryClient } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AppShell } from "@components/layout/shell";
-import { ErrorBoundary } from "@sielmi/ui";
 import { getEffectiveTheme, useThemeStore } from "@sielmi/core";
 
 interface RouterContext {
@@ -46,9 +45,7 @@ function RootLayout() {
   return (
     <>
       <HeadContent />
-      <ErrorBoundary>
-        <AppShell />
-      </ErrorBoundary>
+      <AppShell />
       <Toaster
         theme={effectiveTheme}
         position="bottom-center"

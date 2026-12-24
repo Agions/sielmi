@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { logIgnored } from "../utils/toast";
 import {
   assetsIpc,
   projectIpc,
@@ -229,8 +230,8 @@ export function useAssets(): UseAssetsReturn {
           try {
             const probeRes = await assetsIpc.metadata(p);
             mf = applyProbe(mf, probeRes);
-          } catch {
-            // probe 失败不阻塞导入
+          } catch (err) {
+            logIgnored("assets:metadataProbe", err);
           }
           proj = await projectIpc.addMedia(path, proj, mf);
           added.push(mf);

@@ -82,6 +82,7 @@ export const ExportStudioPanel = memo(function ExportStudioPanel(
         fissionProgress={ctrl.fissionProgress}
         fissionMessage={ctrl.fissionMessage}
         onBatchFission={ctrl.handleBatchFission}
+        onCancelFission={() => void ctrl.handleCancelFission()}
       />
 
       {/* 多平台直导与硬件加速压制卡片 */}
@@ -92,6 +93,7 @@ export const ExportStudioPanel = memo(function ExportStudioPanel(
         renderPhase={ctrl.renderPhase}
         renderedVideoPath={ctrl.renderedVideoPath}
         onRenderPreset={ctrl.handleRenderVideo}
+        onCancelRender={ctrl.handleCancelRender}
         onOpenVideoFolder={ctrl.handleOpenVideoFolder}
       />
 

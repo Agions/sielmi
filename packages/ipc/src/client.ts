@@ -8,14 +8,15 @@
  */
 
 import { Channel, convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
-import { listen, type Event as TauriEvent, type UnlistenFn } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import {
+  listen,
+  type Event as TauriEvent,
+  type UnlistenFn,
+} from "@tauri-apps/api/event";
+import { Menu, MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu";
+import { getCurrentWindow, ProgressBarStatus } from "@tauri-apps/api/window";
 import { asSielmiError, SielmiClientError } from "./errors";
-import type {
-  CommandArgs,
-  CommandResultOf,
-  IpcCommand,
-} from "./types.gen";
+import type { CommandArgs, CommandResultOf, IpcCommand } from "./types.gen";
 
 /** 统一导出桌面端运行时原语（禁止 src/ 业务层直接 import @tauri-apps/api/*） */
 export {
@@ -23,6 +24,10 @@ export {
   getCurrentWindow,
   isTauri,
   listen,
+  Menu,
+  MenuItem,
+  PredefinedMenuItem,
+  ProgressBarStatus,
   type TauriEvent,
   type UnlistenFn,
 };
@@ -45,7 +50,11 @@ export function createIpcChannel<T>(
 export function createThrottledIpcChannel<T>(
   onBatch: (payloads: T[]) => void,
   intervalMs = 32,
-): { channel: Channel<T>; flush: () => void; dispose: (flushPending?: boolean) => void } {
+): {
+  channel: Channel<T>;
+  flush: () => void;
+  dispose: (flushPending?: boolean) => void;
+} {
   let queue: T[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
 

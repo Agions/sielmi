@@ -13,20 +13,20 @@
 
 import { useEffect } from "react";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { appIpc, isTauri, listen } from "@sielmi/ipc";
-import { useUiStore } from "@sielmi/core";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ask } from "@tauri-apps/plugin-dialog";
+import { agentIpc, appIpc, exportIpc, isTauri, listen } from "@sielmi/ipc";
+import {
+  isRestorablePath,
+  useGuardStore,
+  useProjectStore,
+  useSessionStore,
+  useTaskStore,
+} from "@sielmi/core";
+import { shortcutActions, type AppRoute } from "@hooks/shortcuts";
+import { subscribeTaskPlatformFeedback } from "@hooks/tasks";
+import { queryClient } from "./utils/client";
 import { routeTree } from "./routes/-tree.gen";
-
-// ── TanStack Query 客户端（本地 Tauri IPC 不应盲目自动重试）───────────
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      retry: false,
-    },
-  },
-});
 
 // ── TanStack Router 实例 ────────────────────────────────────────────
 const router = createRouter({
@@ -43,6 +43,26 @@ declare module "@tanstack/react-router" {
 
 export default function App() {
   useEffect(() => {
+    const unsubRouter = router.subscribe("onResolved", (event) => {
+      const path = event.toLocation.pathname;
+      if (path === "/" || isRestorablePath(path)) {
+        useSessionStore.getState().setLastPath(path);
+      }
+    });
+
+    const unsubProject = useProjectStore.subscribe((state, prevState) => {
+      if (state.currentPath !== prevState.currentPath) {
+        useSessionStore.getState().setLastProjectPath(state.currentPath);
+      }
+    });
+
+    return () => {
+      unsubRouter();
+      unsubProject();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isTauri()) return;
     const rafId = requestAnimationFrame(() => {
       void appIpc.ready().catch(() => {
@@ -51,33 +71,114 @@ export default function App() {
     });
 
     let disposed = false;
-    let unlisten: (() => void) | undefined;
+    let unlistenMenu: (() => void) | undefined;
+    let unlistenQuit: (() => void) | undefined;
+    let quitPromptOpen = false;
+
+    const navigateTo = (opts: { to: AppRoute }) => router.navigate(opts);
+
     void listen<string>("menu://action", (event) => {
       const payload = event.payload;
       if (payload.startsWith("nav:")) {
-        const to = payload.slice(4) as "/" | "/prod" | "/assets" | "/settings" | "/help";
-        void router.navigate({ to });
+        const to = payload.slice(4) as AppRoute;
+        shortcutActions.nav(to, navigateTo);
       } else if (payload === "cmd:palette") {
-        useUiStore.getState().openCommandPalette();
+        shortcutActions.togglePalette();
       } else if (payload === "cmd:new_project") {
-        void router.navigate({ to: "/" });
+        void shortcutActions.newProject(navigateTo);
       } else if (payload === "cmd:save") {
-        window.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "s", metaKey: true, bubbles: true }),
-        );
+        void shortcutActions.save();
+      } else if (payload === "edit:delete") {
+        const el = document.activeElement;
+        if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLTextAreaElement ||
+          (el instanceof HTMLElement && el.isContentEditable)
+        ) {
+          document.execCommand("delete");
+        }
       }
     }).then((fn) => {
       if (disposed) {
         fn();
       } else {
-        unlisten = fn;
+        unlistenMenu = fn;
       }
     });
+
+    void listen<string | null>("app://quit-requested", (event) => {
+      if (quitPromptOpen) return;
+      quitPromptOpen = true;
+      const reason = event.payload || "当前仍有进行中的任务或未保存的更改";
+      void ask(`${reason}，确定仍要退出 sielmi 吗？`, {
+        title: "确认退出",
+        kind: "warning",
+        okLabel: "仍要退出",
+        cancelLabel: "取消",
+      })
+        .then((confirmed) => {
+          if (confirmed) {
+            const running = Object.values(useTaskStore.getState().tasks).filter(
+              (t) => t.status === "running",
+            );
+            const cancellations = running.map((t) =>
+              t.kind === "agent"
+                ? agentIpc.pauseWorkflow(t.projectId ?? undefined).catch(() => {})
+                : exportIpc.cancel(t.id).catch(() => {}),
+            );
+            void Promise.allSettled(cancellations).finally(() => {
+              void appIpc.quitConfirmed().catch(() => {
+                // ignore
+              });
+            });
+          }
+        })
+        .finally(() => {
+          quitPromptOpen = false;
+        });
+    }).then((fn) => {
+      if (disposed) {
+        fn();
+      } else {
+        unlistenQuit = fn;
+      }
+    });
+
+    let busyTimer: ReturnType<typeof setTimeout> | null = null;
+    const syncBusy = () => {
+      if (busyTimer) clearTimeout(busyTimer);
+      busyTimer = setTimeout(() => {
+        const reasons = [...Object.values(useGuardStore.getState().dirtySources)];
+        const running = Object.values(useTaskStore.getState().tasks).filter(
+          (t) => t.status === "running",
+        );
+        const exportCount = running.filter(
+          (t) => t.kind === "render" || t.kind === "fission",
+        ).length;
+        const agentCount = running.filter((t) => t.kind === "agent").length;
+        if (exportCount > 0) reasons.push(`正在导出 ${exportCount} 个任务`);
+        if (agentCount > 0) reasons.push("Agent 正在运行");
+
+        const reason = reasons.length > 0 ? reasons.join("；") : null;
+        void appIpc.setBusy(reason).catch(() => {
+          // ignore in non-tauri
+        });
+      }, 150);
+    };
+    syncBusy();
+    const unsubGuard = useGuardStore.subscribe(syncBusy);
+    const unsubTasks = useTaskStore.subscribe(syncBusy);
+    const unsubPlatform = subscribeTaskPlatformFeedback();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
-      unlisten?.();
+      if (busyTimer) clearTimeout(busyTimer);
+      unsubGuard();
+      unsubTasks();
+      unsubPlatform();
+      unlistenMenu?.();
+      unlistenQuit?.();
     };
   }, []);
 

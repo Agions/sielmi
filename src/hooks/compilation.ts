@@ -7,6 +7,7 @@ import {
   type EpisodeSource,
 } from "@sielmi/ipc";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 
 export function useCompilationWorkflow() {
   const [plan, setPlan] = useState<CompilationPlan | null>(null);
@@ -36,8 +37,7 @@ export function useCompilationWorkflow() {
         toast.success(`已生成 ${result.cards.length} 张跨集解说分镜卡片`);
         return result;
       } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        toast.error(`生成多集解说方案失败: ${msg}`);
+        showActionableError("生成多集解说方案失败", e);
         return null;
       } finally {
         setIsBuilding(false);
@@ -65,8 +65,7 @@ export function useCompilationWorkflow() {
         }
         return updated;
       } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        toast.error(`更新分镜卡片失败: ${msg}`);
+        showActionableError("更新分镜卡片失败", e);
         return null;
       } finally {
         setUpdatingCardId(null);
@@ -86,8 +85,7 @@ export function useCompilationWorkflow() {
       }
       return compiled;
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      toast.error(`编译 EDL 失败: ${msg}`);
+      showActionableError("编译 EDL 失败", e);
       return null;
     }
   }, []);

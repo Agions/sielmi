@@ -15,6 +15,7 @@ import { projectIpc, type MediaFile, type Project } from "@sielmi/ipc";
 import { useAssets } from "@hooks/assets";
 import { useProject } from "@hooks/project";
 import { useProjectStore } from "@sielmi/core";
+import { showActionableError } from "../utils/toast";
 
 export interface UseAssetExplorerReturn {
   currentProject: Project | null;
@@ -64,9 +65,7 @@ export function useAssetExplorer(): UseAssetExplorerReturn {
         const filtered = await search(allPaths, pattern.trim());
         setMatchingPaths(filtered);
       } catch (e) {
-        toast.error("检索素材失败", {
-          description: e instanceof Error ? e.message : String(e),
-        });
+        showActionableError("检索素材失败", e);
       } finally {
         setIsSearching(false);
       }
@@ -90,9 +89,7 @@ export function useAssetExplorer(): UseAssetExplorerReturn {
       await importFromPaths(paths);
       toast.success(`成功导入 ${paths.length} 个视频文件`);
     } catch (e) {
-      toast.error("导入素材失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("导入素材失败", e);
     }
   }, [importFromPaths]);
 
@@ -102,9 +99,7 @@ export function useAssetExplorer(): UseAssetExplorerReturn {
         await removeAssets([idOrPath]);
         toast.success("已移除素材");
       } catch (e) {
-        toast.error("移除素材失败", {
-          description: e instanceof Error ? e.message : String(e),
-        });
+        showActionableError("移除素材失败", e);
       }
     },
     [removeAssets],

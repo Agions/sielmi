@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "sielmi (叙) — 电影级多智能体影视叙事与智能解说平台",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true,
+        "visible": false,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 22
+        },
+        "backgroundColor": "#08090d",
+        "transparent": false,
+        "alwaysOnTop": false,
+        "dragDropEnabled": true
+      },
+      {
+        "label": "splash",
+        "title": "sielmi",
+        "url": "/splash.html",
+        "width": 440,
+        "height": 280,
+        "center": true,
+        "resizable": false,
+        "decorations": false,
+        "backgroundColor": "#08090d",
+        "transparent": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
+      }
+    ]
+  }
+}

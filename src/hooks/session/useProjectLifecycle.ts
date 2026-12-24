@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { isTauri, projectIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
 import { deriveStandardTimeline, useWorkshopStore } from "@sielmi/core";
-import { showActionableError } from "../../utils/toast";
+import { showActionableError, logIgnored } from "../../utils/toast";
 
 const AUTO_SAVE_DEBOUNCE_MS = 800;
 
@@ -34,8 +33,8 @@ export function useProjectLifecycle({
       if (recents && recents.length > 0 && recents[0]) {
         try {
           return await projectIpc.load(recents[0]);
-        } catch {
-          // 最近工程文件损坏或已移走时回退创建空白工程
+        } catch (err) {
+          logIgnored("lifecycle:loadRecentProject", err);
         }
       }
       return await projectIpc.createBlank();
@@ -146,9 +145,7 @@ export function useProjectLifecycle({
             useWorkshopStore.getState().setLastSavedSignature(latestSig);
           })
           .catch((err) => {
-            toast.error("自动保存工程失败，请检查磁盘权限或手动保存", {
-              description: err instanceof Error ? err.message : String(err),
-            });
+            showActionableError("自动保存工程失败，请检查磁盘权限或手动保存", err);
           });
       }, AUTO_SAVE_DEBOUNCE_MS);
     };

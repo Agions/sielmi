@@ -10,6 +10,7 @@
 import { memo, useState } from "react";
 import { toast } from "sonner";
 import { scriptIpc, type RetentionTensionArc } from "@sielmi/ipc";
+import { showActionableError } from "../../../utils/toast";
 
 interface RetentionArcCardProps {
   scriptText: string;
@@ -36,7 +37,7 @@ export const RetentionArcCard = memo(function RetentionArcCard({
         `留存曲线计算完成！综合留存指数: ${arc.overallRetentionIndex.toFixed(1)}%`,
       );
     } catch (e) {
-      toast.error(`计算留存曲线失败: ${String(e)}`);
+      showActionableError("计算留存曲线失败", e);
     } finally {
       setIsAnalyzingArc(false);
     }

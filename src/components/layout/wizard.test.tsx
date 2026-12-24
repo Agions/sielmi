@@ -6,8 +6,7 @@ import { settingsIpc, toolchainIpc, type ConfigSnapshot } from "@sielmi/ipc";
 import { FirstRunWizard } from "./wizard";
 
 vi.mock("@sielmi/ipc", async () => {
-  const actual =
-    await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
+  const actual = await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
   return {
     ...actual,
     settingsIpc: {
@@ -161,7 +160,9 @@ describe("FirstRunWizard", () => {
 
     const mirrorButtons = screen.getAllByRole("button", { name: "镜像" });
     fireEvent.click(mirrorButtons[2]!);
-    fireEvent.click(screen.getByRole("button", { name: "填入 HF-Mirror 加速源" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "填入 HF-Mirror 加速源" }),
+    );
 
     const downloadButtons = screen.getAllByRole("button", { name: "一键下载" });
     fireEvent.click(downloadButtons[0]!);
@@ -182,9 +183,7 @@ describe("FirstRunWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "下一步" }));
     expect(screen.getByText("选择主力剧本推理模型 (LLM)")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /测试 LLM 连通性/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /测试 LLM 连通性/ }));
     await waitFor(() => {
       expect(settingsIpc.testLlm).toHaveBeenCalled();
     });
@@ -217,6 +216,42 @@ describe("FirstRunWizard", () => {
         expect.objectContaining({ first_run: false }),
       );
       expect(useUiStore.getState().firstRunWizardOpen).toBe(false);
+    });
+  });
+
+  it("保存失败时保留向导打开并保留用户输入", async () => {
+    vi.mocked(settingsIpc.set).mockRejectedValueOnce(new Error("写入失败"));
+    renderWithQuery(<FirstRunWizard />);
+
+    fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+    fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "完成配置并进入工作室" }),
+    );
+
+    await waitFor(() => {
+      expect(settingsIpc.set).toHaveBeenCalled();
+    });
+    expect(useUiStore.getState().firstRunWizardOpen).toBe(true);
+  });
+
+  it("初始读取配置失败时禁止用回退配置覆盖写盘", async () => {
+    vi.mocked(settingsIpc.get).mockRejectedValue(new Error("读取失败"));
+    renderWithQuery(<FirstRunWizard />);
+
+    await waitFor(() => {
+      expect(settingsIpc.get).toHaveBeenCalled();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+    fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "完成配置并进入工作室" }),
+    );
+
+    await waitFor(() => {
+      expect(settingsIpc.set).not.toHaveBeenCalled();
+      expect(useUiStore.getState().firstRunWizardOpen).toBe(true);
     });
   });
 });

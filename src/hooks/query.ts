@@ -16,14 +16,14 @@ import {
 import {
   asSielmiError,
   callIpc,
+  SielmiClientError,
   type CommandArgs,
   type CommandResultOf,
-  type SielmiError,
   type IpcCommand,
 } from "@sielmi/ipc";
 
 export interface UseTauriQueryOptions<C extends IpcCommand> extends Omit<
-  UseQueryOptions<CommandResultOf<C>, SielmiError, CommandResultOf<C>>,
+  UseQueryOptions<CommandResultOf<C>, SielmiClientError, CommandResultOf<C>>,
   "queryKey" | "queryFn"
 > {
   command: C;
@@ -35,9 +35,9 @@ export interface UseTauriQueryOptions<C extends IpcCommand> extends Omit<
 
 export function useTauriQuery<C extends IpcCommand>(
   options: UseTauriQueryOptions<C>,
-): UseQueryResult<CommandResultOf<C>, SielmiError> {
+): UseQueryResult<CommandResultOf<C>, SielmiClientError> {
   const { command, args, queryKeyPrefix, ...rest } = options;
-  return useQuery<CommandResultOf<C>, SielmiError, CommandResultOf<C>>({
+  return useQuery<CommandResultOf<C>, SielmiClientError, CommandResultOf<C>>({
     queryKey: [queryKeyPrefix, command, args] as const,
     queryFn: async () => {
       try {
@@ -47,7 +47,10 @@ export function useTauriQuery<C extends IpcCommand>(
         ) => Promise<CommandResultOf<C>>;
         return await invokeTyped(command, args as Record<string, unknown> | undefined);
       } catch (err) {
-        throw asSielmiError(err);
+        if (err instanceof SielmiClientError) {
+          throw err;
+        }
+        throw new SielmiClientError(asSielmiError(err));
       }
     },
     retry: false,

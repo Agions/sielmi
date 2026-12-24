@@ -20,6 +20,7 @@ import {
   type Variant,
 } from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
+import { showActionableError } from "../../utils/toast";
 
 export function SeriesManagerPanel() {
   const { project, currentPath } = useProject();
@@ -109,7 +110,7 @@ export function SeriesManagerPanel() {
   const handleCreateSeries = async () => {
     const title = newTitle.trim();
     if (!title) {
-      toast.error("请输入剧集名称");
+      showActionableError("请输入剧集名称");
       return;
     }
     const now = new Date().toISOString();
@@ -128,8 +129,7 @@ export function SeriesManagerPanel() {
       void qc.invalidateQueries({ queryKey: ["series-list", bundlePath] });
       toast.success(`已创建剧集《${series.title}》`);
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("创建剧集失败", { description: err?.message ?? String(e) });
+      showActionableError("创建剧集失败", e);
     }
   };
 
@@ -142,8 +142,7 @@ export function SeriesManagerPanel() {
       });
       toast.success("Story Bible 设定集已保存，将在跨集解说中自动防串戏");
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("保存设定集失败", { description: err?.message ?? String(e) });
+      showActionableError("保存设定集失败", e);
     }
   };
 
@@ -184,8 +183,7 @@ export function SeriesManagerPanel() {
       });
       toast.success(`已添加分集：${ep.title}`);
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("添加分集失败", { description: err?.message ?? String(e) });
+      showActionableError("添加分集失败", e);
     }
   };
 
@@ -207,8 +205,7 @@ export function SeriesManagerPanel() {
       });
       toast.success(`已派生变体分支：${variant.label}`);
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("创建变体失败", { description: err?.message ?? String(e) });
+      showActionableError("创建变体失败", e);
     }
   };
 

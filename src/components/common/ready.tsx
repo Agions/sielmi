@@ -12,6 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { settingsIpc, type ConfigSnapshot } from "@sielmi/ipc";
 import { useSettingsStore } from "@sielmi/core";
 import { useToolchain } from "@hooks/toolchain";
+import { logIgnored } from "../../utils/toast";
 import {
   Button,
   IconCheck,
@@ -55,7 +56,9 @@ export function evaluateEngineReadiness(
   };
 }
 
-export function EngineReadinessBar({ compact = false }: EngineReadinessBarProps) {
+export function EngineReadinessBar({
+  compact = false,
+}: EngineReadinessBarProps) {
   const navigate = useNavigate();
   const locale = useSettingsStore((s) => s.locale);
   const isEn = locale === "en-US";
@@ -69,7 +72,8 @@ export function EngineReadinessBar({ compact = false }: EngineReadinessBarProps)
     queryFn: async () => {
       try {
         return await settingsIpc.get();
-      } catch {
+      } catch (err) {
+        logIgnored("ready:settingsGet", err);
         return null;
       }
     },
@@ -234,24 +238,24 @@ export function EngineReadinessBar({ compact = false }: EngineReadinessBarProps)
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
+          icon={<IconRedo size={12} />}
           onClick={handleRefresh}
           title={isEn ? "Recheck engines" : "重新检测引擎状态"}
         >
-          <IconRedo size={12} />
-          <span>{isEn ? "Recheck" : "重检"}</span>
+          {isEn ? "Recheck" : "重检"}
         </Button>
         {!state.allReady && (
           <Button
             variant="primary"
             size="sm"
+            icon={<IconSettings size={12} />}
             onClick={() => void navigate({ to: "/settings" })}
           >
-            <IconSettings size={12} />
-            <span>{isEn ? "Engine Settings" : "前往引擎配置"}</span>
+            {isEn ? "Engine Settings" : "前往引擎配置"}
           </Button>
         )}
       </div>

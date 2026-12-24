@@ -93,7 +93,10 @@ const ConnectedScriptPanel = memo(function ConnectedScriptPanel({
       scriptText={scriptText}
       onScriptTextChange={(text) => {
         setScriptText(text);
-        markDirty("voiceDirty", Boolean(useWorkshopStore.getState().voiceAudioPath));
+        markDirty(
+          "voiceDirty",
+          Boolean(useWorkshopStore.getState().voiceAudioPath),
+        );
         markDirty("exportDirty", true);
       }}
       isGeneratingScript={isGeneratingScript}
@@ -182,147 +185,171 @@ export const ProductionInspector = memo(function ProductionInspector({
   const mediaPath = currentProject?.project.media_files[0]?.path ?? null;
 
   return (
-    <aside className="flex h-full flex-col border-l border-border bg-surface p-3.5 gap-3 overflow-y-auto">
-      {/* 顶部检视器模式与双联按钮 */}
-      <div className="flex items-center justify-between pb-0.5">
-        <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
-          {isDualDock
-            ? isEn
-              ? "Dual-Dock Studio"
-              : "文音双联工坊"
-            : isEn
-              ? "Workshop Inspector"
-              : "工坊检视器"}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            const next = !isDualDock;
-            setIsDualDock(next);
-            if (next) {
-              setActiveWorkshop("script");
-            }
-          }}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all duration-150 cursor-pointer ${
-            isDualDock
-              ? "bg-gold-muted border-gold/45 text-gold shadow-[var(--studio-inset-highlight)]"
-              : "bg-surface-elevated border-border text-text-secondary hover:border-border-strong hover:text-text-primary"
-          }`}
-          title={
-            isEn
-              ? "Toggle split script & voice desk"
-              : "开启/关闭剧本与配音同屏双联调音台"
-          }
-        >
-          <IconSplit size={12} />
-          <span>
+    <aside className="flex h-full w-full min-w-0 flex-col border-l border-border bg-surface overflow-hidden">
+      {/* 顶部检视器标题 + 贴边下划线分页 Tab */}
+      <div className="shrink-0 border-b border-border bg-surface-elevated/40 px-3.5 pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-text-primary tracking-tight">
             {isDualDock
               ? isEn
-                ? "Exit Split"
-                : "退出双联"
+                ? "Dual-Dock Studio"
+                : "文音双联工坊"
               : isEn
-                ? "Dual-Dock"
-                : "文音双联"}
+                ? "Workshop Inspector"
+                : "工坊检视器"}
           </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !isDualDock;
+              setIsDualDock(next);
+              if (next) {
+                setActiveWorkshop("script");
+              }
+            }}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-all duration-150 cursor-pointer ${
+              isDualDock
+                ? "bg-gold-muted border-gold/45 text-gold shadow-[var(--studio-inset-highlight)]"
+                : "bg-surface border-border text-text-secondary hover:border-border-strong hover:text-text-primary"
+            }`}
+            title={
+              isEn
+                ? "Toggle split script & voice desk"
+                : "开启/关闭剧本与配音同屏双联调音台"
+            }
+          >
+            <IconSplit size={12} />
+            <span>
+              {isDualDock
+                ? isEn
+                  ? "Exit Split"
+                  : "退出双联"
+                : isEn
+                  ? "Dual-Dock"
+                  : "文音双联"}
+            </span>
+          </button>
+        </div>
+
+        {/* 贴边下划线导航栏（区分顶层导航与内部选项控件） */}
+        <div className="mt-2.5 grid grid-cols-4 gap-1 -mb-px">
+          {[
+            { id: "agent" as const, label: "Agent", Icon: IconSparkles },
+            {
+              id: "script" as const,
+              label: isEn ? "Script" : "剧本",
+              Icon: IconScript,
+            },
+            {
+              id: "voice" as const,
+              label: isEn ? "Voice" : "克隆",
+              Icon: IconMic,
+            },
+            {
+              id: "export" as const,
+              label: isEn ? "Export" : "交付",
+              Icon: IconExport,
+            },
+          ].map((item) => {
+            const IconComp = item.Icon;
+            const active = !isDualDock && activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleTabSwitch(item.id)}
+                className={`flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-[11px] transition-colors duration-150 cursor-pointer ${
+                  active
+                    ? "border-gold text-text-primary font-bold"
+                    : "border-transparent text-text-muted font-medium hover:text-text-primary"
+                }`}
+              >
+                <IconComp
+                  size={12}
+                  className={active ? "text-gold" : "text-text-muted"}
+                />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* 顶部分页 Tab (分段控制器) */}
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg/90 p-1 shadow-[var(--studio-inset-highlight)]">
-        {[
-          { id: "agent" as const, label: "Agent", Icon: IconSparkles },
-          { id: "script" as const, label: isEn ? "Script" : "剧本", Icon: IconScript },
-          { id: "voice" as const, label: isEn ? "Voice" : "克隆", Icon: IconMic },
-          { id: "export" as const, label: isEn ? "Export" : "交付", Icon: IconExport },
-        ].map((item) => {
-          const IconComp = item.Icon;
-          const active = !isDualDock && activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleTabSwitch(item.id)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition-all duration-150 cursor-pointer ${
-                active
-                  ? "bg-surface-elevated text-gold border border-gold/35 shadow-[var(--studio-inset-highlight)]"
-                  : "border border-transparent text-text-secondary hover:bg-surface-muted hover:text-text-primary"
-              }`}
-            >
-              <IconComp size={12} className={active ? "text-gold" : "text-text-muted"} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 双联模式: 同时呈现「剧本工坊」与「配音克隆工坊」 */}
-      {isDualDock ? (
-        <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-gold/30 bg-surface-elevated/45 p-2.5 space-y-2 shadow-[var(--studio-inset-highlight)]">
-            <div className="flex items-center justify-between border-b border-border pb-1.5">
-              <span className="text-xs font-bold text-gold flex items-center gap-1.5">
-                <IconScript size={13} />
-                <span>AI 独白剧本工坊</span>
-              </span>
-              <span className="text-[10px] text-text-muted font-mono">Panel 1</span>
+      {/* 主内容滚动区 */}
+      <div className="flex flex-1 min-h-0 min-w-0 flex-col overflow-y-auto overflow-x-hidden p-3.5 gap-3">
+        {/* 双联模式: 同时呈现「剧本工坊」与「配音克隆工坊」 */}
+        {isDualDock ? (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-xl border border-gold/30 bg-surface-elevated/45 p-2.5 space-y-2 shadow-[var(--studio-inset-highlight)]">
+              <div className="flex items-center justify-between border-b border-border pb-1.5">
+                <span className="text-xs font-bold text-gold flex items-center gap-1.5">
+                  <IconScript size={13} />
+                  <span>AI 独白剧本工坊</span>
+                </span>
+                <span className="text-[10px] text-text-muted font-mono">
+                  Panel 1
+                </span>
+              </div>
+              <Suspense fallback={null}>
+                <ConnectedScriptPanel
+                  onGenerateScript={onGenerateScript}
+                  blackboard={blackboard}
+                  mediaPath={mediaPath}
+                />
+              </Suspense>
             </div>
-            <Suspense fallback={null}>
+
+            <div className="rounded-xl border border-gold/30 bg-surface-elevated/45 p-2.5 space-y-2 shadow-[var(--studio-inset-highlight)]">
+              <div className="flex items-center justify-between border-b border-border pb-1.5">
+                <span className="text-xs font-bold text-gold flex items-center gap-1.5">
+                  <IconMic size={13} />
+                  <span>48kHz 配音与人声克隆</span>
+                </span>
+                <span className="text-[10px] text-text-muted font-mono">
+                  Panel 2
+                </span>
+              </div>
+              <Suspense fallback={null}>
+                <ConnectedVoicePanel />
+              </Suspense>
+            </div>
+          </div>
+        ) : (
+          <Suspense fallback={null}>
+            {/* Tab 0: Multi-Agent 协同视窗 */}
+            {activeTab === "agent" && (
+              <AgentStudioRack
+                currentStepIndex={currentStepIndex}
+                isAgentRunning={isAgentRunning}
+                agentAutoMode={agentAutoMode}
+                onToggleAutoMode={onToggleAutoMode}
+                onStartPipeline={onStartAgent}
+                agentMessages={agentMessages}
+                breakpoint={breakpoint}
+                blackboard={blackboard}
+                onApproveBreakpoint={onApproveBreakpoint}
+              />
+            )}
+
+            {/* Tab 1: AI 独白剧本工坊 */}
+            {activeTab === "script" && (
               <ConnectedScriptPanel
                 onGenerateScript={onGenerateScript}
                 blackboard={blackboard}
                 mediaPath={mediaPath}
               />
-            </Suspense>
-          </div>
+            )}
 
-          <div className="rounded-xl border border-gold/30 bg-surface-elevated/45 p-2.5 space-y-2 shadow-[var(--studio-inset-highlight)]">
-            <div className="flex items-center justify-between border-b border-border pb-1.5">
-              <span className="text-xs font-bold text-gold flex items-center gap-1.5">
-                <IconMic size={13} />
-                <span>48kHz 配音与人声克隆</span>
-              </span>
-              <span className="text-[10px] text-text-muted font-mono">Panel 2</span>
-            </div>
-            <Suspense fallback={null}>
-              <ConnectedVoicePanel />
-            </Suspense>
-          </div>
-        </div>
-      ) : (
-        <Suspense fallback={null}>
-          {/* Tab 0: Multi-Agent 协同视窗 */}
-          {activeTab === "agent" && (
-            <AgentStudioRack
-              currentStepIndex={currentStepIndex}
-              isAgentRunning={isAgentRunning}
-              agentAutoMode={agentAutoMode}
-              onToggleAutoMode={onToggleAutoMode}
-              onStartPipeline={onStartAgent}
-              agentMessages={agentMessages}
-              breakpoint={breakpoint}
-              blackboard={blackboard}
-              onApproveBreakpoint={onApproveBreakpoint}
-            />
-          )}
+            {/* Tab 2: 人声克隆与 TTS */}
+            {activeTab === "voice" && <ConnectedVoicePanel />}
 
-          {/* Tab 1: AI 独白剧本工坊 */}
-          {activeTab === "script" && (
-            <ConnectedScriptPanel
-              onGenerateScript={onGenerateScript}
-              blackboard={blackboard}
-              mediaPath={mediaPath}
-            />
-          )}
-
-          {/* Tab 2: 人声克隆与 TTS */}
-          {activeTab === "voice" && <ConnectedVoicePanel />}
-
-          {/* Tab 3: 8 维消重矩阵与剪映草稿交付工坊 */}
-          {activeTab === "export" && (
-            <ConnectedExportPanel currentProject={currentProject} />
-          )}
-        </Suspense>
-      )}
+            {/* Tab 3: 8 维消重矩阵与剪映草稿交付工坊 */}
+            {activeTab === "export" && (
+              <ConnectedExportPanel currentProject={currentProject} />
+            )}
+          </Suspense>
+        )}
+      </div>
     </aside>
   );
 });

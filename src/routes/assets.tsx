@@ -28,6 +28,7 @@ import {
 } from "@sielmi/ui";
 import { ProjectArchiveCard } from "@components/common/projcard";
 import { BatchImportDialog } from "@components/dialogs/import";
+import { showActionableError } from "../utils/toast";
 import { AssetExplorerToolbar } from "@components/assets/tools";
 import { AssetMediaGrid } from "@components/assets/grid";
 import { toast } from "sonner";
@@ -113,9 +114,7 @@ function AssetsPage() {
       toast.success(`已创建空白解说工程: ${rec.project.name}`);
       void navigate({ to: "/prod" });
     } catch (e) {
-      toast.error("创建空白项目失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("创建空白项目失败", e);
     }
   };
 
@@ -124,9 +123,7 @@ function AssetsPage() {
       await open(path);
       void navigate({ to: "/prod" });
     } catch (e) {
-      toast.error("加载项目失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError("加载项目失败", e);
     }
   };
 
@@ -140,9 +137,7 @@ function AssetsPage() {
       await qc.invalidateQueries({ queryKey: ["recent-projects"] });
       toast.success(isEn ? "Project deleted" : "已删除工程");
     } catch (e) {
-      toast.error(isEn ? "Failed to delete project" : "删除工程失败", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+      showActionableError(isEn ? "Failed to delete project" : "删除工程失败", e);
     }
   };
 

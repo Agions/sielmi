@@ -15,6 +15,7 @@ import {
   type BatchJobType,
 } from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
+import { showActionableError } from "../../utils/toast";
 
 const JOB_TYPE_LABELS: Record<BatchJobType, string> = {
   asr_transcribe: "ASR 语音转写",
@@ -87,10 +88,7 @@ export function BatchQueuePanel() {
       refresh();
       toast.success(`已提交「${JOB_TYPE_LABELS[jobType]}」至持久化任务队列`);
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("创建批量任务失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("创建批量任务失败", e);
     } finally {
       setIsCreating(false);
     }
@@ -111,10 +109,7 @@ export function BatchQueuePanel() {
         });
       }
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("队列推进失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("队列推进失败", e);
     } finally {
       setIsProcessing(false);
     }
@@ -126,10 +121,7 @@ export function BatchQueuePanel() {
       refresh();
       toast.success("任务已取消");
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("取消任务失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("取消任务失败", e);
     }
   };
 

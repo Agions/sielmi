@@ -138,6 +138,8 @@ sielmi-export  = { path = "crates/export" }
 sielmi-storage = { path = "crates/storage" }
 sielmi-update  = { path = "crates/update" }
 sielmi-agent   = { path = "crates/agent" }
+tauri-plugin-window-state = "2.4.1"
+tauri-plugin-notification = "2.4.0"
 
 [profile.release]
 panic = "abort"

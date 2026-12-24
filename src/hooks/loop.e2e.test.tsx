@@ -45,6 +45,7 @@ vi.mock("@sielmi/ipc", async () => {
     await vi.importActual<Record<string, unknown>>("@sielmi/ipc");
   return {
     ...actual,
+    listen: vi.fn().mockResolvedValue(() => {}),
     projectIpc: {
       listRecent: vi.fn(),
       createBlank: vi.fn(),

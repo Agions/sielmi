@@ -8,6 +8,7 @@ import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { settingsIpc, type LlmTestResult } from "@sielmi/ipc";
 import { summarizeErrorMessage } from "@sielmi/utils";
+import { showActionableError } from "../../../utils/toast";
 
 export function useLlmConnectionTest() {
   const [testing, setTesting] = useState(false);
@@ -23,7 +24,7 @@ export function useLlmConnectionTest() {
     }) => {
       const { provider, apiKey, model, baseUrl, providerName } = params;
       if (!apiKey && provider !== "local") {
-        toast.error("请先填写 API Key 后再测试连通性");
+        showActionableError("请先填写 API Key 后再测试连通性");
         return;
       }
       setTesting(true);
@@ -42,15 +43,12 @@ export function useLlmConnectionTest() {
             id: toastId,
           });
         } else {
-          toast.error(`连通失败：${summarizeErrorMessage(res.message)}`, {
+          showActionableError("连通失败", summarizeErrorMessage(res.message), {
             id: toastId,
           });
         }
       } catch (err: unknown) {
-        toast.error(
-          `连通异常: ${err instanceof Error ? err.message : String(err)}`,
-          { id: toastId },
-        );
+        showActionableError("连通异常", err, { id: toastId });
       } finally {
         setTesting(false);
       }

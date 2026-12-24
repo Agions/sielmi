@@ -26,12 +26,13 @@ import type { ScanResult } from "@sielmi/ipc";
 const scanMock = vi.fn();
 const importFromScanMock = vi.fn();
 const thumbnailMock = vi.fn();
+let assetsLoadingMock = false;
 
 vi.mock("@hooks/assets", () => ({
   useAssets: () => ({
     scan: scanMock,
     importFromScan: importFromScanMock,
-    loading: false,
+    loading: assetsLoadingMock,
     thumbnail: thumbnailMock,
   }),
 }));
@@ -305,7 +306,10 @@ describe("BatchImportDialog", () => {
     fireEvent.click(screen.getByText("📥 导入 3 项"));
 
     await waitFor(() => {
-      expect(toastErrorMock).toHaveBeenCalledWith("批量导入失败");
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        "批量导入失败",
+        expect.objectContaining({ description: "IO 错误" }),
+      );
     });
     expect(screen.getByText("导入失败: IO 错误")).toBeInTheDocument();
   });
@@ -334,5 +338,22 @@ describe("BatchImportDialog", () => {
     render(<BatchImportDialog open={true} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText("关闭"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("空闲时按 Escape 关闭；导入中忽略 Escape 与遮罩点击", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <BatchImportDialog open={true} onClose={onClose} />,
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    onClose.mockClear();
+    assetsLoadingMock = true;
+    rerender(<BatchImportDialog open={true} onClose={onClose} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    assetsLoadingMock = false;
   });
 });

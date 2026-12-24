@@ -40,7 +40,7 @@ describe("SceneCutsList", () => {
 
     expect(screen.getByText("暂无 Scene-RAG 切片数据")).toBeInTheDocument();
     expect(
-      screen.getByText("载入视频后点击右上角「视听感知分析」提取镜头运动与情绪"),
+      screen.getByText("载入视频后点击「视听分析」提取镜头运动与情绪"),
     ).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe("SceneCutsList", () => {
       />,
     );
 
-    fireEvent.click(screen.getByText("🔄 视听感知分析"));
+    fireEvent.click(screen.getByRole("button", { name: /视听分析/ }));
 
     await waitFor(() => {
       expect(detectIpc.analyzeScenesRag).toHaveBeenCalledWith(

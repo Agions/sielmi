@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "react";
 import { IconArrowRight, IconFolder, IconTrash } from "@sielmi/ui";
+import { revealInFileManager, showNativeContextMenu } from "../../utils/menu";
 
 export interface ProjectArchiveMeta {
   name: string;
@@ -68,6 +69,32 @@ export function ProjectArchiveCard({
       role="button"
       tabIndex={0}
       onClick={() => onOpen(path)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void showNativeContextMenu([
+          {
+            id: "proj-open",
+            text: actionLabel,
+            action: () => onOpen(path),
+          },
+          {
+            id: "proj-reveal",
+            text: "在文件管理器中显示",
+            action: () => revealInFileManager(path),
+          },
+          ...(onDelete
+            ? [
+                { type: "separator" as const },
+                {
+                  id: "proj-delete",
+                  text: "删除工程…",
+                  action: () => setConfirmingDelete(true),
+                },
+              ]
+            : []),
+        ]);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();

@@ -15,6 +15,7 @@ export interface PlatformRenderCardProps {
   renderPhase: string;
   renderedVideoPath: string | null;
   onRenderPreset: (presetLabel: string) => Promise<void>;
+  onCancelRender?: () => Promise<void>;
   onOpenVideoFolder: () => Promise<void>;
 }
 
@@ -25,6 +26,7 @@ export const PlatformRenderCard = memo(function PlatformRenderCard({
   renderPhase,
   renderedVideoPath,
   onRenderPreset,
+  onCancelRender,
   onOpenVideoFolder,
 }: PlatformRenderCardProps) {
   const presets = [
@@ -47,14 +49,25 @@ export const PlatformRenderCard = memo(function PlatformRenderCard({
 
       {isRendering && (
         <div className="rounded-lg border border-gold/30 bg-bg p-2.5 space-y-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-gold flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-gold animate-ping" />
-              <span>{renderPhase || "压制中..."}</span>
+          <div className="flex items-center justify-between text-[11px] gap-2">
+            <span className="font-bold text-gold flex items-center gap-1.5 min-w-0 truncate">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-gold animate-ping" />
+              <span className="truncate">{renderPhase || "压制中..."}</span>
             </span>
-            <span className="font-mono font-bold text-gold">
-              {renderProgress}%
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-mono font-bold text-gold">
+                {renderProgress}%
+              </span>
+              {onCancelRender && (
+                <button
+                  type="button"
+                  onClick={() => void onCancelRender()}
+                  className="rounded-md border border-red-500/40 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-400 hover:bg-red-500/20 transition-colors"
+                >
+                  取消
+                </button>
+              )}
+            </div>
           </div>
           <div className="h-1.5 w-full rounded-full bg-surface-elevated overflow-hidden">
             <div

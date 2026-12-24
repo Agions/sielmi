@@ -12,6 +12,7 @@ import {
   type ScriptSegmentHit,
 } from "@sielmi/ipc";
 import { useProject } from "@hooks/project";
+import { showActionableError } from "../../utils/toast";
 
 export function StudioToolsPanel() {
   const { project, currentPath, open } = useProject();
@@ -28,7 +29,7 @@ export function StudioToolsPanel() {
   const handleFtsSearch = async () => {
     const q = ftsQuery.trim();
     if (!q) {
-      toast.error("请输入台词或黄金 Hook 关键词");
+      showActionableError("请输入台词或黄金 Hook 关键词");
       return;
     }
     setIsSearching(true);
@@ -44,10 +45,7 @@ export function StudioToolsPanel() {
         toast.info("未检索到匹配的台词或 Hook 片段");
       }
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("台词检索失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("台词检索失败", e);
     } finally {
       setIsSearching(false);
     }
@@ -66,7 +64,7 @@ export function StudioToolsPanel() {
 
   const handleRemapNas = async () => {
     if (!project || !currentPath) {
-      toast.error("请先打开一个工程再执行 NAS 路径重映射");
+      showActionableError("请先打开一个工程再执行 NAS 路径重映射");
       return;
     }
     setIsRemapping(true);
@@ -81,10 +79,7 @@ export function StudioToolsPanel() {
       await open(currentPath);
       toast.success("NAS 路径重映射与工程保存完成");
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("NAS 重映射失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("NAS 重映射失败", e);
     } finally {
       setIsRemapping(false);
     }

@@ -15,9 +15,10 @@
  * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
+import { showActionableError } from "../../utils/toast";
 import { useAssets } from "@hooks/assets";
 import { ThumbnailImage } from "@components/common/thumb";
 import { basename, formatBytes } from "@sielmi/utils";
@@ -170,9 +171,21 @@ export function BatchImportDialog({
       handleClose();
     } catch (e) {
       setImportError(e instanceof Error ? e.message : String(e));
-      toast.error("批量导入失败");
+      showActionableError("批量导入失败", e);
     }
   }, [scanResult, selected, importFromScan, onImported, handleClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !loading) {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, loading, handleClose]);
 
   if (!open) return null;
 
@@ -182,7 +195,9 @@ export function BatchImportDialog({
       role="dialog"
       aria-modal="true"
       aria-label="批量导入素材"
-      onClick={handleClose}
+      onClick={() => {
+        if (!loading) handleClose();
+      }}
     >
       <div
         className="flex max-h-[88vh] w-full max-w-5xl flex-col rounded-3xl border border-gold bg-surface shadow-[0_0_36px_var(--color-gold-glow)] overflow-hidden transition-all duration-300"
@@ -219,9 +234,10 @@ export function BatchImportDialog({
 
             <button
               type="button"
+              disabled={loading}
               onClick={handleClose}
               aria-label="关闭"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary hover:border-gold hover:text-gold transition"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary hover:border-gold hover:text-gold transition disabled:opacity-40 disabled:pointer-events-none"
             >
               ✕
             </button>

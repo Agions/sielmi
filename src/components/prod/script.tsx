@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Button } from "@sielmi/ui";
 import { settingsIpc, subtitleIpc, type Blackboard } from "@sielmi/ipc";
 import { summarizeErrorMessage } from "@sielmi/utils";
+import { showActionableError } from "../../utils/toast";
 import { HookEngineCard } from "./script/hook";
 import { ReferenceDeconstructCard } from "./script/decon";
 import { RetentionArcCard } from "./script/arc";
@@ -61,7 +62,7 @@ export const ScriptStudioPanel = memo(function ScriptStudioPanel({
 
   const handleExtractAsrDialogue = async () => {
     if (!mediaPath) {
-      toast.error("请先导入原片视频再提取 ASR 台词");
+      showActionableError("请先导入原片视频再提取 ASR 台词");
       return;
     }
     setIsTranscribingAsr(true);
@@ -84,10 +85,7 @@ export const ScriptStudioPanel = memo(function ScriptStudioPanel({
         description: "已自动以【原声】标记注入剧本编辑器，可切换至 TBE 模式编排",
       });
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("ASR 提取台词失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("ASR 提取台词失败", e);
     } finally {
       setIsTranscribingAsr(false);
     }
@@ -147,10 +145,10 @@ export const ScriptStudioPanel = memo(function ScriptStudioPanel({
         toast.success(`✓ ${llmProvider} 连通正常 (${res.latencyMs}ms)`);
       } else {
         setModelLatency(null);
-        toast.error(`连通失败：${summarizeErrorMessage(res.message)}`);
+        showActionableError("连通失败", summarizeErrorMessage(res.message));
       }
     } catch (e: unknown) {
-      toast.error(`测试异常: ${e instanceof Error ? e.message : String(e)}`);
+      showActionableError("测试异常", e);
     } finally {
       setTestingModel(false);
     }

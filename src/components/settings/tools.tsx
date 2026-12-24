@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@sielmi/ui";
+import { Badge, Button, Card, IconFolder } from "@sielmi/ui";
 import { formatBytes } from "@sielmi/utils";
 import type { ToolEntryStatus, ToolchainComponent } from "@sielmi/ipc";
 import { useToolchain } from "@hooks/toolchain";
@@ -108,8 +108,8 @@ export function ToolchainManagerPanel({
 
   return (
     <Card className={compact ? "space-y-3 p-4" : "space-y-4"}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-text-primary">
               AppData 托管媒体工具链
@@ -120,14 +120,26 @@ export function ToolchainManagerPanel({
               </Badge>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-text-secondary">
-            {status?.toolsDir
-              ? `托管目录：${status.toolsDir}`
-              : "无需污染系统 PATH，下载即用且支持离线手动放入"}
-          </p>
+          {status?.toolsDir ? (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <span className="shrink-0 text-[11px] text-text-secondary">
+                托管目录:
+              </span>
+              <span
+                title={status.toolsDir}
+                className="min-w-0 truncate rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-text-muted selectable"
+              >
+                {status.toolsDir}
+              </span>
+            </div>
+          ) : (
+            <p className="mt-0.5 text-[11px] text-text-secondary">
+              无需污染系统 PATH，下载即用且支持离线手动放入
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
@@ -137,8 +149,9 @@ export function ToolchainManagerPanel({
             {isLoading ? "探测中..." : "刷新探测"}
           </Button>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
+            icon={<IconFolder size={13} />}
             onClick={() => void openToolsDir()}
           >
             打开目录
@@ -158,7 +171,7 @@ export function ToolchainManagerPanel({
           return (
             <div
               key={spec.id}
-              className="rounded-xl border border-border bg-surface-elevated p-3 space-y-2"
+              className="rounded-xl border border-border bg-surface-elevated/50 p-3.5 space-y-2.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 space-y-0.5">

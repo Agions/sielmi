@@ -32,7 +32,8 @@ use sielmi_core::HelpRegistry;
 use sielmi_core::Translator;
 use sielmi_storage::AssetService;
 use sielmi_update::UpdateService;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+use tauri_plugin_window_state::StateFlags;
 
 /// Tauri 入口（mobile 端另开 entry point）
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -71,17 +72,53 @@ pub fn run() {
         "sielmi starting"
     );
 
-    tauri::Builder::default()
-        .menu(menu::build_app_menu)
-        .on_menu_event(|app, event| menu::handle_menu_event(app, event.id().as_ref()))
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .with_denylist(&["splash"])
+                .build(),
+        )
         .manage(ctx)
         // Tauri 运行期调度与窗口上下文状态
+        .manage(commands::app::AppGuard::new())
+        .manage(commands::export::JobRegistry::new())
         .manage(commands::agent::AgentServiceState::new())
         .manage(commands::compilation::CompilationState::new())
         .manage(commands::toolchain::ToolchainState::new())
-        .manage(batch_worker::BatchWorkerState::new())
+        .manage(batch_worker::BatchWorkerState::new());
+
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(menu::build_app_menu)
+        .on_menu_event(|app, event| menu::handle_menu_event(app, event.id().as_ref()));
+
+    builder
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                #[cfg(target_os = "macos")]
+                {
+                    // macOS 点击关闭按钮仅隐藏窗口，保持后台任务继续运行，直到 ⌘Q 退出
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    let app = window.app_handle();
+                    let guard = app.state::<commands::app::AppGuard>();
+                    if !guard.is_quitting() && guard.is_busy() {
+                        api.prevent_close();
+                        let _ = app.emit("app://quit-requested", guard.reason());
+                    }
+                }
+            }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
 
@@ -106,6 +143,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_ready,
+            commands::app::app_set_busy,
+            commands::app::app_quit_confirmed,
             commands::app::app_version,
             commands::app::app_started_at,
             commands::app::app_system_info,
@@ -168,6 +207,7 @@ pub fn run() {
             commands::export::export_evaluate_preflight,
             commands::export::export_render_video,
             commands::export::export_batch_fission,
+            commands::export::export_cancel,
             commands::export::export_open_folder,
             commands::export::export_launch_jianying,
             commands::export::export_fcpxml_timeline,
@@ -189,6 +229,7 @@ pub fn run() {
             commands::agent::agent_get_blackboard,
             commands::agent::agent_rollback_script,
             commands::agent::agent_pause_workflow,
+            commands::agent::agent_session_status,
             commands::agent::agent_set_hitl_gate,
             commands::agent::agent_apply_edl_patch,
             commands::agent::agent_list_checkpoints,
@@ -202,6 +243,30 @@ pub fn run() {
             commands::toolchain::toolchain_cancel,
             commands::toolchain::toolchain_open_dir,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| match event {
+            tauri::RunEvent::ExitRequested { api, .. } => {
+                let guard = app.state::<commands::app::AppGuard>();
+                if !guard.is_quitting() && guard.is_busy() {
+                    api.prevent_exit();
+                    if let Some(main) = app.get_webview_window("main") {
+                        let _ = main.show();
+                        let _ = main.set_focus();
+                    }
+                    let _ = app.emit("app://quit-requested", guard.reason());
+                }
+            }
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } => {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.show();
+                    let _ = main.set_focus();
+                }
+            }
+            _ => {}
+        });
 }

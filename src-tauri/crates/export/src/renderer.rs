@@ -50,6 +50,8 @@ pub struct RenderVideoParams {
     pub enable_audio_ducking: Option<bool>,
     #[serde(default)]
     pub subtitle_style: Option<String>,
+    #[serde(default)]
+    pub job_id: Option<String>,
 }
 
 /// 视频渲染产物元数据
@@ -96,6 +98,8 @@ pub struct BatchFissionParams {
     pub enable_audio_ducking: Option<bool>,
     #[serde(default)]
     pub subtitle_style: Option<String>,
+    #[serde(default)]
+    pub job_id: Option<String>,
 }
 
 /// 单个裂变变体生成结果
@@ -229,23 +233,63 @@ pub async fn render_video_pipeline(
     output_file: &Path,
     on_progress: Option<Box<dyn Fn(f64) + Send + Sync>>,
 ) -> SielmiResult<(f64, u64)> {
+    let cancel = CancelToken::new();
+    render_video_pipeline_cancellable(
+        video_path,
+        voice_path,
+        subtitles,
+        platform_preset,
+        enable_ambient_blur,
+        dedup,
+        scene_cuts,
+        bgm_path,
+        bgm_volume,
+        enable_audio_ducking,
+        subtitle_style,
+        output_file,
+        &cancel,
+        on_progress,
+    )
+    .await
+}
+
+/// 可外部取消的视频压制流水线
+#[allow(clippy::too_many_arguments)]
+pub async fn render_video_pipeline_cancellable(
+    video_path: &str,
+    voice_path: Option<&str>,
+    subtitles: &[CapcutSubtitleItem],
+    platform_preset: Option<&str>,
+    enable_ambient_blur: bool,
+    dedup: &DedupOptions,
+    scene_cuts: Option<&[f64]>,
+    bgm_path: Option<&str>,
+    bgm_volume: Option<f64>,
+    enable_audio_ducking: bool,
+    subtitle_style: Option<&str>,
+    output_file: &Path,
+    cancel: &CancelToken,
+    on_progress: Option<Box<dyn Fn(f64) + Send + Sync>>,
+) -> SielmiResult<(f64, u64)> {
     let video_p = Path::new(video_path);
     if !video_p.exists() {
         return Err(SielmiError::InvalidInput(format!(
             "视频素材源文件不存在: {video_path}"
         )));
     }
+    if cancel.is_cancelled() {
+        return Err(SielmiError::Cancelled("视频渲染已取消".into()));
+    }
 
     let ffmpeg = Ffmpeg::discover()?;
-    let probe = ffmpeg.probe(video_p).await?;
+    let probe = ffmpeg.probe_cancellable(video_p, cancel).await?;
     let hw_config = resolve_hardware_encoder(&ffmpeg).await;
-    let cancel = CancelToken::new();
 
     render_video_pipeline_with_context(
         &ffmpeg,
         &probe,
         &hw_config,
-        &cancel,
+        cancel,
         video_path,
         voice_path,
         subtitles,
@@ -753,9 +797,9 @@ where
                 .await
                 .map_err(|_| SielmiError::Pipeline("裂变并发信号量已关闭".into()))?;
             if cancel_clone.is_cancelled() {
-                return Err(SielmiError::Pipeline("批量裂变任务已取消".into()));
+                return Err(SielmiError::Cancelled("批量裂变任务已取消".into()));
             }
-            let (_dur, size) = render_video_pipeline_with_context(
+            let res = render_video_pipeline_with_context(
                 &ffmpeg_clone,
                 &probe_clone,
                 &hw_clone,
@@ -774,7 +818,18 @@ where
                 &out_file,
                 None,
             )
-            .await?;
+            .await;
+
+            let (_dur, size) = match res {
+                Ok(v) => v,
+                Err(e) => {
+                    if cancel_clone.is_cancelled() {
+                        let _ = tokio::fs::remove_file(&out_file).await;
+                        return Err(SielmiError::Cancelled("批量裂变任务已取消".into()));
+                    }
+                    return Err(e);
+                }
+            };
 
             Ok(FissionVariantResult {
                 index: var_index,

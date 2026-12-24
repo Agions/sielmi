@@ -90,28 +90,30 @@ export const SceneScriptStrip = memo(function SceneScriptStrip({
 
   if (!hasUploadedVideo) {
     return (
-      <div className="studio-grid-bg relative flex flex-1 min-h-[200px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border-strong bg-surface/80 p-6 text-center shadow-[var(--studio-inset-highlight)]">
-        <div className="max-w-md space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/30 bg-gold-muted text-gold">
-            <IconSparkles size={22} />
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-dashed border-border-strong bg-surface/80 px-5 py-4 shadow-[var(--studio-inset-highlight)]">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/30 bg-gold-muted text-gold">
+            <IconSparkles size={18} />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-text-primary">
+          <div className="min-w-0 space-y-0.5 text-left">
+            <h3 className="text-xs sm:text-sm font-bold text-text-primary">
               导入单集短剧原片，开启 6-Agent 全自动创作闭环
             </h3>
-            <p className="text-xs text-text-secondary leading-relaxed">
-              导入后可直接在上方大画幅监看台预览，并由 AI 自动完成 Scene-RAG 镜头拆条、爆款独白撰写、48kHz 配音与剪映草稿导出
+            <p className="text-[11px] text-text-secondary leading-relaxed">
+              导入后即可在上方监看台实时预览，并由 AI 自动完成 Scene-RAG
+              分镜拆条、爆款独白撰写、48kHz 配音与剪映草稿导出
             </p>
           </div>
-          <Button
-            variant="primary"
-            size="md"
-            icon={<IconPlus size={14} />}
-            onClick={onImportVideo}
-          >
-            导入原片视频素材
-          </Button>
         </div>
+        <Button
+          variant="primary"
+          size="md"
+          icon={<IconPlus size={14} />}
+          onClick={onImportVideo}
+          className="shrink-0"
+        >
+          导入原片视频素材
+        </Button>
       </div>
     );
   }
@@ -148,7 +150,8 @@ export const SceneScriptStrip = memo(function SceneScriptStrip({
         {sceneCuts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
             {sceneCuts.map((cut, idx) => {
-              const startSec = cutRanges[idx]?.startSec ?? parseStartSeconds(cut);
+              const startSec =
+                cutRanges[idx]?.startSec ?? parseStartSeconds(cut);
               const isActive = idx === activeCutIndex;
               const matchedNarration =
                 subtitleSegments[idx]?.text || scriptLines[idx] || "";
@@ -194,7 +197,8 @@ export const SceneScriptStrip = memo(function SceneScriptStrip({
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border bg-surface-elevated/45 px-4 py-4 text-center text-[11px] text-text-muted">
-            尚未提取镜头切片，可在左侧执行「视听感知分析」或直接启动右侧 Multi-Agent 流水线
+            尚未提取镜头切片，可在左侧执行「视听感知分析」或直接启动右侧
+            Multi-Agent 流水线
           </div>
         )}
       </section>
@@ -257,7 +261,8 @@ export const SceneScriptStrip = memo(function SceneScriptStrip({
                     <span className="text-xs leading-relaxed">{sub.text}</span>
                   </div>
                   <span className="shrink-0 font-mono text-[10px] text-text-muted tabular-nums">
-                    {formatTime(sub.start)}–{formatTime(sub.start + sub.duration)}
+                    {formatTime(sub.start)}–
+                    {formatTime(sub.start + sub.duration)}
                   </span>
                 </button>
               );
@@ -279,7 +284,8 @@ export const SceneScriptStrip = memo(function SceneScriptStrip({
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border bg-surface-elevated/45 px-4 py-4 text-center text-[11px] text-text-muted">
-            暂无解说词或字幕段落，可在右侧「剧本 / Agent」工坊生成第一人称爆款文案
+            暂无解说词或字幕段落，可在右侧「剧本 /
+            Agent」工坊生成第一人称爆款文案
           </div>
         )}
       </section>

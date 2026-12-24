@@ -62,6 +62,10 @@ pub enum SielmiError {
     #[error("invalid input: {0}")]
     InvalidInput(String),
 
+    /// 用户主动取消任务
+    #[error("CANCELLED: {0}")]
+    Cancelled(String),
+
     /// 兜底 (新错误应优先复用现有变体)
     #[error("{0}")]
     Other(String),
@@ -155,6 +159,7 @@ impl Serialize for SielmiError {
             Self::Plugin(_) => "plugin",
             Self::Updater(_) => "updater",
             Self::InvalidInput(_) => "invalid_input",
+            Self::Cancelled(_) => "cancelled",
             Self::Other(_) => "other",
         };
         let mut st = s.serialize_struct("SielmiError", 3)?;

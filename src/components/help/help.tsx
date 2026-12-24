@@ -133,7 +133,7 @@ export function HelpPage() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-6xl p-8 text-rose-400">
+      <div className="mx-auto max-w-6xl p-8 text-rose-400 selectable">
         加载失败: {error instanceof Error ? error.message : String(error)}
       </div>
     );
@@ -384,7 +384,7 @@ export function HelpPage() {
                 ✕
               </button>
             </div>
-            <div className="text-xs text-text-secondary leading-relaxed space-y-3 whitespace-pre-wrap font-sans">
+            <div className="text-xs text-text-secondary leading-relaxed space-y-3 whitespace-pre-wrap font-sans selectable">
               {activeTopic?.content ??
                 activeTopic?.summary ??
                 "正在载入知识库内容..."}

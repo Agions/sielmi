@@ -6,7 +6,7 @@ import {
   type DagSnapshot,
   type EdlOp,
 } from "@sielmi/ipc";
-import { getErrorMessage } from "@sielmi/utils";
+import { showActionableError } from "../../utils/toast";
 
 interface UseCheckpointActionsArgs {
   currentProjectId?: string;
@@ -31,10 +31,10 @@ export function useCheckpointActions({
           await syncBlackboardArtifacts();
           toast.success(`已成功回退至剧本版本 v${version}`);
         } else {
-          toast.error(`回退版本失败: 未找到版本 v${version}`);
+          showActionableError(`回退版本失败: 未找到版本 v${version}`);
         }
       } catch (e: unknown) {
-        toast.error(`版本回退异常: ${getErrorMessage(e)}`);
+        showActionableError("版本回退异常", e);
       }
     },
     [currentProjectId, syncBlackboardArtifacts],
@@ -58,7 +58,7 @@ export function useCheckpointActions({
         }
         return applied;
       } catch (e: unknown) {
-        toast.error(`应用剪辑修正失败: ${getErrorMessage(e)}`);
+        showActionableError("应用剪辑修正失败", e);
         return 0;
       }
     },
@@ -74,7 +74,7 @@ export function useCheckpointActions({
           currentBundlePath ?? null,
         );
       } catch (e: unknown) {
-        toast.error(`读取检查点历史失败: ${getErrorMessage(e)}`);
+        showActionableError("读取检查点历史失败", e);
         return [];
       }
     },
@@ -96,7 +96,7 @@ export function useCheckpointActions({
         }
         return forked;
       } catch (e: unknown) {
-        toast.error(`检查点回退异常: ${getErrorMessage(e)}`);
+        showActionableError("检查点回退异常", e);
         return null;
       }
     },

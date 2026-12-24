@@ -22,6 +22,7 @@ import {
 } from "@sielmi/ipc";
 import { useUpdateStore } from "@sielmi/core";
 import { useTauriEvent } from "./event";
+import { logIgnored } from "../utils/toast";
 
 export interface UseUpdateReturn {
   state: UpdateState;
@@ -111,8 +112,8 @@ export function useUpdate(opts: UseUpdateOptions = {}): UseUpdateReturn {
     try {
       const info = await updateIpc.check();
       setAvailable(info);
-    } catch {
-      // 静默检查吞掉异常
+    } catch (err) {
+      logIgnored("update:silentCheck", err);
     }
   }, [setAvailable]);
 

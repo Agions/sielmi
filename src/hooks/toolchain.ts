@@ -15,8 +15,8 @@ import {
   type ToolchainProgressEvent,
   type ToolchainStatus,
 } from "@sielmi/ipc";
-import { getErrorMessage } from "@sielmi/utils";
 import { toast } from "sonner";
+import { showActionableError } from "../utils/toast";
 
 export type ToolchainProgressMap = Partial<
   Record<ToolchainComponent, ToolchainProgressEvent>
@@ -68,8 +68,7 @@ export function useToolchain() {
         toast.success("工具链组件已就绪并完成托管登记");
         return nextStatus;
       } catch (err) {
-        const msg = getErrorMessage(err);
-        toast.error(`工具链下载失败: ${msg}`);
+        showActionableError("工具链下载失败", err);
         return null;
       } finally {
         setDownloadingComponent((cur) => (cur === component ? null : cur));
@@ -99,7 +98,7 @@ export function useToolchain() {
       toast.info(`已打开托管工具目录: ${dir}`);
       return dir;
     } catch (err) {
-      toast.error(`无法打开工具目录: ${getErrorMessage(err)}`);
+      showActionableError("无法打开工具目录", err);
       return null;
     }
   }, []);

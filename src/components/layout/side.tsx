@@ -8,7 +8,7 @@
  * @copyright (c) 2026 sielmi. All rights reserved.
  */
 
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSettingsStore, useUpdateStore, t } from "@sielmi/core";
 import {
@@ -30,7 +30,13 @@ interface NavItem {
 }
 
 const TOP_NAV_ITEMS: NavItem[] = [
-  { to: "/", key: "nav.home", railKey: "nav.rail.home", Icon: IconHome, hint: "工作台" },
+  {
+    to: "/",
+    key: "nav.home",
+    railKey: "nav.rail.home",
+    Icon: IconHome,
+    hint: "工作台",
+  },
   {
     to: "/prod",
     key: "nav.production",
@@ -39,18 +45,37 @@ const TOP_NAV_ITEMS: NavItem[] = [
     hint: "Agent 创作",
     badge: "AI",
   },
-  { to: "/assets", key: "nav.assets", railKey: "nav.rail.assets", Icon: IconFolder, hint: "资产库" },
+  {
+    to: "/assets",
+    key: "nav.assets",
+    railKey: "nav.rail.assets",
+    Icon: IconFolder,
+    hint: "资产库",
+  },
 ];
 
 const BOTTOM_NAV_ITEMS: NavItem[] = [
-  { to: "/settings", key: "nav.settings", railKey: "nav.rail.settings", Icon: IconSettings, hint: "设置" },
-  { to: "/help", key: "nav.help", railKey: "nav.rail.help", Icon: IconHelp, hint: "帮助" },
+  {
+    to: "/settings",
+    key: "nav.settings",
+    railKey: "nav.rail.settings",
+    Icon: IconSettings,
+    hint: "设置",
+  },
+  {
+    to: "/help",
+    key: "nav.help",
+    railKey: "nav.rail.help",
+    Icon: IconHelp,
+    hint: "帮助",
+  },
 ];
 
 interface NavRailButtonProps {
   item: NavItem;
   label: string;
   active: boolean;
+  collapsed?: boolean;
   title: string;
   showPingBadge?: boolean;
   showAiDot?: boolean;
@@ -61,6 +86,7 @@ function NavRailButton({
   item,
   label,
   active,
+  collapsed = false,
   title,
   showPingBadge = false,
   showAiDot = false,
@@ -111,15 +137,17 @@ function NavRailButton({
         )}
       </span>
 
-      <span
-        className={`mt-1 whitespace-nowrap text-[10px] leading-none tracking-tight ${
-          active
-            ? "text-gold font-semibold"
-            : "text-text-secondary font-medium group-hover:text-text-primary"
-        }`}
-      >
-        {label}
-      </span>
+      {!collapsed && (
+        <span
+          className={`mt-1 whitespace-nowrap text-[10px] leading-none tracking-tight ${
+            active
+              ? "text-gold font-semibold"
+              : "text-text-secondary font-medium group-hover:text-text-primary"
+          }`}
+        >
+          {label}
+        </span>
+      )}
     </button>
   );
 }
@@ -135,9 +163,34 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const routerState = useRouterState();
   const activePath = routerState.location.pathname || currentPath || "/";
 
+  const [isNarrow, setIsNarrow] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 1179px)").matches
+      : false,
+  );
+  const [userCollapsed, setUserCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mq = window.matchMedia("(max-width: 1179px)");
+    const onChange = () => setIsNarrow(mq.matches);
+    onChange();
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
+  const collapsed = isNarrow || userCollapsed;
+
   return (
     <aside
-      className="flex w-full md:w-[74px] flex-row md:flex-col items-center justify-around md:justify-between border-t md:border-t-0 md:border-r border-border bg-surface/95 md:bg-surface/85 backdrop-blur-xl px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:px-0 md:py-3 flex-shrink-0 z-30 select-none"
+      className={`flex w-full ${
+        collapsed ? "md:w-[56px]" : "md:w-[74px]"
+      } flex-row md:flex-col items-center justify-around md:justify-between border-t md:border-t-0 md:border-r border-border bg-surface/95 md:bg-surface/85 backdrop-blur-xl px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:px-0 md:py-3 flex-shrink-0 z-30 select-none transition-[width] duration-150`}
       aria-label="sielmi 主导航"
     >
       {/* 1. 主功能导航轨 */}
@@ -157,6 +210,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
               item={item}
               label={t(item.railKey, locale)}
               active={active}
+              collapsed={collapsed}
               title={`${t(item.key, locale)} (${t(item.railKey, locale)})`}
               showAiDot={Boolean(item.badge) && !active}
               onClick={() => void navigate({ to: item.to })}
@@ -179,12 +233,25 @@ export function Sidebar({ currentPath }: SidebarProps) {
               item={item}
               label={t(item.railKey, locale)}
               active={active}
+              collapsed={collapsed}
               title={t(item.key, locale)}
               showPingBadge={showUpdateBadge}
               onClick={() => void navigate({ to: item.to })}
             />
           );
         })}
+
+        {!isNarrow && (
+          <button
+            type="button"
+            onClick={() => setUserCollapsed((v) => !v)}
+            aria-label={collapsed ? "展开导航栏" : "折叠导航栏"}
+            title={collapsed ? "展开导航栏" : "折叠导航栏"}
+            className="hidden md:flex h-6 w-full items-center justify-center rounded-lg text-[10px] text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+          >
+            {collapsed ? "›" : "‹"}
+          </button>
+        )}
       </div>
     </aside>
   );

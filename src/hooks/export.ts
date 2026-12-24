@@ -17,7 +17,8 @@ import {
   type PreFlightDedupReport,
 } from "@sielmi/ipc";
 import { useWorkshopStore } from "@sielmi/core";
-import { basename, getErrorMessage } from "@sielmi/utils";
+import { basename } from "@sielmi/utils";
+import { showActionableError } from "../utils/toast";
 import {
   DEFAULT_MASTERING_CONFIG,
   MASTERING_PRESETS,
@@ -111,7 +112,7 @@ export function useExportController({
       setPreflightReport(report);
       toast.info(`原创度评估完成: ${Math.round(report.originalityScore)} 分`);
     } catch (e: unknown) {
-      toast.error(`体检失败: ${getErrorMessage(e)}`);
+      showActionableError("体检失败", e);
     } finally {
       setIsEvaluatingPreflight(false);
     }
@@ -156,8 +157,11 @@ export function useExportController({
             `已载入 A3 背景配乐轨: ${basename(path) || "自定义配乐"}`,
           );
         }
-      } catch {
-        toast.error(kind === "ambient" ? "选择环境音效失败" : "选择背景配乐失败");
+      } catch (err) {
+        showActionableError(
+          kind === "ambient" ? "选择环境音效失败" : "选择背景配乐失败",
+          err,
+        );
       }
     },
     [setAmbientPath, setBgmPath],
@@ -207,8 +211,7 @@ export function useExportController({
         await exportIpc.openFolder(path);
         toast.success(okMsg);
       } catch (e: unknown) {
-        const err = e as { message?: string };
-        toast.error(`${errPrefix}: ${err?.message || String(e)}`);
+        showActionableError(errPrefix, e);
       }
     },
     [],

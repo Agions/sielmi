@@ -55,9 +55,19 @@ export type CommandError = SielmiError | { error: SielmiError };
 
 /* >>> gen-ipc start */
 export interface IpcContracts {
-  // ─────── app · 4 个 ───────
+  // ─────── app · 6 个 ───────
+  app_quit_confirmed: {
+    args: void;
+    result: void;
+  };
   app_ready: {
     args: void;
+    result: void;
+  };
+  app_set_busy: {
+    args: {
+      reason: string | null;
+    };
     result: void;
   };
   app_started_at: {
@@ -294,13 +304,19 @@ export interface IpcContracts {
     };
     result: ThumbnailResult;
   };
-  // ─────── export · 12 个 ───────
+  // ─────── export · 13 个 ───────
   export_batch_fission: {
     args: {
       params: BatchFissionParams;
       onProgress: Channel<FissionProgressPayload>;
     };
     result: BatchFissionResult;
+  };
+  export_cancel: {
+    args: {
+      jobId: string;
+    };
+    result: boolean;
   };
   export_capcut_draft: {
     args: {
@@ -494,7 +510,7 @@ export interface IpcContracts {
     };
     result: string;
   };
-  // ─────── agent · 12 个 ───────
+  // ─────── agent · 13 个 ───────
   agent_apply_edl_patch: {
     args: {
       ops: EdlOp[];
@@ -563,6 +579,12 @@ export interface IpcContracts {
       projectId: string | null;
     };
     result: BreakpointRequest | null;
+  };
+  agent_session_status: {
+    args: {
+      projectId: string | null;
+    };
+    result: string;
   };
   agent_set_hitl_gate: {
     args: {
@@ -1825,6 +1847,7 @@ export interface RenderVideoParams {
   bgmVolume?: number | null;
   enableAudioDucking?: boolean | null;
   subtitleStyle?: string | null;
+  jobId?: string | null;
 }
 
 // Rust 端 RenderVideoResult (pub struct, rename_all = "camelCase")
@@ -1855,6 +1878,7 @@ export interface BatchFissionParams {
   bgmVolume?: number | null;
   enableAudioDucking?: boolean | null;
   subtitleStyle?: string | null;
+  jobId?: string | null;
 }
 
 // Rust 端 FissionVariantResult (pub struct, rename_all = "camelCase")

@@ -14,6 +14,7 @@ import {
   type ComputeNodeConfig,
   type ComputeNodeKind,
 } from "@sielmi/ipc";
+import { showActionableError } from "../../utils/toast";
 
 const STORAGE_KEY = "sielmi.compute_nodes.v1";
 
@@ -99,7 +100,7 @@ export function ComputeNodesSection() {
   const handleAddNode = () => {
     const url = newUrl.trim();
     if (!url) {
-      toast.error("请输入节点 Endpoint URL");
+      showActionableError("请输入节点 Endpoint URL");
       return;
     }
     const node: ComputeNodeConfig = {
@@ -143,10 +144,7 @@ export function ComputeNodesSection() {
         });
       }
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error(`节点探测失败：${node.name}`, {
-        description: err?.message ?? String(e),
-      });
+      showActionableError(`节点探测失败：${node.name}`, e);
     } finally {
       setProbingId(null);
     }

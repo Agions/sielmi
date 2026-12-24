@@ -11,6 +11,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { IconWave } from "@sielmi/ui";
 import { basename } from "@sielmi/utils";
 import { toast } from "sonner";
+import { showActionableError } from "../../../utils/toast";
 
 interface CloneReferenceCardProps {
   refAudioPath: string | null;
@@ -37,8 +38,8 @@ export const CloneReferenceCard = memo(function CloneReferenceCard({
         onRefAudioPathChange(path ?? null);
         toast.success(`已载入参考音频: ${basename(String(path))}`);
       }
-    } catch {
-      toast.error("选择音频失败");
+    } catch (e) {
+      showActionableError("选择音频失败", e);
     }
   };
 

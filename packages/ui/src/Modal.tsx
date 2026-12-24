@@ -9,7 +9,14 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
+  /** 为 false 时禁止点击遮罩或按 Esc 关闭 */
+  dismissible?: boolean;
+  /** 正在执行耗时操作时阻塞关闭（等同于 dismissible = false） */
+  busy?: boolean;
 }
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Modal({
   open,
@@ -19,8 +26,11 @@ export function Modal({
   children,
   footer,
   maxWidth = "md",
+  dismissible = true,
+  busy = false,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const canDismiss = dismissible && !busy;
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +42,37 @@ export function Modal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        if (canDismiss) {
+          e.preventDefault();
+          onClose();
+        }
+        return;
+      }
+
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          dialogRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            document.activeElement === dialogRef.current
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -41,7 +81,7 @@ export function Modal({
       document.body.style.overflow = prevOverflow;
       prevActive?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open, onClose, canDismiss]);
 
   if (!open) return null;
 
@@ -58,7 +98,9 @@ export function Modal({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity"
-        onClick={onClose}
+        onClick={() => {
+          if (canDismiss) onClose();
+        }}
       />
 
       {/* Dialog Window */}
@@ -84,26 +126,28 @@ export function Modal({
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg p-1 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text-primary)]"
-              aria-label="关闭"
-            >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+            {canDismiss && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg p-1 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text-primary)]"
+                aria-label="关闭"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            )}
           </div>
         )}
 
@@ -122,7 +166,7 @@ export function Modal({
     </div>
   );
 
-  if (typeof document !== "undefined" && document.body) {
+  if (typeof document !== "undefined") {
     return createPortal(content, document.body);
   }
   return content;

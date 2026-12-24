@@ -17,11 +17,10 @@ import {
   type QualityReport,
   type WorkflowProfile,
 } from "@sielmi/ipc";
-import { useProjectStore } from "@sielmi/core";
-import { getErrorMessage } from "@sielmi/utils";
+import { useProjectStore, useTaskStore } from "@sielmi/core";
 import { useTauriEvent } from "./event";
 import { toast } from "sonner";
-import { showActionableError } from "../utils/toast";
+import { logIgnored, showActionableError } from "../utils/toast";
 import {
   dispatchBlackboardArtifacts,
   type AgentStreamEvent,
@@ -86,56 +85,119 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
     }
   }, [applyBlackboard, currentProjectId, syncBlackboardArtifacts]);
 
-  useTauriEvent<AgentStreamEvent>("agent://event", (e) => {
-    if (!isMountedRef.current) return;
-    const payload = e.payload;
-    if (!payload) return;
-
-    if (payload.type === "step_started") {
-      const idx = payload.data?.step_idx ?? 0;
-      setCurrentStepIndex(idx);
-      optionsRef.current?.onStepChange?.(idx);
-      void syncContextAndBlackboard();
-    } else if (payload.type === "breakpoint_required") {
-      setBreakpoint(payload.data ?? null);
-      setIsAgentRunning(false);
-      void syncContextAndBlackboard();
-    } else if (payload.type === "dag_progress") {
-      if (payload.data?.snapshot) {
-        setDagSnapshot(payload.data.snapshot);
-      }
-    } else if (payload.type === "critique_loop_triggered") {
-      const data = payload.data;
-      toast.info(
-        `智能体反思回路 (第 ${data?.round}/${data?.max_rounds} 轮): 当前评分 ${data?.current_score} 分未达标，正进行针对性剧本优化...`,
-      );
-      void syncBlackboardArtifacts();
-    } else if (payload.type === "quality_gate_evaluated") {
-      if (payload.data) {
-        const report = payload.data as QualityReport;
-        setQualityReport(report);
-        optionsRef.current?.onQualityEvaluated?.(report);
-      }
-      void syncBlackboardArtifacts();
-    } else if (payload.type === "workflow_completed") {
-      setIsAgentRunning(false);
-      setCurrentStepIndex(6);
-      void syncContextAndBlackboard();
-      if (optionsRef.current?.onWorkflowComplete) {
-        optionsRef.current.onWorkflowComplete();
-      } else {
-        toast.success(
-          "Multi-Agent 6-Agent 工作流全线交付完成！已自动切换至【草稿导出】视窗。",
-        );
-      }
-    } else if (payload.type === "error") {
-      setIsAgentRunning(false);
-      showActionableError(
-        "Agent 协同异常",
-        payload.data?.message ?? "未知错误",
-      );
+  useEffect(() => {
+    if (!currentProjectId || typeof agentIpc.sessionStatus !== "function") {
+      return;
     }
-  });
+    let cancelled = false;
+    void agentIpc
+      .sessionStatus(currentProjectId)
+      .then((status) => {
+        if (cancelled || !isMountedRef.current) return;
+        const taskId = `agent:${currentProjectId}`;
+        if (status === "running") {
+          setIsAgentRunning(true);
+          if (useTaskStore.getState().tasks[taskId]?.status !== "running") {
+            useTaskStore.getState().start({
+              id: taskId,
+              kind: "agent",
+              projectId: currentProjectId,
+              label: "6-Agent 协同创作中...",
+              percent: 15,
+            });
+          }
+          void syncContextAndBlackboard();
+        } else if (status === "paused") {
+          setIsAgentRunning(false);
+          void syncContextAndBlackboard();
+        }
+      })
+      .catch((err) => {
+        logIgnored("agent:sessionStatus", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentProjectId, syncContextAndBlackboard]);
+
+  useTauriEvent<AgentStreamEvent & { project_id?: string }>(
+    "agent://event",
+    (e) => {
+      if (!isMountedRef.current) return;
+      const payload = e.payload;
+      if (!payload) return;
+      if (
+        payload.project_id &&
+        currentProjectId &&
+        payload.project_id !== currentProjectId
+      ) {
+        return;
+      }
+      const taskId = `agent:${payload.project_id || currentProjectId || "default"}`;
+
+      if (payload.type === "step_started") {
+        const idx = payload.data?.step_idx ?? 0;
+        setCurrentStepIndex(idx);
+        optionsRef.current?.onStepChange?.(idx);
+        useTaskStore
+          .getState()
+          .progress(
+            taskId,
+            Math.min(95, (idx + 1) * 15),
+            "6-Agent 协同创作中...",
+          );
+        void syncContextAndBlackboard();
+      } else if (payload.type === "breakpoint_required") {
+        setBreakpoint(payload.data ?? null);
+        setIsAgentRunning(false);
+        useTaskStore.getState().finish(taskId);
+        void syncContextAndBlackboard();
+      } else if (payload.type === "dag_progress") {
+        if (payload.data?.snapshot) {
+          setDagSnapshot(payload.data.snapshot);
+          const nodes = payload.data.snapshot.nodes ?? [];
+          if (nodes.length > 0) {
+            const doneCount = nodes.filter(
+              (n) => n.status === "completed",
+            ).length;
+            useTaskStore
+              .getState()
+              .progress(taskId, Math.round((doneCount / nodes.length) * 100));
+          }
+        }
+      } else if (payload.type === "critique_loop_triggered") {
+        const data = payload.data;
+        toast.info(
+          `智能体反思回路 (第 ${data?.round}/${data?.max_rounds} 轮): 当前评分 ${data?.current_score} 分未达标，正进行针对性剧本优化...`,
+        );
+        void syncBlackboardArtifacts();
+      } else if (payload.type === "quality_gate_evaluated") {
+        if (payload.data) {
+          const report = payload.data as QualityReport;
+          setQualityReport(report);
+          optionsRef.current?.onQualityEvaluated?.(report);
+        }
+        void syncBlackboardArtifacts();
+      } else if (payload.type === "workflow_completed") {
+        setIsAgentRunning(false);
+        setCurrentStepIndex(6);
+        useTaskStore.getState().finish(taskId);
+        void syncContextAndBlackboard();
+        if (optionsRef.current?.onWorkflowComplete) {
+          optionsRef.current.onWorkflowComplete();
+        } else {
+          toast.success(
+            "Multi-Agent 6-Agent 工作流全线交付完成！已自动切换至【草稿导出】视窗。",
+          );
+        }
+      } else if (payload.type === "error") {
+        setIsAgentRunning(false);
+        const errMsg = payload.data?.message ?? "未知错误";
+        useTaskStore.getState().fail(taskId, errMsg);
+        showActionableError("Agent 协同异常", errMsg);
+      }
+    },
+  );
 
   const startWorkflow = useCallback(
     async (
@@ -143,6 +205,20 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
       auto: boolean = true,
       workflowProfile?: WorkflowProfile,
     ) => {
+      const pid = project.id || currentProjectId;
+      const taskId = `agent:${pid || "default"}`;
+      if (useTaskStore.getState().tasks[taskId]?.status === "running") {
+        toast.info("当前工程的智能体工作流正在运行中");
+        return;
+      }
+
+      useTaskStore.getState().start({
+        id: taskId,
+        kind: "agent",
+        projectId: pid ?? null,
+        label: "6-Agent 协同创作中...",
+        percent: 5,
+      });
       setIsAgentRunning(true);
       setBreakpoint(null);
       setCurrentStepIndex(0);
@@ -164,11 +240,13 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
         } else {
           await agentIpc.start(project, auto);
         }
-        const pid = project.id || currentProjectId;
         const req = pid ? await agentIpc.runDag(pid) : await agentIpc.runDag();
         if (req) {
           setBreakpoint(req);
           setIsAgentRunning(false);
+          useTaskStore.getState().finish(taskId);
+        } else {
+          useTaskStore.getState().finish(taskId);
         }
         await syncBlackboardArtifacts();
         const ctx = pid
@@ -176,6 +254,9 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
           : await agentIpc.getContext().catch(() => null);
         if (ctx?.messages) setAgentMessages(ctx.messages);
       } catch (e: unknown) {
+        useTaskStore
+          .getState()
+          .fail(taskId, e instanceof Error ? e.message : String(e));
         if (isMountedRef.current) {
           setIsAgentRunning(false);
           showActionableError("启动 Multi-Agent 异常", e);
@@ -246,11 +327,14 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
         : await agentIpc.pauseWorkflow();
       if (ok) {
         setIsAgentRunning(false);
+        useTaskStore
+          .getState()
+          .cancel(`agent:${currentProjectId || "default"}`);
         toast.info("已发送安全中断信号，已完成节点产物已保留");
       }
       return ok;
     } catch (e: unknown) {
-      toast.error(`中断工作流失败: ${getErrorMessage(e)}`);
+      showActionableError("中断工作流失败", e);
       return false;
     }
   }, [currentProjectId]);
@@ -262,7 +346,7 @@ export function useAgentWorkflow(options?: UseAgentWorkflowOptions) {
           ? await agentIpc.setHitlGate(nodeId, enabled, currentProjectId)
           : await agentIpc.setHitlGate(nodeId, enabled);
       } catch (e: unknown) {
-        toast.error(`配置审核门禁失败: ${getErrorMessage(e)}`);
+        showActionableError("配置审核门禁失败", e);
         return false;
       }
     },

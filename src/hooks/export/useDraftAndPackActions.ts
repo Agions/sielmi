@@ -11,7 +11,7 @@ import {
   type SielmiPack,
 } from "@sielmi/ipc";
 import type { SubtitleStyleKind } from "@sielmi/core";
-import { getErrorMessage } from "@sielmi/utils";
+import { showActionableError } from "../../utils/toast";
 import {
   extractCutPoints,
   mapSubtitlesForExport,
@@ -80,7 +80,7 @@ export function useDraftAndPackActions({
     const mediaDuration =
       currentProject?.project?.media_files?.[0]?.duration_seconds;
     if (!mediaFile) {
-      toast.error("未检测到主摄视频素材，请先导入素材");
+      showActionableError("未检测到主摄视频素材，请先导入素材");
       return;
     }
 
@@ -111,9 +111,8 @@ export function useDraftAndPackActions({
         description: `草稿目录: ${res.draftFolder}`,
       });
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("导出剪映工程草稿失败", {
-        description: err?.message ?? "请检查本地剪映安装路径与权限",
+      showActionableError("导出剪映工程草稿失败", e, {
+        fallbackDescription: "请检查本地剪映安装路径与权限",
       });
     } finally {
       setIsExportingDraft(false);
@@ -137,7 +136,7 @@ export function useDraftAndPackActions({
 
   const handleExportFcpxml = useCallback(async () => {
     if (!currentProject) {
-      toast.error("请先打开或创建一个解说工程");
+      showActionableError("请先打开或创建一个解说工程");
       return;
     }
     try {
@@ -166,10 +165,7 @@ export function useDraftAndPackActions({
         description: `可在 DaVinci Resolve / Final Cut Pro / Premiere 中导入：${savedPath}`,
       });
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("导出 FCPXML 失败", {
-        description: err?.message ?? String(e),
-      });
+      showActionableError("导出 FCPXML 失败", e);
     } finally {
       setIsExportingFcpxml(false);
     }
@@ -210,8 +206,7 @@ export function useDraftAndPackActions({
       const saved = await exportIpc.exportPack(pack, target);
       toast.success("模板包打包成功！", { description: saved });
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error("打包模板失败", { description: err?.message ?? String(e) });
+      showActionableError("打包模板失败", e);
     } finally {
       setIsExportingPack(false);
     }
@@ -259,7 +254,7 @@ export function useDraftAndPackActions({
       setImportedPackName(`${pack.name} (v${pack.version})`);
       toast.success(`已成功导入并应用模板包「${pack.name}」`);
     } catch (e: unknown) {
-      toast.error("导入模板包失败", { description: getErrorMessage(e) });
+      showActionableError("导入模板包失败", e);
     } finally {
       setIsImportingPack(false);
     }
@@ -276,8 +271,7 @@ export function useDraftAndPackActions({
       await exportIpc.launchJianying();
       toast.success("已尝试唤起剪映 PC 端");
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      toast.error(`唤起剪映失败: ${err?.message || String(e)}`);
+      showActionableError("唤起剪映失败", e);
     }
   }, []);
 

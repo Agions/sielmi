@@ -2,9 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window (sielmi v1.4.0)",
-  "windows": [
-    "main"
-  ],
+  "windows": ["main"],
   "permissions": [
     "core:default",
     "opener:default",
@@ -19,8 +17,17 @@
     "core:window:allow-unmaximize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-is-maximized",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-progress-bar",
+    "core:window:allow-set-badge-count",
+    "core:window:allow-is-focused",
     "core:window:allow-start-dragging",
     "core:window:allow-set-focus",
+    "core:menu:default",
+    "opener:allow-reveal-item-in-dir",
+    "notification:default",
+    "window-state:default",
     "core:path:default"
   ]
 }

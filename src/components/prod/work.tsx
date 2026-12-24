@@ -8,19 +8,17 @@
  */
 
 import { memo, useCallback, useMemo, useState, useEffect } from "react";
-import { CinemaMonitor, type SubtitleStylePreset } from "@components/prod/monitor";
+import {
+  CinemaMonitor,
+  type SubtitleStylePreset,
+} from "@components/prod/monitor";
 import { CompilationStoryboard } from "@components/prod/compilation";
 import { SceneScriptStrip } from "@components/prod/strip";
 import { usePlaybackStore, useWorkshopStore } from "@sielmi/core";
 import { basename } from "@sielmi/utils";
 import type { EpisodeSource, MediaFile } from "@sielmi/ipc";
 import { useTimelineDerivedClips } from "@hooks/clips";
-import {
-  Button,
-  IconClapper,
-  IconFilm,
-  IconPlus,
-} from "@sielmi/ui";
+import { Button, IconClapper, IconFilm, IconPlus } from "@sielmi/ui";
 
 interface ProductionWorkspaceProps {
   hasUploadedVideo: boolean;
@@ -164,9 +162,9 @@ export const ProductionWorkspace = memo(function ProductionWorkspace({
   }, []);
 
   return (
-    <main className="relative flex flex-col h-full bg-bg p-3.5 gap-3 overflow-hidden">
+    <main className="relative flex flex-col h-full w-full min-w-0 bg-bg p-3 gap-2.5 overflow-hidden">
       {/* 顶部控制栏：单视频主摄状态 + 视图模式切换 */}
-      <div className="studio-panel flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 shrink-0">
+      <div className="studio-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-gold/25 bg-gold-muted text-gold">
             <IconClapper size={13} />

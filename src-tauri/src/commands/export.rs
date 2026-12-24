@@ -12,13 +12,16 @@
 //! - export_open_folder: 打开本地文件夹
 //! - export_launch_jianying: 唤起剪映 PC 客户端
 
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 use crate::path_guard::{
     allow_asset_file, ensure_readable_dir, ensure_readable_file, ensure_writable_target,
 };
 use sielmi_core::domain::{ExportStrategy, MediaFile, ProjectSettings, Timeline};
 use sielmi_core::error::SielmiError;
+use sielmi_core::CancelToken;
 pub use sielmi_export::capcut::{CapcutDraftOptions, CapcutDraftResult};
 pub use sielmi_export::fcpxml::{export_fcpxml_file, FcpxmlOptions};
 pub use sielmi_export::master::{
@@ -31,11 +34,61 @@ pub use sielmi_export::renderer::{
 };
 use sielmi_export::{build_plans, OutputPlan, PlanOptions};
 use sielmi_export::{
-    create_capcut_draft, execute_batch_fission, render_subtitles, render_video_pipeline,
-    validate_params, ExportMode, ExportParams, ExportPlan, ExportPlanner, SubtitleFormat,
-    SubtitleItem,
+    create_capcut_draft, execute_batch_fission_cancellable, render_subtitles,
+    render_video_pipeline_cancellable, validate_params, ExportMode, ExportParams, ExportPlan,
+    ExportPlanner, SubtitleFormat, SubtitleItem,
 };
-use tauri::Manager;
+use tauri::{Manager, State};
+
+/// 导出任务取消令牌注册表（支持前端通过 jobId 实时中止 FFmpeg 子进程）
+pub struct JobRegistry(Mutex<HashMap<String, CancelToken>>);
+
+impl Default for JobRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl JobRegistry {
+    pub fn new() -> Self {
+        Self(Mutex::new(HashMap::new()))
+    }
+
+    pub fn register(&self, job_id: String, token: CancelToken) {
+        if let Ok(mut map) = self.0.lock() {
+            map.insert(job_id, token);
+        }
+    }
+
+    pub fn cancel(&self, job_id: &str) -> bool {
+        if let Ok(map) = self.0.lock() {
+            if let Some(token) = map.get(job_id) {
+                token.cancel();
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn remove(&self, job_id: &str) {
+        if let Ok(mut map) = self.0.lock() {
+            map.remove(job_id);
+        }
+    }
+}
+
+struct JobGuard<'a> {
+    registry: &'a JobRegistry,
+    job_id: Option<String>,
+}
+
+impl<'a> Drop for JobGuard<'a> {
+    fn drop(&mut self) {
+        if let Some(ref id) = self.job_id {
+            self.registry.remove(id);
+        }
+    }
+}
 
 /// 按模式生成导出计划
 #[tauri::command]
@@ -114,7 +167,18 @@ pub async fn export_render_video(
     app_handle: tauri::AppHandle,
     params: RenderVideoParams,
     on_progress: tauri::ipc::Channel<RenderProgressPayload>,
+    job_registry: State<'_, JobRegistry>,
 ) -> Result<RenderVideoResult, SielmiError> {
+    let cancel = CancelToken::new();
+    let job_id = params.job_id.clone().filter(|s| !s.trim().is_empty());
+    if let Some(ref id) = job_id {
+        job_registry.register(id.clone(), cancel.clone());
+    }
+    let _guard = JobGuard {
+        registry: &job_registry,
+        job_id,
+    };
+
     let preset = params.platform_preset.as_deref().unwrap_or("douyin");
     let validated_video = ensure_readable_file(std::path::Path::new(&params.video_path))?;
     let validated_voice = params
@@ -156,7 +220,7 @@ pub async fn export_render_video(
 
     // 动态探测素材预估真实时长，避免进度百分比在非 60 秒视频时断层失真
     let total_expected_dur = if let Ok(ff) = sielmi_detect::Ffmpeg::discover() {
-        ff.probe(&validated_video)
+        ff.probe_cancellable(&validated_video, &cancel)
             .await
             .map(|p| p.duration_seconds)
             .unwrap_or(60.0)
@@ -169,7 +233,7 @@ pub async fn export_render_video(
     let voice_str = validated_voice.map(|p| p.to_string_lossy().into_owned());
     let bgm_str = validated_bgm.map(|p| p.to_string_lossy().into_owned());
 
-    let (total_duration, size_bytes) = render_video_pipeline(
+    let render_res = render_video_pipeline_cancellable(
         &video_str,
         voice_str.as_deref(),
         &params.subtitles,
@@ -182,6 +246,7 @@ pub async fn export_render_video(
         params.enable_audio_ducking.unwrap_or(true),
         params.subtitle_style.as_deref(),
         &output_file,
+        &cancel,
         Some(Box::new(move |secs: f64| {
             let pct = (secs / total_expected_dur * 100.0).clamp(0.0, 99.0);
             let _ = ch_clone.send(RenderProgressPayload {
@@ -191,7 +256,18 @@ pub async fn export_render_video(
             });
         })),
     )
-    .await?;
+    .await;
+
+    let (total_duration, size_bytes) = match render_res {
+        Ok(v) => v,
+        Err(e) => {
+            if cancel.is_cancelled() {
+                let _ = tokio::fs::remove_file(&output_file).await;
+                return Err(SielmiError::Cancelled("视频渲染已取消".into()));
+            }
+            return Err(e);
+        }
+    };
 
     let _ = on_progress.send(RenderProgressPayload {
         percent: 100.0,
@@ -213,7 +289,18 @@ pub async fn export_batch_fission(
     app_handle: tauri::AppHandle,
     params: BatchFissionParams,
     on_progress: tauri::ipc::Channel<FissionProgressPayload>,
+    job_registry: State<'_, JobRegistry>,
 ) -> Result<BatchFissionResult, SielmiError> {
+    let cancel = CancelToken::new();
+    let job_id = params.job_id.clone().filter(|s| !s.trim().is_empty());
+    if let Some(ref id) = job_id {
+        job_registry.register(id.clone(), cancel.clone());
+    }
+    let _guard = JobGuard {
+        registry: &job_registry,
+        job_id,
+    };
+
     let output_dir: PathBuf = if let Some(dir) = &params.output_dir {
         ensure_writable_target(std::path::Path::new(dir))?
     } else {
@@ -224,17 +311,37 @@ pub async fn export_batch_fission(
         download_dir.join(format!("fission_{}", chrono::Utc::now().timestamp_millis()))
     };
 
-    let res = execute_batch_fission(params, &output_dir, move |idx, total, pct, msg| {
-        let _ = on_progress.send(FissionProgressPayload {
-            current_index: idx,
-            total_count: total,
-            percent: pct,
-            message: msg,
-        });
-    })
-    .await?;
+    let res = execute_batch_fission_cancellable(
+        params,
+        &output_dir,
+        &cancel,
+        move |idx, total, pct, msg| {
+            let _ = on_progress.send(FissionProgressPayload {
+                current_index: idx,
+                total_count: total,
+                percent: pct,
+                message: msg,
+            });
+        },
+    )
+    .await;
 
-    Ok(res)
+    match res {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            if cancel.is_cancelled() {
+                Err(SielmiError::Cancelled("批量裂变已取消".into()))
+            } else {
+                Err(e)
+            }
+        }
+    }
+}
+
+/// 取消正在执行的视频压制或批量裂变任务
+#[tauri::command]
+pub fn export_cancel(job_id: String, state: State<'_, JobRegistry>) -> Result<bool, SielmiError> {
+    Ok(state.cancel(&job_id))
 }
 
 /// 在操作系统文件资源管理器中安全打开指定路径
@@ -336,4 +443,24 @@ pub async fn export_template_pack(
 pub async fn import_template_pack(pack_path: String) -> Result<SielmiPack, SielmiError> {
     let path = ensure_readable_file(std::path::Path::new(&pack_path))?;
     import_pack_file(&path).map_err(|e| SielmiError::Other(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn job_registry_register_cancel_and_remove() {
+        let reg = JobRegistry::new();
+        let token = CancelToken::new();
+        assert!(!reg.cancel("missing-job"));
+
+        reg.register("job-1".into(), token.clone());
+        assert!(!token.is_cancelled());
+        assert!(reg.cancel("job-1"));
+        assert!(token.is_cancelled());
+
+        reg.remove("job-1");
+        assert!(!reg.cancel("job-1"));
+    }
 }

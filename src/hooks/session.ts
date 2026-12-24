@@ -196,8 +196,8 @@ export function useProductionSession() {
           toast.success(`已导入 ${paths.length} 条视频素材至工作台`);
         }
       }
-    } catch {
-      toast.error("选择视频素材失败");
+    } catch (err) {
+      showActionableError("选择视频素材失败", err);
     }
   }, [importFromPaths, markDirty]);
 

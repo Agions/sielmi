@@ -7,9 +7,11 @@
 
 import { memo, useState } from "react";
 import { toast } from "sonner";
-import { EmptyState, IconFilm } from "@sielmi/ui";
+import { IconFilm, IconWave } from "@sielmi/ui";
 import { detectIpc, type SceneVisualFeature } from "@sielmi/ipc";
 import { formatTime } from "@sielmi/utils";
+import { showNativeContextMenu } from "../../utils/menu";
+import { showActionableError } from "../../utils/toast";
 
 export interface SceneCut {
   id: number;
@@ -125,7 +127,7 @@ export const SceneCutsList = memo(function SceneCutsList({
         );
       }
     } catch (e) {
-      toast.error(`分镜探测失败: ${String(e)}`, { id: toastId });
+      showActionableError("分镜探测失败", e, { id: toastId });
     } finally {
       setIsDetecting(false);
     }
@@ -133,21 +135,22 @@ export const SceneCutsList = memo(function SceneCutsList({
 
   return (
     <div className="h-full flex-1 flex flex-col min-h-0">
-      <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-        <span className="text-[11px] font-bold tracking-tight text-text-secondary tabular-nums truncate">
-          Scene-RAG 镜头切片 ({sceneCuts.length})
+      <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-2 shrink-0">
+        <span className="text-xs font-bold tracking-tight text-text-primary tabular-nums whitespace-nowrap">
+          Scene-RAG 切片 ({sceneCuts.length})
         </span>
         <button
           type="button"
           disabled={isDetecting}
           onClick={handleExtractCuts}
-          className="shrink-0 rounded-md border border-gold/30 bg-gold-muted px-2 py-0.5 text-[10px] font-semibold text-gold transition-colors hover:bg-gold hover:text-text-inverse disabled:opacity-50 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-gold/35 bg-gold-muted/75 px-2 py-1 text-[10.5px] font-semibold text-gold transition-colors hover:bg-gold hover:text-text-inverse disabled:opacity-50 cursor-pointer"
         >
-          {isDetecting ? "⏳ 感知中..." : "🔄 视听感知分析"}
+          <IconWave size={11} />
+          <span>{isDetecting ? "感知中..." : "视听分析"}</span>
         </button>
       </div>
 
-      <div className="flex-1 flex flex-col gap-1.5 overflow-y-auto pr-0.5">
+      <div className="flex-1 flex flex-col gap-1.5 overflow-y-auto px-3 pb-3">
         {sceneCuts.length > 0 ? (
           sceneCuts.map((cut) => {
             const conflict = cut.conflictScore ?? 50;
@@ -165,7 +168,28 @@ export const SceneCutsList = memo(function SceneCutsList({
                   const sec = parseStartSeconds(cut);
                   onSeek?.(sec);
                 }}
-                className="glass-card group flex flex-col gap-1 rounded-lg p-2 cursor-pointer active:scale-[0.99]"
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void showNativeContextMenu([
+                    {
+                      id: "cut-seek",
+                      text: "跳转至此分镜监看",
+                      action: () => onSeek?.(parseStartSeconds(cut)),
+                    },
+                    {
+                      id: "cut-copy-time",
+                      text: "复制时间码",
+                      action: () => {
+                        void navigator.clipboard
+                          ?.writeText(cut.time)
+                          .then(() => toast.success("时间码已复制"))
+                          .catch(() => {});
+                      },
+                    },
+                  ]);
+                }}
+                className="group flex flex-col gap-1 rounded-lg border border-border/75 bg-surface-elevated/45 p-2.5 transition-all hover:border-border-strong hover:bg-surface-elevated/80 cursor-pointer active:scale-[0.99]"
                 title="点击跳转至此分镜监看"
               >
                 <div className="flex items-center justify-between">
@@ -206,12 +230,17 @@ export const SceneCutsList = memo(function SceneCutsList({
             );
           })
         ) : (
-          <EmptyState
-            icon={<IconFilm size={20} />}
-            title="暂无 Scene-RAG 切片数据"
-            description="载入视频后点击右上角「视听感知分析」提取镜头运动与情绪"
-            className="my-auto p-4"
-          />
+          <div className="my-auto flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-elevated/35 px-3.5 py-5 text-center">
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-gold/25 bg-gold-muted/60 text-gold">
+              <IconFilm size={16} />
+            </div>
+            <div className="text-xs font-semibold text-text-primary">
+              暂无 Scene-RAG 切片数据
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
+              载入视频后点击「视听分析」提取镜头运动与情绪
+            </p>
+          </div>
         )}
       </div>
     </div>

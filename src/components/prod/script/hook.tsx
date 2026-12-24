@@ -10,6 +10,7 @@
 import { memo, useState } from "react";
 import { toast } from "sonner";
 import { scriptIpc, type HookCandidate } from "@sielmi/ipc";
+import { showActionableError } from "../../../utils/toast";
 
 interface HookEngineCardProps {
   userPrompt: string;
@@ -38,7 +39,7 @@ export const HookEngineCard = memo(function HookEngineCard({
       setSelectedHookIndex(null);
       toast.success("成功生成 4 大公式爆款 Hook (0~3s 黄金留存)");
     } catch (e) {
-      toast.error(`生成 Hook 失败: ${String(e)}`);
+      showActionableError("生成 Hook 失败", e);
     } finally {
       setIsGeneratingHooks(false);
     }

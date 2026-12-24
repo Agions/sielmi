@@ -10,6 +10,7 @@
 import { memo, useState } from "react";
 import { toast } from "sonner";
 import { scriptIpc, type StyleProfile } from "@sielmi/ipc";
+import { showActionableError } from "../../../utils/toast";
 
 interface ReferenceDeconstructCardProps {
   userPrompt: string;
@@ -37,7 +38,7 @@ export const ReferenceDeconstructCard = memo(
         setStyleProfile(profile);
         toast.success(`爆款风格画像解构成功：${profile.titleOrGenre}`);
       } catch (e) {
-        toast.error(`解构失败: ${String(e)}`);
+        showActionableError("解构失败", e);
       } finally {
         setIsDeconstructing(false);
       }

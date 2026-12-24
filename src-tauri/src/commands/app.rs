@@ -1,6 +1,7 @@
 //! src-tauri 命令 · app 元信息 + 系统探测
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -9,6 +10,56 @@ use sielmi_detect::Ffmpeg;
 use tauri::{AppHandle, Manager, State};
 
 static MAIN_REVEALED: AtomicBool = AtomicBool::new(false);
+
+/// 应用退出与关闭保护状态（由前端同步任务/未保存状态，Rust 侧在 WebView 异常时仍保持安全）
+pub struct AppGuard {
+    busy: AtomicBool,
+    quitting: AtomicBool,
+    reason: Mutex<Option<String>>,
+}
+
+impl Default for AppGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl AppGuard {
+    pub fn new() -> Self {
+        Self {
+            busy: AtomicBool::new(false),
+            quitting: AtomicBool::new(false),
+            reason: Mutex::new(None),
+        }
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy.load(Ordering::SeqCst)
+    }
+
+    pub fn is_quitting(&self) -> bool {
+        self.quitting.load(Ordering::SeqCst)
+    }
+
+    pub fn mark_quitting(&self) {
+        self.quitting.store(true, Ordering::SeqCst);
+    }
+
+    pub fn set_busy(&self, reason: Option<String>) {
+        let normalized = reason
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let is_busy = normalized.is_some();
+        if let Ok(mut guard) = self.reason.lock() {
+            *guard = normalized;
+        }
+        self.busy.store(is_busy, Ordering::SeqCst);
+    }
+
+    pub fn reason(&self) -> Option<String> {
+        self.reason.lock().ok().and_then(|g| g.clone())
+    }
+}
 
 /// 幂等显示主窗口并关闭 Splash 启动窗（冷启动零白屏切换）
 pub fn reveal_main_window(app: &AppHandle) {
@@ -28,6 +79,19 @@ pub fn reveal_main_window(app: &AppHandle) {
 #[tauri::command]
 pub async fn app_ready(app: AppHandle) {
     reveal_main_window(&app);
+}
+
+/// 前端同步当前是否存在正在运行的任务或未保存的更改
+#[tauri::command]
+pub fn app_set_busy(reason: Option<String>, state: State<'_, AppGuard>) {
+    state.set_busy(reason);
+}
+
+/// 用户确认在任务运行/未保存状态下仍要退出
+#[tauri::command]
+pub fn app_quit_confirmed(app: AppHandle, state: State<'_, AppGuard>) {
+    state.mark_quitting();
+    app.exit(0);
 }
 
 /// 返回 AppContext 中的 semver 版本 (字符串格式)

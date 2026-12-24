@@ -12,6 +12,7 @@ import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { agentIpc, projectIpc, type Project, type ProjectRecord } from "@sielmi/ipc";
 import { useProjectStore, useWorkshopStore } from "@sielmi/core";
+import { logIgnored } from "../utils/toast";
 
 const QUERY_KEYS_CURRENT_PROJECT = [["current-project"]] as const;
 
@@ -263,8 +264,8 @@ export function useProject(): UseProjectReturn {
     }
     try {
       await agentIpc.pauseWorkflow();
-    } catch {
-      /* 关闭项目时停止后台智能体（idle 时忽略错误） */
+    } catch (err) {
+      logIgnored("project:pauseWorkflowOnClose", err);
     }
   }, [clear, qc]);
 

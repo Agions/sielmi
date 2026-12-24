@@ -14,6 +14,7 @@ import type { MediaFile } from "@sielmi/ipc";
 import { Badge, Card, EmptyState, IconFilm, IconTrash } from "@sielmi/ui";
 import { basename, formatTime } from "@sielmi/utils";
 import { ThumbnailImage } from "@components/common/thumb";
+import { revealInFileManager, showNativeContextMenu } from "../../utils/menu";
 
 export interface AssetMediaGridProps {
   mediaList: MediaFile[];
@@ -58,6 +59,32 @@ function MediaAssetCard({
       key={media.path}
       interactive
       onClick={() => onSelectMedia?.(media)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void showNativeContextMenu([
+          ...(onSelectMedia
+            ? [
+                {
+                  id: "asset-select",
+                  text: "选择素材",
+                  action: () => onSelectMedia(media),
+                },
+              ]
+            : []),
+          {
+            id: "asset-reveal",
+            text: "在文件管理器中显示",
+            action: () => revealInFileManager(media.path),
+          },
+          { type: "separator" },
+          {
+            id: "asset-remove",
+            text: "移除素材",
+            action: () => onRemoveMedia(media.path),
+          },
+        ]);
+      }}
       className="group relative flex min-w-0 w-full flex-col overflow-hidden p-0"
     >
       {/* 缩略图容器 (支持悬停滑擦审片) */}

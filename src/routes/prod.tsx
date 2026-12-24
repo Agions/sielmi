@@ -165,11 +165,7 @@ function ProductionCinemaStudio() {
         onRenameProject={(nextName) =>
           void renameProject(nextName)
             .then(() => toast.success(`已重命名为「${nextName}」`))
-            .catch((e) =>
-              toast.error("重命名失败", {
-                description: e instanceof Error ? e.message : String(e),
-              }),
-            )
+            .catch((e) => showActionableError("重命名失败", e))
         }
         onStartAgent={() => void handleStartMultiAgent(agentAutoMode)}
         isAgentRunning={isAgentRunning}

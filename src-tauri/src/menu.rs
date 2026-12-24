@@ -35,7 +35,7 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::hide_others(app, Some("隐藏其他"))?,
             &PredefinedMenuItem::show_all(app, Some("显示全部"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some("退出 sielmi"))?,
+            &MenuItem::with_id(app, "app_quit", "退出 sielmi", true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
 
@@ -88,6 +88,7 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::cut(app, Some("剪切"))?,
             &PredefinedMenuItem::copy(app, Some("复制"))?,
             &PredefinedMenuItem::paste(app, Some("粘贴"))?,
+            &MenuItem::with_id(app, "edit_delete", "删除", true, None::<&str>)?,
             &PredefinedMenuItem::select_all(app, Some("全选"))?,
         ],
     )?;
@@ -138,6 +139,8 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::minimize(app, Some("最小化"))?,
             &PredefinedMenuItem::maximize(app, Some("最大化 / 还原"))?,
             &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::bring_all_to_front(app, Some("前置全部窗口"))?,
+            &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::close_window(app, Some("关闭窗口"))?,
         ],
     )?;
@@ -161,6 +164,21 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 /// 处理自定义菜单项点击事件，转发至前端路由或窗口控制
 pub fn handle_menu_event(app: &AppHandle, id: &str) {
+    if id == "app_quit" {
+        let guard = app.state::<crate::commands::app::AppGuard>();
+        if guard.is_busy() {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.show();
+                let _ = main.set_focus();
+            }
+            let _ = app.emit("app://quit-requested", guard.reason());
+        } else {
+            guard.mark_quitting();
+            app.exit(0);
+        }
+        return;
+    }
+
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.show();
         let _ = main.set_focus();
@@ -175,6 +193,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "cmd_palette" => Some("cmd:palette"),
         "file_new" => Some("cmd:new_project"),
         "file_save" => Some("cmd:save"),
+        "edit_delete" => Some("edit:delete"),
         _ => None,
     };
 
