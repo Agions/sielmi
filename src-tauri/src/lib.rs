@@ -22,6 +22,7 @@
 
 mod batch_worker;
 mod commands;
+#[cfg(target_os = "macos")]
 mod menu;
 mod path_guard;
 
